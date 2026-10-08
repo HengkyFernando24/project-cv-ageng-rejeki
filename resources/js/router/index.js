@@ -1,23 +1,29 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import MainLayout from '../Layouts/MainLayout.vue';
 
-// Import Halaman
+// Import Halaman Utama
 import Dashboard from '../Pages/Dashboard.vue';
-import HistoryMobil from '../Pages/Armada1/HistoryMobil.vue';
-import RekapServis from '../Pages/Armada1/RekapServis.vue';
-import JasaServis from '../Pages/JasaServis.vue';
+
 import Rincian from '../Pages/Rincian.vue';
+
+// Import Halaman-halaman dari folder Armada
+
+import HistoryMobil from '../Pages/Armada/HistoryMobil.vue';
+import RekapServis from '../Pages/Armada/RekapServis.vue';
 
 const routes = [
     {
         path: '/',
-        component: MainLayout, // Semua halaman akan dibungkus oleh MainLayout
+        component: MainLayout, // Semua halaman dibungkus oleh Sidebar & Header
         children: [
             {
                 path: '',
                 name: 'Dashboard',
                 component: Dashboard
             },
+            // --- RUTE ARMADA ---
+            
+             
             {
                 path: 'armada/history',
                 name: 'HistoryMobil',
@@ -28,11 +34,8 @@ const routes = [
                 name: 'RekapServis',
                 component: RekapServis
             },
-            {
-                path: 'jasa-servis',
-                name: 'JasaServis',
-                component: JasaServis
-            },
+            // -------------------
+            
             {
                 path: 'rincian',
                 name: 'Rincian',

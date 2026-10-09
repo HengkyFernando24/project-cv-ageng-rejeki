@@ -12,7 +12,7 @@
       <div class="space-y-3">
         <!-- Badge -->
         <span class="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">
-          1 MOBIL = 1 SOPIR TETAP
+          Semangat Bekerja!
         </span>
         <!-- Title -->
         <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide">

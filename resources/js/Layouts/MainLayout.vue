@@ -43,7 +43,7 @@
 
                     <!-- Avatar Profil -->
                     <div class="avatar">
-                        AD
+                        AR
                     </div>
                 </div>
             </header>

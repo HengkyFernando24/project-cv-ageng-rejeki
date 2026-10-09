@@ -64,20 +64,18 @@ const hideTooltip = () => {
     <div class="bg-[#1e3a8a] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center text-white shadow-md">
       <div class="space-y-3">
         <span class="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">
-          Semangat Bekerja!
+          Desa Sidomulyo, BK IX, Belitang, OKU Timur.
         </span>
         <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide">
           Ringkasan Operasional CV Ageng Rejeki
         </h1>
         <p class="text-blue-200 text-sm md:text-base">
-          Monitoring real-time perjalanan, tonase, dan pendapatan per-armada.
+          Disiplin Hari Ini Adalah Keberhasilan di Masa Depan. Lakukan yang Terbaik, Meski Tak Ada yang Melihat.
         </p>
       </div>
       <button class="mt-4 md:mt-0 bg-white text-[#1e3a8a] font-bold py-2.5 px-5 rounded-lg flex items-center hover:bg-gray-100 transition shadow-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" />
-        </svg>
-        Input Perjalanan Baru
+
+        Semangat Bekerja!
       </button>
     </div>
 

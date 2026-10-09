@@ -10,9 +10,9 @@ const chartData = ref([
   { name: 'Armada 3', driver: 'Rudi Hartono', kotor: 8500000, operasional: 2500000 },
   { name: 'Armada 4', driver: 'Joko Widodo', kotor: 4000000, operasional: 1500000 },
   { name: 'Armada 5', driver: 'Slamet Riyadi', kotor: 4800000, operasional: 1800000 },
-  { name: 'Armada 6', driver: 'Dedi Kurniawan', kotor: 0, operasional: 0 },
-  { name: 'Armada 7', driver: 'Eko Prasetyo', kotor: 0, operasional: 0 },
-  { name: 'Armada 8', driver: 'Heri Susanto', kotor: 0, operasional: 0 },
+  { name: 'Armada 6', driver: 'Dedi Kurniawan', kotor: 6500000, operasional: 16000000 },
+  { name: 'Armada 7', driver: 'Eko Prasetyo', kotor: 6150000, operasional: 13000000 },
+  { name: 'Armada 8', driver: 'Heri Susanto', kotor: 9300000, operasional: 12000000 },
 ]);
 
 // --- DATA UNTUK TABEL PERINGKAT ---
@@ -181,18 +181,19 @@ const hideTooltip = () => {
           <div class="flex items-center"><div class="w-10 h-3 bg-[#f59e0b] rounded mr-2"></div> Ongkos Mobil (Rp)</div>
         </div>
 
+        <!-- Ruang padding bawah (pb) diperlebar agar muat untuk tulisan miring -->
         <div class="relative h-[300px] w-full flex pl-[60px] pb-[60px]">
             <!-- Y-Axis Labels -->
-            <div class="absolute left-0 top-0 bottom-[60px] flex flex-col justify-between text-[11px] font-medium text-gray-400 text-right w-[50px] pr-2">
+            <div class="absolute left-0 top-0 bottom-[80px] flex flex-col justify-between text-[11px] font-medium text-gray-400 text-right w-[50px] pr-2">
                 <span v-for="(label, i) in yAxisLabels" :key="i" class="-translate-y-1/2">{{ label }}</span>
             </div>
             
             <!-- Grid Lines -->
-            <div class="absolute left-[60px] right-0 top-0 bottom-[60px] flex flex-col justify-between z-0 pointer-events-none">
+            <div class="absolute left-[60px] right-0 top-0 bottom-[80px] flex flex-col justify-between z-0 pointer-events-none">
                 <div v-for="i in 9" :key="i" class="border-t border-gray-200 w-full" :class="{'opacity-0': i === 9}"></div>
             </div>
             
-            <div class="absolute left-[60px] right-0 top-0 bottom-[60px] border-l border-b border-gray-400 z-0 pointer-events-none"></div>
+            <div class="absolute left-[60px] right-0 top-0 bottom-[80px] border-l border-b border-gray-400 z-0 pointer-events-none"></div>
 
             <!-- Bars -->
             <div class="w-full h-full flex items-end justify-around relative z-10 px-2">
@@ -211,7 +212,8 @@ const hideTooltip = () => {
                          @mouseleave="hideTooltip">
                     </div>
 
-                    <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 rotate-[-25deg] origin-top-left text-[11px] text-gray-500 font-medium whitespace-nowrap">
+                    <!-- Posisi absolut diturunkan menjadi -bottom-8 agar tidak menabrak batas grafik -->
+                    <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 rotate-[-25deg] origin-top-left text-[11px] text-gray-500 font-medium whitespace-nowrap pt-1">
                         {{ item.name }} ({{ item.driver.split(' ')[0] }})
                     </div>
                 </div>
@@ -235,7 +237,7 @@ const hideTooltip = () => {
         </div>
       </div>
       
-      <!-- Konten Tabel (Bisa discroll menyamping jika dibuka di HP) -->
+      <!-- Konten Tabel -->
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[800px]">
           <thead>
@@ -254,7 +256,7 @@ const hideTooltip = () => {
           <tbody class="text-sm">
             <tr v-for="(row, index) in tableData" :key="index" class="border-b border-gray-50 hover:bg-gray-50/50 transition">
               
-              <!-- Kolom Rank (Logika warna diaplikasikan di sini) -->
+              <!-- Kolom Rank -->
               <td class="py-4 px-4 pl-6">
                 <span :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px]', getRankBadgeClass(index)]">
                   #{{ index + 1 }}

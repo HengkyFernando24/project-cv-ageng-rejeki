@@ -1,13 +1,13 @@
 <template>
     <div class="layout-container">
-        <!-- Panggil Sidebar -->
-        <Sidebar />
+        <!-- Panggil Sidebar (Diberi class no-print agar hilang saat dicetak) -->
+        <Sidebar class="no-print" />
 
         <!-- Area Konten Sebelah Kanan -->
         <div class="main-content">
             
-            <!-- ====== BAGIAN HEADER ====== -->
-            <header class="header">
+            <!-- ====== BAGIAN HEADER (Diberi class no-print agar hilang saat dicetak) ====== -->
+            <header class="header no-print">
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
                     <h1 class="header-title">Manajemen Armada CV Ageng Rejeki</h1>
@@ -43,7 +43,7 @@
 
                     <!-- Avatar Profil -->
                     <div class="avatar">
-                        AD
+                        AR
                     </div>
                 </div>
             </header>
@@ -104,7 +104,6 @@ const formattedPeriod = computed(() => {
     padding: 20px 30px;
     background-color: #F4F6F9; /* Warna abu-abu kebiruan terang sesuai gambar */
     border-bottom: 1px solid #E2E8F0; /* Pembatas bawah */
-    /* Dihapus: height: 60px, agar tinggi menyesuaikan isi (judul + subjudul) */
 }
 
 /* Teks Judul */
@@ -203,12 +202,35 @@ const formattedPeriod = computed(() => {
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(41, 98, 255, 0.2);
 }
-/* ====== AKHIR STYLING HEADER ====== */
 
 /* Area Konten Bawah */
 .page-content {
     padding: 30px;
-    background-color: #ffffff; /* Pastikan area konten bawah tetap putih jika diinginkan */
+    background-color: #ffffff;
     flex: 1;
+}
+
+/* ====== TAMBAHAN KHUSUS MODE PRINT / CETAK ====== */
+@media print {
+    .header, 
+    aside,
+    .no-print {
+        display: none !important;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    .page-content {
+        padding: 0 !important;
+        background-color: transparent !important;
+    }
+
+    @page {
+        size: A4 landscape;
+        margin: 1cm;
+    }
 }
 </style>

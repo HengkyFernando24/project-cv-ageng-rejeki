@@ -7,3 +7,20 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+/* ====== ATURAN CETAK / PRINT UNTUK MENGHILANGKAN SIDEBAR & HEADER ====== */
+@media print {
+    aside,
+    header,
+    nav,
+    button,
+    .no-print {
+        display: none !important;
+    }
+
+    body, html, main {
+        background-color: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+}

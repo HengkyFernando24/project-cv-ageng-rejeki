@@ -40,7 +40,8 @@ const routes = [
                 path: 'rincian',
                 name: 'Rincian',
                 component: Rincian
-            }
+            },
+            { path: 'armada/:nopol', name: 'HistoryMobil', component: HistoryMobil },
         ]
     }
 ];

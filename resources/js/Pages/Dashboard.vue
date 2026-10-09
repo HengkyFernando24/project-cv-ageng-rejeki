@@ -74,7 +74,6 @@ const hideTooltip = () => {
         </p>
       </div>
       <button class="mt-4 md:mt-0 bg-white text-[#1e3a8a] font-bold py-2.5 px-5 rounded-lg flex items-center hover:bg-gray-100 transition shadow-sm">
-
         Semangat Bekerja!
       </button>
     </div>
@@ -96,7 +95,7 @@ const hideTooltip = () => {
         </p>
       </div>
 
-      <!-- Card 2: Total Pendapatan Kotor -->
+      <!-- Card 2: Total Uang Jalan -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-gray-500 truncate mr-2">UANG JALAN</h3>
@@ -111,7 +110,7 @@ const hideTooltip = () => {
         </p>
       </div>
 
-      <!-- Card 3: Total Uang Jalan -->
+      <!-- Card 3: Total Ongkos Mobil -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-gray-500 truncate mr-2">ONGKOS MOBIL</h3>
@@ -126,7 +125,7 @@ const hideTooltip = () => {
         </p>
       </div>
 
-      <!-- Card 4: Pendapatan Bersih -->
+      <!-- Card 4: Pendapatan -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-gray-500 truncate mr-2">PENDAPATAN</h3>
@@ -165,9 +164,10 @@ const hideTooltip = () => {
           <p class="text-sm text-gray-500">Berdasarkan data operasional armada & sopir tetap bulan ini</p>
         </div>
         
+        <!-- Legend Grafik (Telah Disesuaikan) -->
         <div class="flex items-center space-x-6 mb-8 text-xs font-bold text-gray-600 justify-center">
-          <div class="flex items-center"><div class="w-10 h-3 bg-[#2563eb] rounded mr-2"></div> Pendapatan Kotor (Rp)</div>
-          <div class="flex items-center"><div class="w-10 h-3 bg-[#f59e0b] rounded mr-2"></div> Uang Jalan Operasional (Rp)</div>
+          <div class="flex items-center"><div class="w-10 h-3 bg-[#2563eb] rounded mr-2"></div> Uang Jalan (Rp)</div>
+          <div class="flex items-center"><div class="w-10 h-3 bg-[#f59e0b] rounded mr-2"></div> Ongkos Mobil (Rp)</div>
         </div>
 
         <div class="relative h-[300px] w-full flex pl-[60px] pb-[60px]">
@@ -188,14 +188,14 @@ const hideTooltip = () => {
                 <div v-for="(item, index) in chartData" :key="index" class="flex items-end h-full space-x-2 relative w-full justify-center group">
                     <div class="w-6 md:w-10 bg-[#2563eb] rounded-t-sm cursor-pointer hover:bg-blue-700 transition-colors"
                          :style="{ height: (item.kotor / 16000000 * 100) + '%' }"
-                         @mouseenter="showTooltip($event, item, 'Pendapatan Kotor (Rp)', item.kotor, '#2563eb')"
+                         @mouseenter="showTooltip($event, item, 'Uang Jalan (Rp)', item.kotor, '#2563eb')"
                          @mousemove="moveTooltip"
                          @mouseleave="hideTooltip">
                     </div>
                     
                     <div class="w-6 md:w-10 bg-[#f59e0b] rounded-t-sm cursor-pointer hover:bg-yellow-600 transition-colors"
                          :style="{ height: (item.operasional / 16000000 * 100) + '%' }"
-                         @mouseenter="showTooltip($event, item, 'Uang Jalan Operasional (Rp)', item.operasional, '#f59e0b')"
+                         @mouseenter="showTooltip($event, item, 'Ongkos Mobil (Rp)', item.operasional, '#f59e0b')"
                          @mousemove="moveTooltip"
                          @mouseleave="hideTooltip">
                     </div>
@@ -216,7 +216,7 @@ const hideTooltip = () => {
       <div class="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 class="text-lg font-bold text-[#1e3a8a]">Performa & Peringkat Seluruh Mobil / Sopir</h2>
-          <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan akumulasi Pendapatan Bersih</p>
+          <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan akumulasi Pendapatan</p>
         </div>
         <div class="bg-blue-50/50 text-blue-600 border border-blue-100 px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
           <svg class="w-4 h-4 mr-1.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
@@ -230,13 +230,15 @@ const hideTooltip = () => {
           <thead>
             <tr class="bg-white border-b border-gray-100 text-[11px] text-gray-500 uppercase tracking-wider font-bold">
               <th class="py-4 px-4 pl-6 w-20">Rank</th>
-              <th class="py-4 px-4">Armada / Mobil</th>
+              <th class="py-4 px-4">Armada</th>
               <th class="py-4 px-4">Sopir Tetap</th>
               <th class="py-4 px-4 text-center">Jumlah Trip</th>
               <th class="py-4 px-4 text-center">Total Tonase</th>
-              <th class="py-4 px-4">Pendapatan Kotor</th>
+              <!-- NAMA KOLOM DIUBAH -->
               <th class="py-4 px-4">Uang Jalan</th>
-              <th class="py-4 px-4">Pendapatan Bersih</th>
+              <th class="py-4 px-4">Ongkos Mobil</th>
+              <th class="py-4 px-4">Pendapatan</th>
+              <!-- END -->
               <th class="py-4 px-4 pr-6 text-center">Aksi</th>
             </tr>
           </thead>
@@ -270,13 +272,13 @@ const hideTooltip = () => {
               <!-- Kolom Total Tonase -->
               <td class="py-4 px-4 text-center font-bold text-blue-500 whitespace-nowrap">{{ row.tonase }} Ton</td>
               
-              <!-- Kolom Pendapatan Kotor -->
+              <!-- Kolom Uang Jalan (Gaya tetap sama seperti kotor sebelumnya) -->
               <td class="py-4 px-4 font-extrabold text-gray-800 whitespace-nowrap">{{ formatRupiah(row.kotor) }}</td>
               
-              <!-- Kolom Uang Jalan -->
+              <!-- Kolom Ongkos Mobil (Gaya tetap sama seperti operasional sebelumnya) -->
               <td class="py-4 px-4 font-extrabold text-[#d97706] whitespace-nowrap">{{ formatRupiah(row.operasional) }}</td>
               
-              <!-- Kolom Pendapatan Bersih -->
+              <!-- Kolom Pendapatan (Gaya tetap sama seperti bersih sebelumnya) -->
               <td class="py-4 px-4 font-extrabold text-green-500 whitespace-nowrap">{{ formatRupiah(row.bersih) }}</td>
               
               <!-- Kolom Aksi -->

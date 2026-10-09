@@ -25,6 +25,18 @@ const tableData = ref([
   { armada: 'Armada 6', sopir: 'Dedi Kurniawan', trip: 0, tonase: 0, kotor: 0, operasional: 0, bersih: 0 },
 ]);
 
+// --- FUNGSI WARNA BADGE PERINGKAT ---
+const getRankBadgeClass = (index) => {
+  // Jika urutan pertama (Tertinggi) -> Hijau
+  if (index === 0) return 'bg-green-50 text-green-500 border-green-200';
+  
+  // Jika urutan terakhir (Terendah) -> Merah
+  if (index === tableData.value.length - 1) return 'bg-red-50 text-red-500 border-red-200';
+  
+  // Sisanya di tengah (Menengah) -> Kuning/Oranye
+  return 'bg-orange-50/50 text-[#f59e0b] border-orange-200';
+};
+
 // --- FUNGSI TOOLTIP & FORMATTER ---
 const tooltip = ref({ show: false, x: 0, y: 0, title: '', subtitle: '', label: '', value: '', color: '' });
 
@@ -164,7 +176,6 @@ const hideTooltip = () => {
           <p class="text-sm text-gray-500">Berdasarkan data operasional armada & sopir tetap bulan ini</p>
         </div>
         
-        <!-- Legend Grafik (Telah Disesuaikan) -->
         <div class="flex items-center space-x-6 mb-8 text-xs font-bold text-gray-600 justify-center">
           <div class="flex items-center"><div class="w-10 h-3 bg-[#2563eb] rounded mr-2"></div> Uang Jalan (Rp)</div>
           <div class="flex items-center"><div class="w-10 h-3 bg-[#f59e0b] rounded mr-2"></div> Ongkos Mobil (Rp)</div>
@@ -230,27 +241,22 @@ const hideTooltip = () => {
           <thead>
             <tr class="bg-white border-b border-gray-100 text-[11px] text-gray-500 uppercase tracking-wider font-bold">
               <th class="py-4 px-4 pl-6 w-20">Rank</th>
-              <th class="py-4 px-4">Armada</th>
+              <th class="py-4 px-4">Armada / Mobil</th>
               <th class="py-4 px-4">Sopir Tetap</th>
               <th class="py-4 px-4 text-center">Jumlah Trip</th>
               <th class="py-4 px-4 text-center">Total Tonase</th>
-              <!-- NAMA KOLOM DIUBAH -->
               <th class="py-4 px-4">Uang Jalan</th>
               <th class="py-4 px-4">Ongkos Mobil</th>
               <th class="py-4 px-4">Pendapatan</th>
-              <!-- END -->
               <th class="py-4 px-4 pr-6 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody class="text-sm">
             <tr v-for="(row, index) in tableData" :key="index" class="border-b border-gray-50 hover:bg-gray-50/50 transition">
               
-              <!-- Kolom Rank -->
+              <!-- Kolom Rank (Logika warna diaplikasikan di sini) -->
               <td class="py-4 px-4 pl-6">
-                <span :class="[
-                  'px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px]',
-                  index === 0 ? 'bg-green-50 text-green-500 border-green-200' : 'bg-orange-50/50 text-[#f59e0b] border-orange-200'
-                ]">
+                <span :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px]', getRankBadgeClass(index)]">
                   #{{ index + 1 }}
                 </span>
               </td>
@@ -272,13 +278,13 @@ const hideTooltip = () => {
               <!-- Kolom Total Tonase -->
               <td class="py-4 px-4 text-center font-bold text-blue-500 whitespace-nowrap">{{ row.tonase }} Ton</td>
               
-              <!-- Kolom Uang Jalan (Gaya tetap sama seperti kotor sebelumnya) -->
+              <!-- Kolom Uang Jalan -->
               <td class="py-4 px-4 font-extrabold text-gray-800 whitespace-nowrap">{{ formatRupiah(row.kotor) }}</td>
               
-              <!-- Kolom Ongkos Mobil (Gaya tetap sama seperti operasional sebelumnya) -->
+              <!-- Kolom Ongkos Mobil -->
               <td class="py-4 px-4 font-extrabold text-[#d97706] whitespace-nowrap">{{ formatRupiah(row.operasional) }}</td>
               
-              <!-- Kolom Pendapatan (Gaya tetap sama seperti bersih sebelumnya) -->
+              <!-- Kolom Pendapatan -->
               <td class="py-4 px-4 font-extrabold text-green-500 whitespace-nowrap">{{ formatRupiah(row.bersih) }}</td>
               
               <!-- Kolom Aksi -->

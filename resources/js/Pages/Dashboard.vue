@@ -16,10 +16,10 @@
         </span>
         <!-- Title -->
         <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide">
-          Ringkasan Operasional Fleet CV Ageng Rejeki
+          Ringkasan Operasional CV Ageng Rejeki
         </h1>
         <p class="text-blue-200 text-sm md:text-base">
-          Monitoring real-time perjalanan, tonase, dan pendapatan per-armada tanpa ganti sopir.
+          Monitoring real-time perjalanan, tonase, dan pendapatan per-armada.
         </p>
       </div>
       <!-- Button Input -->

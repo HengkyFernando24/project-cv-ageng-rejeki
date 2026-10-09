@@ -84,7 +84,7 @@ const hideTooltip = () => {
       <!-- Card 1: Total Perjalanan -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">TOTAL PERJALANAN</h3>
+          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">PERJALANAN</h3>
           <div class="bg-purple-50 p-1.5 rounded-lg text-purple-600">
              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
           </div>
@@ -92,14 +92,14 @@ const hideTooltip = () => {
         <h2 class="text-2xl font-extrabold text-gray-800">8 Trip</h2>
         <p class="text-[11px] font-semibold text-purple-600 mt-2 flex items-center">
           <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-          Total Gabungan Seluruh...
+          Seluruh Pemberangkatan
         </p>
       </div>
 
       <!-- Card 2: Total Pendapatan Kotor -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">TOTAL PENDAPATAN...</h3>
+          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">UANG JALAN</h3>
           <div class="bg-green-50 p-1.5 rounded-lg text-green-600">
              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </div>
@@ -107,14 +107,14 @@ const hideTooltip = () => {
         <h2 class="text-2xl font-extrabold text-gray-800">Rp 44.300.000</h2>
         <p class="text-[11px] font-semibold text-green-500 mt-2 flex items-center">
           <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
-          Total Pemasukan Kotor
+          Total Uang Jalan
         </p>
       </div>
 
       <!-- Card 3: Total Uang Jalan -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">TOTAL UANG JALAN...</h3>
+          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">ONGKOS MOBIL</h3>
           <div class="bg-yellow-50 p-1.5 rounded-lg text-yellow-600">
              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
           </div>
@@ -122,14 +122,14 @@ const hideTooltip = () => {
         <h2 class="text-2xl font-extrabold text-gray-800">Rp 13.700.000</h2>
         <p class="text-[11px] font-semibold text-yellow-600 mt-2 flex items-center">
           <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd"></path></svg>
-          Total Biaya Operasional
+          Total Ongkos Mobil
         </p>
       </div>
 
       <!-- Card 4: Pendapatan Bersih -->
       <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">PENDAPATAN BE...</h3>
+          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">PENDAPATAN</h3>
           <div class="bg-blue-50 p-1.5 rounded-lg text-blue-600">
              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
           </div>
@@ -137,7 +137,7 @@ const hideTooltip = () => {
         <h2 class="text-2xl font-extrabold text-[#1e3a8a]">Rp 30.600.000</h2>
         <p class="text-[11px] font-semibold text-[#1e3a8a] mt-2 flex items-center">
           <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
-          Keuntungan Bersih
+          Keuntungan
         </p>
       </div>
 

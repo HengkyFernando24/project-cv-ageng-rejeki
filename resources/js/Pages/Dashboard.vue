@@ -25,6 +25,8 @@ const tableData = ref([
   { armada: 'Armada 5', sopir: 'Slamet Riyadi', trip: 1, tonase: 11, kotor: 4800000, operasional: 1800000, servis: 500000 },
   { armada: 'Armada 4', sopir: 'Joko Widodo', trip: 1, tonase: 7, kotor: 4000000, operasional: 1500000, servis: 0 },
   { armada: 'Armada 6', sopir: 'Dedi Kurniawan', trip: 0, tonase: 0, kotor: 0, operasional: 0, servis: 0 },
+  { armada: 'Armada 7', sopir: 'Eko Prasetyo', trip: 0, tonase: 0, kotor: 0, operasional: 0, servis: 0 },
+  { armada: 'Armada 8', sopir: 'Heri Susanto', trip: 0, tonase: 0, kotor: 0, operasional: 0, servis: 0 },
 ]);
 
 // --- FUNGSI WARNA BADGE PERINGKAT ---

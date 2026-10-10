@@ -10,6 +10,7 @@ import Rincian from '../Pages/Rincian.vue';
 
 import HistoryMobil from '../Pages/Armada/HistoryMobil.vue';
 import RekapServis from '../Pages/Armada/RekapServis.vue';
+import Laporan from '../Pages/Armada/Laporan.vue';
 
 const routes = [
     {
@@ -33,6 +34,11 @@ const routes = [
                 path: 'armada/servis',
                 name: 'RekapServis',
                 component: RekapServis
+            },
+            {
+                path: 'armada/laporan',
+                name: 'Laporan',
+                component: Laporan
             },
             // -------------------
             

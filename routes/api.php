@@ -4,8 +4,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ArmadaController;
 use App\Http\Controllers\HistoryMobilController;
-
-
+use App\Http\Controllers\RekapServisController;
+use App\Http\Controllers\MuatanController;
+use App\Http\Controllers\AsalController;
+use App\Http\Controllers\TujuanController;
 
 
 Route::get('/user', function (Request $request) {
@@ -23,3 +25,9 @@ Route::get('/history-mobil', [HistoryMobilController::class, 'index']);
 Route::post('/history-mobil', [HistoryMobilController::class, 'store']);
 Route::put('/history-mobil/{id}', [HistoryMobilController::class, 'update']);
 Route::delete('/history-mobil/{id}', [HistoryMobilController::class, 'destroy']);
+
+Route::apiResource('rekap-servis', RekapServisController::class);
+
+Route::apiResource('muatan', MuatanController::class);
+Route::apiResource('asal', AsalController::class);
+Route::apiResource('tujuan', TujuanController::class);

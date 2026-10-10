@@ -328,8 +328,8 @@
                             </div>
                         </div>
                         <div class="form-grid">
-                            <div class="form-group">
-                                <label>Jenis muatan</label>
+                            <div class="form-group" :class="{ 'has-error': errors.muatan }">
+                                <label>Jenis muatan <span class="req">*</span></label>
                                 <div class="select-row">
                                     <select v-model="form.muatan">
                                         <option value="" disabled>Pilih muatan</option>
@@ -340,13 +340,15 @@
                                         Kelola
                                     </button>
                                 </div>
+                                <p v-if="errors.muatan" class="field-error">{{ errors.muatan }}</p>
                             </div>
-                            <div class="form-group">
-                                <label>Berat muatan</label>
+                            <div class="form-group" :class="{ 'has-error': errors.tonase }">
+                                <label>Berat muatan <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <input type="number" min="0" v-model="form.tonase" placeholder="0" />
                                     <span class="suffix-text">Kg</span>
                                 </div>
+                                <p v-if="errors.tonase" class="field-error">{{ errors.tonase }}</p>
                             </div>
                         </div>
                     </section>
@@ -363,29 +365,33 @@
                             </div>
                         </div>
                         <div class="form-grid">
-                            <div class="form-group">
-                                <label>Ongkos mobil</label>
+                            <div class="form-group" :class="{ 'has-error': errors.ongkos }">
+                                <label>Ongkos mobil <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
                                     <input type="text" inputmode="numeric" v-model="ongkosDisplay" placeholder="0" />
                                 </div>
-                                <p class="field-hint">Uang yang diterima dari pengiriman.</p>
+                                <p v-if="errors.ongkos" class="field-error">{{ errors.ongkos }}</p>
+                                <p v-else class="field-hint">Uang yang diterima dari pengiriman.</p>
                             </div>
-                            <div class="form-group">
-                                <label>Uang jalan</label>
+                            <div class="form-group" :class="{ 'has-error': errors.uang_jalan }">
+                                <label>Uang jalan <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
                                     <input type="text" inputmode="numeric" v-model="uangJalanDisplay" placeholder="0" />
                                 </div>
-                                <p class="field-hint">Uang yang diberikan ke sopir selama perjalanan.</p>
+                                <p v-if="errors.uang_jalan" class="field-error">{{ errors.uang_jalan }}</p>
+                                <p v-else class="field-hint">Uang untuk sopir selama perjalanan. Isi 0 jika tidak ada.</p>
                             </div>
-                            <div class="form-group span-2">
-                                <label>Sumber uang jalan</label>
+                            <div class="form-group span-2" :class="{ 'has-error': errors.sumber_uang_jalan }">
+                                <label>Sumber uang jalan <span class="req">*</span></label>
                                 <select v-model="form.sumber_uang_jalan">
+                                    <option value="" disabled>Pilih sumber uang jalan</option>
                                     <option value="KEU BESAR">KEU BESAR</option>
                                     <option value="CV.Ageng Rejeki">CV.Ageng Rejeki</option>
                                     <option value="Keuangan Kendaraan">Keuangan Kendaraan</option>
                                 </select>
+                                <p v-if="errors.sumber_uang_jalan" class="field-error">{{ errors.sumber_uang_jalan }}</p>
                             </div>
                         </div>
 
@@ -472,6 +478,25 @@
 
                 <div class="modal-actions">
                     <button class="btn-primary" @click="tutupKelola">Selesai</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== POP UP: DATA BELUM LENGKAP ===== -->
+        <div v-if="showPeringatan" class="modal-overlay overlay-alert" @click.self="tutupPeringatan">
+            <div class="modal-content alert-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-peringatan">
+                <div class="alert-body">
+                    <span class="alert-icon">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18.5v.01"/></svg>
+                    </span>
+                    <h3 id="judul-peringatan">Data belum lengkap</h3>
+                    <p class="alert-desc">Data berikut wajib diisi sebelum perjalanan bisa disimpan:</p>
+                    <ul class="alert-list">
+                        <li v-for="label in daftarKurang" :key="label">{{ label }}</li>
+                    </ul>
+                </div>
+                <div class="modal-actions alert-actions">
+                    <button type="button" class="btn-primary" ref="tombolPeringatan" @click="tutupPeringatan">Oke, saya lengkapi</button>
                 </div>
             </div>
         </div>
@@ -822,10 +847,41 @@ watch([() => form.value.ongkos, () => form.value.uang_jalan], ([ongkosBaru, ujBa
     form.value.pendapatan = (ongkosBaru || 0) - (ujBaru || 0);
 });
 
+// ===== Kolom wajib isi (satu sumber untuk validasi, pesan error, dan pop up) =====
+const aturanWajib = [
+    { key: 'tanggal',           label: 'Tanggal',             pesan: 'Tanggal belum diisi.',                      ok: f => !!f.tanggal },
+    { key: 'asal',              label: 'Asal barang',         pesan: 'Pilih asal barang.',                        ok: f => !!f.asal },
+    { key: 'tujuan',            label: 'Tujuan barang',       pesan: 'Pilih tujuan barang.',                      ok: f => !!f.tujuan },
+    { key: 'muatan',            label: 'Jenis muatan',        pesan: 'Pilih jenis muatan.',                       ok: f => !!f.muatan },
+    { key: 'tonase',            label: 'Berat muatan (Kg)',   pesan: 'Isi berat muatan, harus lebih dari 0.',     ok: f => Number(f.tonase) > 0 },
+    { key: 'ongkos',            label: 'Ongkos mobil',        pesan: 'Isi ongkos mobil, harus lebih dari 0.',     ok: f => Number(f.ongkos) > 0 },
+    { key: 'uang_jalan',        label: 'Uang jalan',          pesan: 'Isi uang jalan (isi 0 jika tidak ada).',    ok: f => f.uang_jalan !== '' && f.uang_jalan != null },
+    { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                  ok: f => !!f.sumber_uang_jalan }
+];
+
 // Hapus pesan error begitu kolomnya sudah diisi
-watch(() => [form.value.tanggal, form.value.asal, form.value.tujuan], () => {
-    ['tanggal', 'asal', 'tujuan'].forEach(k => { if (form.value[k] && errors.value[k]) delete errors.value[k]; });
-});
+watch(
+    () => aturanWajib.map(a => form.value[a.key]),
+    () => {
+        aturanWajib.forEach(a => { if (errors.value[a.key] && a.ok(form.value)) delete errors.value[a.key]; });
+    }
+);
+
+// Pop up "Data belum lengkap"
+const showPeringatan = ref(false);
+const daftarKurang = ref([]);
+const tombolPeringatan = ref(null);
+
+const tutupPeringatan = async () => {
+    showPeringatan.value = false;
+    await nextTick();
+    // Gulir ke kolom pertama yang belum diisi
+    const el = document.querySelector('.modal-body .has-error');
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.querySelector('input, select')?.focus({ preventScroll: true });
+    }
+};
 
 // Penanda kalau sopir yang diisi berbeda dari sopir tetap
 const sopirBerbeda = computed(() =>
@@ -839,24 +895,33 @@ const bukaModalTambah = () => {
     const today = new Date().toISOString().split('T')[0];
     form.value = {
         id: null, tanggal: today, nama_sopir: armadaSekarang.value.nama_sopir, nopol: armadaSekarang.value.plat_nomor,
-        asal: '', tonase: '', tujuan: '', muatan: '', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
+        asal: '', tonase: '', tujuan: '', muatan: '', ongkos: '', uang_jalan: '', sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
     };
+    showPeringatan.value = false;
     showModal.value = true;
 };
 const bukaModalEdit = (item) => { isEdit.value = true; errors.value = {}; form.value = { ...item }; showModal.value = true; };
 const tutupModal = () => { showModal.value = false; };
 
 const simpanData = async () => {
+    // Cek semua kolom wajib. Yang kosong ditandai merah dan dimunculkan di pop up.
+    const kurang = aturanWajib.filter(a => !a.ok(form.value));
     const e = {};
-    if (!form.value.tanggal) e.tanggal = 'Tanggal belum diisi.';
-    if (!form.value.asal) e.asal = 'Pilih asal barang.';
-    if (!form.value.tujuan) e.tujuan = 'Pilih tujuan barang.';
+    kurang.forEach(a => { e[a.key] = a.pesan; });
     errors.value = e;
-    if (Object.keys(e).length) return;
+    if (kurang.length) {
+        daftarKurang.value = kurang.map(a => a.label);
+        showPeringatan.value = true;
+        await nextTick();
+        tombolPeringatan.value?.focus();
+        return;
+    }
 
     // Kalau nama sopir dikosongkan, pakai sopir tetap
     if (!(form.value.nama_sopir || '').trim()) form.value.nama_sopir = armadaSekarang.value.nama_sopir;
-    form.value.pendapatan = (form.value.ongkos || 0) - (form.value.uang_jalan || 0);
+    form.value.ongkos = Number(form.value.ongkos) || 0;
+    form.value.uang_jalan = Number(form.value.uang_jalan) || 0;
+    form.value.pendapatan = form.value.ongkos - form.value.uang_jalan;
 
     try {
         if (isEdit.value) await axios.put(`/api/history-mobil/${form.value.id}`, form.value);
@@ -895,8 +960,9 @@ const formatTanggal = (tgl) => {
 const formatNumber = (num) => (num == null || num === '') ? '' : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const parseNumber = (str) => (!str) ? 0 : parseInt(str.toString().replace(/[^0-9]/g, ''), 10) || 0;
 
-const ongkosDisplay = computed({ get: () => formatNumber(form.value.ongkos), set: (val) => { form.value.ongkos = parseNumber(val); } });
-const uangJalanDisplay = computed({ get: () => formatNumber(form.value.uang_jalan), set: (val) => { form.value.uang_jalan = parseNumber(val); } });
+// Kosong tetap '' (belum diisi), supaya bisa dibedakan dari angka 0 yang sengaja diketik
+const ongkosDisplay = computed({ get: () => formatNumber(form.value.ongkos), set: (val) => { form.value.ongkos = (val === '' || val == null) ? '' : parseNumber(val); } });
+const uangJalanDisplay = computed({ get: () => formatNumber(form.value.uang_jalan), set: (val) => { form.value.uang_jalan = (val === '' || val == null) ? '' : parseNumber(val); } });
 const pendapatanDisplay = computed(() => formatNumber(form.value.pendapatan));
 
 // Ringkasan angka (hanya tampilan, dihitung dari data yang sudah ada)
@@ -977,7 +1043,8 @@ const pintasanKeyboard = (e) => {
     }
     // Esc menutup jendela paling atas
     if (e.key === 'Escape') {
-        if (kelolaAktif.value) tutupKelola();
+        if (showPeringatan.value) tutupPeringatan();
+        else if (kelolaAktif.value) tutupKelola();
         else if (showKelolaTahun.value) showKelolaTahun.value = false;
         else if (showModal.value) tutupModal();
     }
@@ -1358,6 +1425,35 @@ onUnmounted(() => {
 .history-table tfoot td.text-orange { color: var(--amber); }
 .history-table tfoot td.text-green { color: var(--green); }
 .tfoot-label { text-align: right; }
+
+/* Kolom Rp / Kg yang belum diisi */
+.has-error .input-rp { border-color: #f43f5e; background: #fff8f9; }
+.has-error .input-rp:focus-within { border-color: #f43f5e; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18); }
+.has-error .rp-text, .has-error .suffix-text { background: #ffe4e6; color: var(--danger); border-color: #fecdd3; }
+
+/* Pop up data belum lengkap */
+.overlay-alert { z-index: 1200; }
+.alert-modal { width: 420px; max-width: 95vw; }
+.alert-body { padding: 28px 26px 8px; text-align: center; overflow-y: auto; }
+.alert-icon {
+    width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 14px;
+    background: #fff1f2; color: var(--danger); border: 1px solid #fecdd3;
+    display: flex; align-items: center; justify-content: center;
+}
+.alert-icon .ico { width: 26px; height: 26px; }
+.alert-body h3 { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; color: var(--ink); }
+.alert-desc { margin: 0 0 14px; font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
+.alert-list {
+    list-style: none; margin: 0 0 8px; padding: 12px 14px; text-align: left;
+    background: #fff8f9; border: 1px solid #fecdd3; border-radius: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+}
+.alert-list li { position: relative; padding-left: 20px; font-size: 0.88rem; font-weight: 600; color: var(--ink); }
+.alert-list li::before {
+    content: ''; position: absolute; left: 4px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: #f43f5e;
+}
+.alert-actions { justify-content: center; border-top: none; margin-top: 0; padding-top: 12px; }
+.alert-actions .btn-primary { width: 100%; }
 
 /* Kelola tahun */
 .filter-year .select-row { align-items: stretch; }

@@ -57,6 +57,7 @@
         </header>
 
         <!-- Ringkasan -->
+        <p class="stats-caption">Ringkasan untuk <strong>{{ labelPeriode }}</strong></p>
         <section class="stats-grid">
             <div class="stat-card">
                 <span class="stat-label">Total perjalanan</span>
@@ -94,17 +95,53 @@
                 </button>
             </div>
 
+            <!-- Filter periode: tahun + bulan -->
+            <div class="filter-bar">
+                <div class="filter-year">
+                    <label for="filter-tahun">Tahun</label>
+                    <select id="filter-tahun" v-model.number="filterTahun">
+                        <option v-for="t in tahunTersedia" :key="t" :value="t">{{ t }}</option>
+                    </select>
+                </div>
+                <div class="month-chips" role="group" aria-label="Pilih bulan">
+                    <button
+                        type="button"
+                        class="month-chip"
+                        :class="{ active: filterBulan === 0 }"
+                        @click="filterBulan = 0"
+                    >
+                        Semua <span class="chip-count">{{ jumlahPerBulan[0] }}</span>
+                    </button>
+                    <button
+                        v-for="(nama, i) in BULAN_SINGKAT"
+                        :key="i"
+                        type="button"
+                        class="month-chip"
+                        :class="{ active: filterBulan === i + 1, empty: jumlahPerBulan[i + 1] === 0 }"
+                        :title="NAMA_BULAN[i] + ' ' + filterTahun"
+                        @click="filterBulan = i + 1"
+                    >
+                        {{ nama }}
+                        <span v-if="jumlahPerBulan[i + 1]" class="chip-count">{{ jumlahPerBulan[i + 1] }}</span>
+                    </button>
+                </div>
+            </div>
+            <p class="filter-info">
+                Menampilkan <strong>{{ dataTampil.length }}</strong> perjalanan pada <strong>{{ labelPeriode }}</strong>,
+                diurutkan dari tanggal terlama di atas sampai terbaru di bawah.
+            </p>
+
             <div class="table-wrapper">
                 <div class="table-title">
-                    Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }}
+                    Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelPeriode }}
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" ref="tabelRef">
                     <table class="history-table">
                         <thead>
                             <tr>
                                 <th>No</th>
                                 <th>Tanggal</th>
-                                <th>Sopir tetap</th>
+                                <th>Sopir</th>
                                 <th>Nopol</th>
                                 <th>Asal</th>
                                 <th>Tonase</th>
@@ -119,7 +156,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(item, index) in dataHistory" :key="item.id">
+                            <tr v-for="(item, index) in dataTampil" :key="item.id" :data-id="item.id">
                                 <td class="text-gray">{{ index + 1 }}</td>
                                 <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
                                 <td class="font-bold">{{ item.nama_sopir }}</td>
@@ -140,25 +177,43 @@
                                     </div>
                                 </td>
                             </tr>
-                            <tr v-if="dataHistory.length === 0 && siapTampil">
+                            <tr v-if="dataTampil.length === 0 && siapTampil">
                                 <td colspan="14" class="empty-state">
-                                    Belum ada perjalanan untuk armada ini. Klik "Tambah perjalanan" untuk mencatat yang pertama.
+                                    <template v-if="dataHistory.length === 0">
+                                        Belum ada perjalanan untuk armada ini. Klik "Tambah perjalanan" untuk mencatat yang pertama.
+                                    </template>
+                                    <template v-else>
+                                        Belum ada perjalanan pada {{ labelPeriode }}. Pilih bulan lain di atas, atau klik "Tambah perjalanan".
+                                    </template>
                                 </td>
                             </tr>
                         </tbody>
+                        <tfoot v-if="dataTampil.length > 0">
+                            <tr>
+                                <td colspan="5" class="tfoot-label">Total {{ labelPeriode }}</td>
+                                <td>{{ formatNumber(ringkas.tonase) }} Kg</td>
+                                <td colspan="2"></td>
+                                <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
+                                <td class="num text-orange">{{ formatRupiah(ringkas.uj) }}</td>
+                                <td></td>
+                                <td class="num text-green">{{ formatRupiah(ringkas.pend) }}</td>
+                                <td></td>
+                                <td class="sticky-col"></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>
 
             <div class="footer-note">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                <span>Sopir terikat tetap dengan armada ini dan tidak dapat diubah antar armada saat input transaksi.</span>
+                <span>Plat nomor terkunci sesuai armada ini. Nama sopir terisi otomatis dan hanya diubah jika ada sopir pengganti.</span>
             </div>
         </div>
 
-        <!-- MODAL FORM CRUD -->
+        <!-- ===== MODAL TAMBAH / EDIT PERJALANAN ===== -->
         <div v-if="showModal" class="modal-overlay">
-            <div class="modal-content wide-modal">
+            <div class="modal-content wide-modal" role="dialog" aria-modal="true">
                 <div class="modal-header">
                     <div class="modal-title-wrap">
                         <span class="modal-icon">
@@ -173,106 +228,244 @@
                 </div>
 
                 <div class="modal-body">
-                    <!-- Informasi perjalanan -->
-                    <div class="form-section">
-                        <h4 class="section-title">Informasi perjalanan</h4>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Tanggal</label>
-                                <input type="date" v-model="form.tanggal" />
-                            </div>
-                            <div class="form-group">
-                                <label>Nama supir (terkunci)</label>
-                                <input type="text" v-model="form.nama_sopir" readonly class="input-locked" />
-                            </div>
-                            <div class="form-group">
-                                <label>Plat nomor (terkunci)</label>
-                                <input type="text" v-model="form.nopol" readonly class="input-locked" />
-                            </div>
-                            <div class="form-group">
-                                <label>Asal barang</label>
-                                <input type="text" v-model="form.asal" placeholder="Contoh: Palembang" />
-                            </div>
-                            <div class="form-group span-2">
-                                <label>Tujuan barang</label>
-                                <input type="text" v-model="form.tujuan" placeholder="Contoh: Lampung" />
+                    <!-- Waktu & sopir -->
+                    <section class="form-section">
+                        <div class="section-head">
+                            <span class="section-ico">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                            </span>
+                            <div>
+                                <h4 class="section-title">Waktu dan sopir</h4>
+                                <p class="section-desc">Kapan perjalanan dilakukan dan siapa yang membawa mobil.</p>
                             </div>
                         </div>
-                    </div>
+                        <div class="form-grid">
+                            <div class="form-group" :class="{ 'has-error': errors.tanggal }">
+                                <label>Tanggal <span class="req">*</span></label>
+                                <input type="date" v-model="form.tanggal" />
+                                <p v-if="errors.tanggal" class="field-error">{{ errors.tanggal }}</p>
+                            </div>
+                            <div class="form-group">
+                                <label>Plat nomor</label>
+                                <input type="text" v-model="form.nopol" readonly class="input-locked" />
+                                <p class="field-hint">Terkunci sesuai armada.</p>
+                            </div>
+                            <div class="form-group span-2">
+                                <label>Nama sopir</label>
+                                <input type="text" v-model="form.nama_sopir" placeholder="Nama sopir yang membawa mobil" />
+                                <p v-if="sopirBerbeda" class="field-hint hint-warn">
+                                    Berbeda dari sopir tetap ({{ armadaSekarang.nama_sopir }}).
+                                    <button type="button" class="link-btn" @click="form.nama_sopir = armadaSekarang.nama_sopir">Kembalikan ke sopir tetap</button>
+                                </p>
+                                <p v-else class="field-hint">Terisi otomatis dengan sopir tetap. Ganti hanya jika dibawa sopir pengganti.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Rute -->
+                    <section class="form-section">
+                        <div class="section-head">
+                            <span class="section-ico">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                            </span>
+                            <div>
+                                <h4 class="section-title">Rute perjalanan</h4>
+                                <p class="section-desc">Dari mana barang diangkut dan ke mana dikirim.</p>
+                            </div>
+                        </div>
+                        <div class="route-grid">
+                            <div class="form-group" :class="{ 'has-error': errors.asal }">
+                                <label>Asal barang <span class="req">*</span></label>
+                                <div class="select-row">
+                                    <select v-model="form.asal">
+                                        <option value="" disabled>Pilih asal</option>
+                                        <option v-for="a in listAsal" :key="a.id" :value="a.nama">{{ a.nama }}</option>
+                                    </select>
+                                    <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan asal" @click="bukaKelola('asal')">
+                                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                                        Kelola
+                                    </button>
+                                </div>
+                                <p v-if="errors.asal" class="field-error">{{ errors.asal }}</p>
+                            </div>
+
+                            <span class="route-arrow" aria-hidden="true">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                            </span>
+
+                            <div class="form-group" :class="{ 'has-error': errors.tujuan }">
+                                <label>Tujuan barang <span class="req">*</span></label>
+                                <div class="select-row">
+                                    <select v-model="form.tujuan">
+                                        <option value="" disabled>Pilih tujuan</option>
+                                        <option v-for="t in listTujuan" :key="t.id" :value="t.nama">{{ t.nama }}</option>
+                                    </select>
+                                    <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan tujuan" @click="bukaKelola('tujuan')">
+                                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                                        Kelola
+                                    </button>
+                                </div>
+                                <p v-if="errors.tujuan" class="field-error">{{ errors.tujuan }}</p>
+                            </div>
+                        </div>
+                    </section>
 
                     <!-- Muatan -->
-                    <div class="form-section">
-                        <h4 class="section-title">Muatan</h4>
+                    <section class="form-section">
+                        <div class="section-head">
+                            <span class="section-ico">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                            </span>
+                            <div>
+                                <h4 class="section-title">Muatan</h4>
+                                <p class="section-desc">Jenis barang yang dibawa dan beratnya.</p>
+                            </div>
+                        </div>
                         <div class="form-grid">
                             <div class="form-group">
                                 <label>Jenis muatan</label>
-                                <select v-model="form.muatan">
-                                    <option value="Jagung">Jagung</option>
-                                    <option value="Gula">Gula</option>
-                                    <option value="Ngepok">Ngepok</option>
-                                    <option value="Carteran">Carteran</option>
-                                    <option value="Balenan">Balenan</option>
-                                    <option value="Pupuk">Pupuk</option>
-                                </select>
+                                <div class="select-row">
+                                    <select v-model="form.muatan">
+                                        <option value="" disabled>Pilih muatan</option>
+                                        <option v-for="m in listMuatan" :key="m.id" :value="m.nama">{{ m.nama }}</option>
+                                    </select>
+                                    <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan muatan" @click="bukaKelola('muatan')">
+                                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                                        Kelola
+                                    </button>
+                                </div>
                             </div>
                             <div class="form-group">
-                                <label>Tonase (Kg)</label>
-                                <input type="number" v-model="form.tonase" placeholder="0" />
+                                <label>Berat muatan</label>
+                                <div class="input-rp">
+                                    <input type="number" min="0" v-model="form.tonase" placeholder="0" />
+                                    <span class="suffix-text">Kg</span>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
                     <!-- Biaya -->
-                    <div class="form-section">
-                        <h4 class="section-title">Biaya</h4>
+                    <section class="form-section">
+                        <div class="section-head">
+                            <span class="section-ico">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>
+                            </span>
+                            <div>
+                                <h4 class="section-title">Biaya</h4>
+                                <p class="section-desc">Isi angka saja, titik pemisah ribuan ditambahkan otomatis.</p>
+                            </div>
+                        </div>
                         <div class="form-grid">
                             <div class="form-group">
                                 <label>Ongkos mobil</label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
-                                    <input type="text" v-model="ongkosDisplay" placeholder="0" />
+                                    <input type="text" inputmode="numeric" v-model="ongkosDisplay" placeholder="0" />
                                 </div>
+                                <p class="field-hint">Uang yang diterima dari pengiriman.</p>
                             </div>
                             <div class="form-group">
                                 <label>Uang jalan</label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
-                                    <input type="text" v-model="uangJalanDisplay" placeholder="0" />
+                                    <input type="text" inputmode="numeric" v-model="uangJalanDisplay" placeholder="0" />
                                 </div>
+                                <p class="field-hint">Uang yang diberikan ke sopir selama perjalanan.</p>
                             </div>
                             <div class="form-group span-2">
                                 <label>Sumber uang jalan</label>
                                 <select v-model="form.sumber_uang_jalan">
                                     <option value="KEU BESAR">KEU BESAR</option>
                                     <option value="CV.Ageng Rejeki">CV.Ageng Rejeki</option>
+                                    <option value="Keuangan Kendaraan">Keuangan Kendaraan</option>
                                 </select>
                             </div>
                         </div>
 
-                        <div class="result-card">
+                        <div class="result-card" :class="{ 'is-negative': form.pendapatan < 0 }">
                             <div>
-                                <span class="result-label">Pendapatan</span>
-                                <span class="result-hint">Ongkos mobil dikurangi uang jalan, dihitung otomatis</span>
+                                <span class="result-label">Pendapatan bersih</span>
+                                <span class="result-hint" v-if="form.pendapatan < 0">Uang jalan lebih besar dari ongkos mobil.</span>
+                                <span class="result-hint" v-else>{{ formatRupiah(form.ongkos) }} dikurangi {{ formatRupiah(form.uang_jalan) }}, dihitung otomatis.</span>
                             </div>
                             <div class="input-rp input-readonly-wrapper">
                                 <span class="rp-text">Rp</span>
                                 <input type="text" :value="pendapatanDisplay" readonly class="input-readonly" placeholder="0" />
                             </div>
                         </div>
-                    </div>
+                    </section>
 
                     <!-- Catatan -->
-                    <div class="form-section">
+                    <section class="form-section">
                         <div class="form-group">
-                            <label>Keterangan</label>
-                            <input type="text" v-model="form.keterangan" placeholder="Catatan opsional" />
+                            <label>Keterangan <span class="opt">(boleh dikosongkan)</span></label>
+                            <input type="text" v-model="form.keterangan" placeholder="Contoh: muatan dititip, jalan macet, ganti ban" />
                         </div>
-                    </div>
+                    </section>
                 </div>
 
                 <div class="modal-actions">
+                    <span class="actions-note"><span class="req">*</span> wajib diisi</span>
                     <button class="btn-secondary" @click="tutupModal">Batal</button>
                     <button class="btn-primary" @click="simpanData">Simpan data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MODAL KELOLA PILIHAN (asal / tujuan / muatan) ===== -->
+        <div v-if="kelolaAktif" class="modal-overlay overlay-top">
+            <div class="modal-content small-modal" role="dialog" aria-modal="true">
+                <div class="modal-header">
+                    <div>
+                        <h3>Kelola pilihan {{ cfg.label }}</h3>
+                        <p class="modal-sub">Perubahan di sini langsung muncul di formulir.</p>
+                    </div>
+                    <button class="close-btn" @click="tutupKelola" aria-label="Tutup">&times;</button>
+                </div>
+
+                <div class="kelola-body">
+                    <div class="kelola-add">
+                        <input
+                            type="text"
+                            v-model="namaBaru"
+                            :placeholder="`Ketik ${cfg.label} baru`"
+                            @keyup.enter="tambahPilihan"
+                        />
+                        <button type="button" class="btn-primary" @click="tambahPilihan">Tambah</button>
+                    </div>
+
+                    <ul class="kelola-list">
+                        <li v-for="item in daftarKelola" :key="item.id" class="kelola-item">
+                            <template v-if="editId === item.id">
+                                <input
+                                    type="text"
+                                    class="kelola-edit-input"
+                                    v-model="editNama"
+                                    @keyup.enter="simpanEdit(item)"
+                                    @keyup.esc="editId = null"
+                                />
+                                <div class="kelola-actions">
+                                    <button type="button" class="btn-edit-sm" @click="simpanEdit(item)">Simpan</button>
+                                    <button type="button" class="btn-plain-sm" @click="editId = null">Batal</button>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <span class="kelola-name">{{ item.nama }}</span>
+                                <div class="kelola-actions">
+                                    <button type="button" class="btn-edit-sm" @click="mulaiEdit(item)">Ubah nama</button>
+                                    <button type="button" class="btn-delete-sm" @click="hapusPilihan(item)">Hapus</button>
+                                </div>
+                            </template>
+                        </li>
+                        <li v-if="daftarKelola.length === 0" class="kelola-empty">
+                            Belum ada pilihan {{ cfg.label }}. Ketik namanya di atas lalu klik "Tambah".
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-primary" @click="tutupKelola">Selesai</button>
                 </div>
             </div>
         </div>
@@ -291,7 +484,7 @@ let globalHistory = null;
 </script>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
+import { ref, watch, onMounted, onUnmounted, computed, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 
@@ -325,10 +518,150 @@ const siapTampil = ref(!!globalHistory); // supaya "data kosong" tidak muncul se
 
 const showModal = ref(false);
 const isEdit = ref(false);
+const errors = ref({});
 const form = ref({
     id: null, tanggal: '', nama_sopir: '', nopol: '', asal: '', tonase: '', tujuan: '',
-    muatan: 'Jagung', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
+    muatan: '', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
 });
+
+// ===== Urutan tanggal & filter periode (bulan / tahun) =====
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+const tabelRef = ref(null);
+const sekarang = new Date();
+const filterTahun = ref(sekarang.getFullYear());
+const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan dalam tahun itu
+let periodeSudahDiatur = false;
+
+// "2026-10-15" -> { y: 2026, m: 10 }
+const periodeDari = (tgl) => {
+    const s = (tgl || '').toString();
+    return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
+};
+
+// Urut tanggal naik (terlama di atas, terbaru di bawah).
+// Kalau tanggalnya sama, data yang diinput lebih dulu (id lebih kecil) tetap di atas,
+// sehingga perjalanan baru selalu muncul di paling bawah.
+const urutkan = (list) => [...list].sort((a, b) => {
+    const ta = (a.tanggal || '').toString().slice(0, 10);
+    const tb = (b.tanggal || '').toString().slice(0, 10);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return (Number(a.id) || 0) - (Number(b.id) || 0);
+});
+
+// Saat data pertama tiba (atau pindah armada), langsung buka bulan terbaru yang ada isinya
+watch(dataHistory, (list) => {
+    if (periodeSudahDiatur || !siapTampil.value) return;
+    periodeSudahDiatur = true;
+    const tanggal = (list || []).map(h => (h.tanggal || '').toString().slice(0, 10)).filter(Boolean).sort();
+    if (tanggal.length) {
+        const p = periodeDari(tanggal[tanggal.length - 1]);
+        if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
+    }
+}, { immediate: true });
+
+const tahunTersedia = computed(() => {
+    const s = new Set([filterTahun.value, sekarang.getFullYear()]);
+    (dataHistory.value || []).forEach(h => { const p = periodeDari(h.tanggal); if (p.y) s.add(p.y); });
+    return [...s].sort((a, b) => b - a);
+});
+
+// Jumlah perjalanan per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
+const jumlahPerBulan = computed(() => {
+    const arr = Array(13).fill(0);
+    (dataHistory.value || []).forEach(h => {
+        const p = periodeDari(h.tanggal);
+        if (p.y === filterTahun.value && p.m >= 1 && p.m <= 12) { arr[p.m]++; arr[0]++; }
+    });
+    return arr;
+});
+
+const labelPeriode = computed(() =>
+    filterBulan.value === 0
+        ? `Semua bulan ${filterTahun.value}`
+        : `${NAMA_BULAN[filterBulan.value - 1]} ${filterTahun.value}`
+);
+
+// Data yang tampil di tabel: sudah difilter dan sudah diurutkan
+const dataTampil = computed(() => urutkan(
+    (dataHistory.value || []).filter(h => {
+        const p = periodeDari(h.tanggal);
+        return p.y === filterTahun.value && (filterBulan.value === 0 || p.m === filterBulan.value);
+    })
+));
+
+// Gulir ke baris yang baru disimpan dan beri sorotan sebentar
+const sorotBaris = (id) => {
+    const el = tabelRef.value?.querySelector(`tr[data-id="${id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('row-flash');
+    setTimeout(() => el.classList.remove('row-flash'), 2200);
+};
+
+// ===== Daftar pilihan: asal, tujuan, muatan =====
+const listAsal = ref([]);
+const listTujuan = ref([]);
+const listMuatan = ref([]);
+
+// Satu pengaturan untuk ketiga daftar, supaya logikanya tidak diulang
+const kelolaConfig = {
+    asal:   { label: 'asal',   endpoint: '/api/asal',   list: listAsal,   field: 'asal' },
+    tujuan: { label: 'tujuan', endpoint: '/api/tujuan', list: listTujuan, field: 'tujuan' },
+    muatan: { label: 'muatan', endpoint: '/api/muatan', list: listMuatan, field: 'muatan' }
+};
+
+const kelolaAktif = ref(null);   // 'asal' | 'tujuan' | 'muatan' | null
+const namaBaru = ref('');
+const editId = ref(null);
+const editNama = ref('');
+
+const cfg = computed(() => (kelolaAktif.value ? kelolaConfig[kelolaAktif.value] : null));
+const daftarKelola = computed(() => (cfg.value ? cfg.value.list.value : []));
+
+const muatUlang = async (kunci) => {
+    try {
+        const res = await axios.get(kelolaConfig[kunci].endpoint);
+        kelolaConfig[kunci].list.value = res.data;
+    } catch (e) { console.error(e); }
+};
+
+const bukaKelola = (kunci) => { kelolaAktif.value = kunci; namaBaru.value = ''; editId.value = null; };
+const tutupKelola = () => { kelolaAktif.value = null; editId.value = null; };
+
+const tambahPilihan = async () => {
+    const nama = namaBaru.value.trim();
+    if (!nama || !cfg.value) return;
+    try {
+        await axios.post(cfg.value.endpoint, { nama });
+        namaBaru.value = '';
+        await muatUlang(kelolaAktif.value);
+    } catch (e) { alert('Gagal menambah, mungkin nama sudah ada!'); }
+};
+
+const mulaiEdit = (item) => { editId.value = item.id; editNama.value = item.nama; };
+
+const simpanEdit = async (item) => {
+    const nama = editNama.value.trim();
+    if (!nama || nama === item.nama) { editId.value = null; return; }
+    try {
+        await axios.put(`${cfg.value.endpoint}/${item.id}`, { nama });
+        // Jika yang diedit sedang dipilih di form, ikut diperbarui
+        if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = nama;
+        editId.value = null;
+        await muatUlang(kelolaAktif.value);
+    } catch (e) { alert('Gagal mengedit data'); }
+};
+
+const hapusPilihan = async (item) => {
+    if (!confirm(`Yakin hapus pilihan "${item.nama}"?`)) return;
+    try {
+        await axios.delete(`${cfg.value.endpoint}/${item.id}`);
+        if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = '';
+        await muatUlang(kelolaAktif.value);
+    } catch (e) { alert('Gagal menghapus data.'); }
+};
 
 // TARIK DATA BACKGROUND
 const fetchData = async (forceRefresh = false) => {
@@ -359,6 +692,7 @@ const fetchData = async (forceRefresh = false) => {
 // DETEKSI KLIK DI SIDEBAR (seketika update state)
 watch(() => [route.params.nopol, route.query.plat], () => {
     const newNopol = getNopolFromRoute();
+    periodeSudahDiatur = false; // armada berganti -> buka bulan terbaru milik armada ini
 
     if (globalArmadas) {
         armadaSekarang.value = getCachedArmada(newNopol);
@@ -370,37 +704,66 @@ watch(() => [route.params.nopol, route.query.plat], () => {
 
 const handleArmadaUpdate = () => fetchData(true);
 
-onMounted(() => {
-    fetchData();
-    window.addEventListener('armadaUpdated', handleArmadaUpdate);
-});
-onUnmounted(() => window.removeEventListener('armadaUpdated', handleArmadaUpdate));
-
 // Hitung otomatis pendapatan
 watch([() => form.value.ongkos, () => form.value.uang_jalan], ([ongkosBaru, ujBaru]) => {
     form.value.pendapatan = (ongkosBaru || 0) - (ujBaru || 0);
 });
 
+// Hapus pesan error begitu kolomnya sudah diisi
+watch(() => [form.value.tanggal, form.value.asal, form.value.tujuan], () => {
+    ['tanggal', 'asal', 'tujuan'].forEach(k => { if (form.value[k] && errors.value[k]) delete errors.value[k]; });
+});
+
+// Penanda kalau sopir yang diisi berbeda dari sopir tetap
+const sopirBerbeda = computed(() =>
+    (form.value.nama_sopir || '').trim() !== (armadaSekarang.value.nama_sopir || '').trim()
+);
+
 // Modal Handlers
 const bukaModalTambah = () => {
     isEdit.value = false;
+    errors.value = {};
     const today = new Date().toISOString().split('T')[0];
     form.value = {
         id: null, tanggal: today, nama_sopir: armadaSekarang.value.nama_sopir, nopol: armadaSekarang.value.plat_nomor,
-        asal: '', tonase: '', tujuan: '', muatan: 'Jagung', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
+        asal: '', tonase: '', tujuan: '', muatan: '', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
     };
     showModal.value = true;
 };
-const bukaModalEdit = (item) => { isEdit.value = true; form.value = { ...item }; showModal.value = true; };
-const tutupModal = () => showModal.value = false;
+const bukaModalEdit = (item) => { isEdit.value = true; errors.value = {}; form.value = { ...item }; showModal.value = true; };
+const tutupModal = () => { showModal.value = false; };
 
 const simpanData = async () => {
-    if (!form.value.tanggal || !form.value.asal || !form.value.tujuan) { alert('Tanggal, Asal, dan Tujuan wajib diisi!'); return; }
+    const e = {};
+    if (!form.value.tanggal) e.tanggal = 'Tanggal belum diisi.';
+    if (!form.value.asal) e.asal = 'Pilih asal barang.';
+    if (!form.value.tujuan) e.tujuan = 'Pilih tujuan barang.';
+    errors.value = e;
+    if (Object.keys(e).length) return;
+
+    // Kalau nama sopir dikosongkan, pakai sopir tetap
+    if (!(form.value.nama_sopir || '').trim()) form.value.nama_sopir = armadaSekarang.value.nama_sopir;
+    form.value.pendapatan = (form.value.ongkos || 0) - (form.value.uang_jalan || 0);
+
     try {
         if (isEdit.value) await axios.put(`/api/history-mobil/${form.value.id}`, form.value);
         else await axios.post('/api/history-mobil', form.value);
+
+        const baruDitambah = !isEdit.value;
+        const idEdit = form.value.id;
+        const p = periodeDari(form.value.tanggal);
         tutupModal();
-        fetchData(true);
+
+        // Pindah ke bulan & tahun perjalanan yang baru disimpan, supaya langsung terlihat
+        if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
+        await fetchData(true);
+        await nextTick();
+
+        // Perjalanan baru = id terbesar di periode itu (posisinya paling bawah)
+        const idSorot = baruDitambah
+            ? dataTampil.value.reduce((mx, h) => Math.max(mx, Number(h.id) || 0), 0)
+            : idEdit;
+        if (idSorot) sorotBaris(idSorot);
     } catch (error) { alert('Terjadi kesalahan saat menyimpan data.'); }
 };
 
@@ -425,10 +788,11 @@ const pendapatanDisplay = computed(() => formatNumber(form.value.pendapatan));
 
 // Ringkasan angka (hanya tampilan, dihitung dari data yang sudah ada)
 const ringkas = computed(() => {
-    const list = dataHistory.value || [];
+    const list = dataTampil.value || [];
     const sum = (k) => list.reduce((a, i) => a + (Number(i[k]) || 0), 0);
-    return { trip: list.length, ongkos: sum('ongkos'), uj: sum('uang_jalan'), pend: sum('pendapatan') };
+    return { trip: list.length, ongkos: sum('ongkos'), uj: sum('uang_jalan'), pend: sum('pendapatan'), tonase: sum('tonase') };
 });
+
 // ===== Pencarian supir / plat =====
 const searchQuery = ref('');
 const searchOpen = ref(false);
@@ -492,19 +856,33 @@ const pilihArmada = (a) => {
 const klikLuarSearch = (e) => {
     if (searchRef.value && !searchRef.value.contains(e.target)) searchOpen.value = false;
 };
-const pintasanSearch = (e) => {
+const pintasanKeyboard = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchInput.value?.focus();
+        return;
+    }
+    // Esc menutup jendela paling atas
+    if (e.key === 'Escape') {
+        if (kelolaAktif.value) tutupKelola();
+        else if (showModal.value) tutupModal();
     }
 };
+
+// ===== Siklus hidup (semua dijadikan satu) =====
 onMounted(() => {
+    fetchData();
+    muatUlang('asal');
+    muatUlang('tujuan');
+    muatUlang('muatan');
+    window.addEventListener('armadaUpdated', handleArmadaUpdate);
     document.addEventListener('mousedown', klikLuarSearch);
-    window.addEventListener('keydown', pintasanSearch);
+    window.addEventListener('keydown', pintasanKeyboard);
 });
 onUnmounted(() => {
+    window.removeEventListener('armadaUpdated', handleArmadaUpdate);
     document.removeEventListener('mousedown', klikLuarSearch);
-    window.removeEventListener('keydown', pintasanSearch);
+    window.removeEventListener('keydown', pintasanKeyboard);
 });
 </script>
 
@@ -520,6 +898,7 @@ onUnmounted(() => {
     --brand-line: #bfdbfe;
     --amber: #b45309;
     --green: #15803d;
+    --danger: #be123c;
     --muted: #64748b;
     --line: #e2e8f0;
     --bg: #f5f8fe;
@@ -589,7 +968,8 @@ onUnmounted(() => {
 .btn-secondary { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; }
 .btn-secondary:hover { background-color: #f1f5f9; }
 .btn-primary:focus-visible, .btn-secondary:focus-visible,
-.btn-edit-sm:focus-visible, .btn-delete-sm:focus-visible, .close-btn:focus-visible {
+.btn-edit-sm:focus-visible, .btn-delete-sm:focus-visible, .btn-plain-sm:focus-visible,
+.btn-manage:focus-visible, .link-btn:focus-visible, .close-btn:focus-visible {
     outline: 2px solid var(--brand); outline-offset: 2px;
 }
 
@@ -627,14 +1007,16 @@ onUnmounted(() => {
 .empty-state { text-align: center; padding: 36px 20px !important; color: var(--muted); font-weight: 500; }
 
 .action-buttons { display: flex; gap: 6px; }
-.btn-edit-sm, .btn-delete-sm {
+.btn-edit-sm, .btn-delete-sm, .btn-plain-sm {
     border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; font-family: inherit;
-    transition: background-color 0.15s ease;
+    transition: background-color 0.15s ease; white-space: nowrap;
 }
 .btn-edit-sm { background: var(--brand-soft); color: var(--brand-dark); }
 .btn-edit-sm:hover { background: #dbeafe; }
-.btn-delete-sm { background: #fff1f2; color: #be123c; }
+.btn-delete-sm { background: #fff1f2; color: var(--danger); }
 .btn-delete-sm:hover { background: #ffe4e6; }
+.btn-plain-sm { background: #f1f5f9; color: #475569; }
+.btn-plain-sm:hover { background: #e2e8f0; }
 
 .footer-note {
     background-color: var(--brand-soft); padding: 12px 18px; border-radius: 10px;
@@ -647,6 +1029,7 @@ onUnmounted(() => {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(3px);
     display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 16px; box-sizing: border-box;
 }
+.overlay-top { z-index: 1100; }
 .modal-content {
     background: #fff; border-radius: 18px; box-shadow: 0 28px 70px -14px rgba(30, 58, 138, 0.45);
     max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
@@ -654,6 +1037,7 @@ onUnmounted(() => {
 }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
 .wide-modal { width: 750px; max-width: 95vw; }
+.small-modal { width: 460px; max-width: 95vw; }
 
 .modal-header {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -670,16 +1054,27 @@ onUnmounted(() => {
 .close-btn { background: none; border: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--muted); border-radius: 8px; padding: 2px 10px; }
 .close-btn:hover { background: #dbeafe; color: var(--brand-deep); }
 
-.modal-body { padding: 22px 26px 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; }
-.form-section { display: flex; flex-direction: column; gap: 12px; }
-.section-title {
-    margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--brand-deep);
-    padding-left: 10px; border-left: 3px solid var(--brand);
+.modal-body { padding: 22px 26px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* Bagian-bagian formulir */
+.form-section {
+    display: flex; flex-direction: column; gap: 14px;
+    border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 18px; background: #fff;
 }
+.section-head { display: flex; align-items: center; gap: 12px; }
+.section-ico {
+    width: 34px; height: 34px; border-radius: 10px; background: var(--brand-soft); color: var(--brand);
+    border: 1px solid var(--brand-line); display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.section-ico .ico { width: 18px; height: 18px; }
+.section-title { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+.section-desc { margin: 1px 0 0; font-size: 0.8rem; color: var(--muted); }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 .span-2 { grid-column: span 2; }
-.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.8rem; color: #334155; }
+.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.82rem; color: #334155; }
+.req { color: var(--danger); font-weight: 700; }
+.opt { color: #94a3b8; font-weight: 500; }
 .form-group input, .form-group select {
     width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; box-sizing: border-box;
     font-family: inherit; font-size: 0.9rem; color: var(--ink); background: #fff;
@@ -689,10 +1084,36 @@ onUnmounted(() => {
 .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
 .input-locked { background: #f1f5f9 !important; color: var(--muted) !important; cursor: not-allowed; }
 
+.field-hint { margin: 6px 0 0; font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+.hint-warn { color: var(--amber); }
+.field-error { margin: 6px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--danger); }
+.has-error input, .has-error select { border-color: #f43f5e; background: #fff8f9; }
+.has-error input:focus, .has-error select:focus { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18); border-color: #f43f5e; }
+.link-btn { background: none; border: none; padding: 0; margin-left: 4px; font: inherit; font-weight: 700; color: var(--brand-dark); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Rute: asal -> tujuan */
+.route-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 12px; align-items: start; }
+.route-arrow {
+    margin-top: 30px; width: 32px; height: 32px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+    border: 1px solid var(--brand-line); display: flex; align-items: center; justify-content: center;
+}
+
+/* Pilihan + tombol kelola */
+.select-row { display: flex; gap: 8px; align-items: stretch; }
+.select-row select { flex: 1; min-width: 0; }
+.btn-manage {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; cursor: pointer;
+    background: #fff; color: var(--brand-dark); border: 1px solid var(--brand-line); font-family: inherit;
+    font-size: 0.8rem; font-weight: 700; white-space: nowrap; transition: background-color 0.15s ease;
+}
+.btn-manage:hover { background: var(--brand-soft); }
+
+/* Input dengan awalan Rp / akhiran Kg */
 .input-rp { display: flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .input-rp:hover { border-color: #93c5fd; }
 .input-rp:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
 .rp-text { background-color: var(--brand-soft); padding: 10px 14px; color: var(--brand-dark); font-weight: 700; border-right: 1px solid var(--brand-line); font-size: 0.88rem; }
+.suffix-text { background-color: var(--brand-soft); padding: 10px 14px; color: var(--brand-dark); font-weight: 700; border-left: 1px solid var(--brand-line); font-size: 0.88rem; }
 .input-rp input { border: none !important; box-shadow: none !important; border-radius: 0 !important; width: 100%; padding: 10px 14px !important; outline: none; font-weight: 700; color: var(--ink); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 
 /* Kartu hasil pendapatan */
@@ -705,11 +1126,32 @@ onUnmounted(() => {
 .input-readonly-wrapper { background-color: #fff; border-color: var(--brand-line); min-width: 220px; }
 .input-readonly-wrapper:hover { border-color: var(--brand-line); }
 .input-readonly { background-color: transparent !important; color: var(--brand-dark) !important; font-size: 1.1rem !important; }
+.result-card.is-negative { background: #fff1f2; border-color: #fecdd3; }
+.result-card.is-negative .result-label { color: var(--danger); }
+.result-card.is-negative .result-hint { color: var(--danger); }
+.result-card.is-negative .input-readonly { color: var(--danger) !important; }
+.result-card.is-negative .input-readonly-wrapper { border-color: #fecdd3; }
 
 .modal-actions {
-    display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;
+    display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px;
     padding: 16px 26px; border-top: 1px solid var(--line); background: #fff;
 }
+.actions-note { margin-right: auto; font-size: 0.78rem; color: var(--muted); }
+
+/* ===== Kelola pilihan ===== */
+.kelola-body { padding: 20px 26px 4px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.kelola-add { display: flex; gap: 8px; }
+.kelola-add input, .kelola-edit-input {
+    flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; box-sizing: border-box;
+    font-family: inherit; font-size: 0.9rem; color: var(--ink);
+}
+.kelola-add input:focus, .kelola-edit-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+.kelola-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; max-height: 280px; overflow-y: auto; }
+.kelola-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #eef2f9; }
+.kelola-item:last-child { border-bottom: none; }
+.kelola-name { font-weight: 600; font-size: 0.9rem; color: var(--ink); overflow-wrap: anywhere; }
+.kelola-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.kelola-empty { padding: 22px 14px; text-align: center; font-size: 0.85rem; color: var(--muted); }
 
 /* ===== Pencarian ===== */
 .search-box { position: relative; width: 380px; max-width: 100%; }
@@ -759,6 +1201,54 @@ onUnmounted(() => {
 .search-item mark, .search-results mark { background: #dbeafe; color: var(--brand-deep); border-radius: 3px; padding: 0 1px; }
 .search-empty { padding: 18px 12px; text-align: center; font-size: 0.85rem; color: var(--muted); }
 
+/* ===== Filter periode ===== */
+.stats-caption { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
+.stats-caption strong { color: var(--brand-deep); }
+
+.filter-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.filter-year label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.8rem; color: #334155; }
+.filter-year select {
+    min-width: 110px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+    font-family: inherit; font-size: 0.9rem; font-weight: 700; color: var(--ink); cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.filter-year select:hover { border-color: #93c5fd; }
+.filter-year select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+
+.month-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.month-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; color: #475569; cursor: pointer;
+    font-family: inherit; font-size: 0.82rem; font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.month-chip:hover { border-color: #93c5fd; background: var(--brand-soft); }
+.month-chip.empty { color: #94a3b8; }
+.month-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); }
+.month-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.chip-count {
+    min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark);
+    font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 18px;
+}
+.month-chip.active .chip-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+.filter-info { margin: 12px 0 14px; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.filter-info strong { color: var(--ink); }
+
+/* Baris total di bawah tabel */
+.history-table tfoot td {
+    padding: 14px 20px; background: var(--brand-soft); border-top: 2px solid var(--brand-line);
+    font-size: 0.88rem; font-weight: 800; color: var(--brand-deep); white-space: nowrap;
+}
+.history-table tfoot td.text-orange { color: var(--amber); }
+.history-table tfoot td.text-green { color: var(--green); }
+.tfoot-label { text-align: right; }
+
+/* Sorotan sebentar pada baris yang baru disimpan */
+@keyframes flash-row { from { background-color: #bfdbfe; } to { background-color: #fff; } }
+.row-flash td { animation: flash-row 2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .row-flash td { animation: none; } }
+
 /* Responsif */
 @media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
@@ -768,8 +1258,12 @@ onUnmounted(() => {
     .search-kbd { display: none; }
     .form-grid { grid-template-columns: 1fr; }
     .span-2 { grid-column: auto; }
-    .modal-header, .modal-body, .modal-actions { padding-left: 18px; padding-right: 18px; }
+    .route-grid { grid-template-columns: 1fr; gap: 14px; }
+    .route-arrow { display: none; }
+    .modal-header, .modal-body, .modal-actions, .kelola-body { padding-left: 16px; padding-right: 16px; }
+    .form-section { padding: 14px; }
     .input-readonly-wrapper { min-width: 0; width: 100%; }
+    .actions-note { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .modal-content { animation: none; }

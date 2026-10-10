@@ -31,14 +31,14 @@ const tableData = ref([
 
 // --- FUNGSI WARNA BADGE PERINGKAT ---
 const getRankBadgeClass = (index) => {
-  // Jika urutan pertama (Tertinggi) -> Hijau
-  if (index === 0) return 'bg-green-50 text-green-500 border-green-200';
+  // Jika urutan pertama (Tertinggi) -> Hijau (ditambah hover)
+  if (index === 0) return 'bg-green-50 text-green-500 border-green-200 hover:bg-green-100';
   
-  // Jika urutan terakhir (Terendah) -> Merah
-  if (index === tableData.value.length - 1) return 'bg-red-50 text-red-500 border-red-200';
+  // Jika urutan terakhir (Terendah) -> Merah (ditambah hover)
+  if (index === tableData.value.length - 1) return 'bg-red-50 text-red-500 border-red-200 hover:bg-red-100';
   
-  // Sisanya di tengah (Menengah) -> Kuning/Oranye
-  return 'bg-orange-50/50 text-[#f59e0b] border-orange-200';
+  // Sisanya di tengah (Menengah) -> Kuning/Oranye (ditambah hover)
+  return 'bg-orange-50/50 text-[#f59e0b] border-orange-200 hover:bg-orange-100';
 };
 
 // --- FUNGSI TOOLTIP & FORMATTER ---
@@ -70,6 +70,13 @@ const moveTooltip = (event) => {
 const hideTooltip = () => {
   tooltip.value.show = false;
 };
+
+// --- FUNGSI AKSI KLIK TOMBOL RANK ---
+const handleRankClick = (index, armada) => {
+  console.log(`Anda mengklik rank #${index + 1} (${armada})`);
+  // Tempatkan logika arah setelah diklik di sini nantinya
+};
+
 </script>
 
 <template>
@@ -261,11 +268,15 @@ const hideTooltip = () => {
           <tbody class="text-sm">
             <tr v-for="(row, index) in tableData" :key="index" class="border-b border-gray-50 hover:bg-gray-50/50 transition">
               
-              <!-- Kolom Rank (Logika warna diaplikasikan di sini) -->
+              <!-- Kolom Rank Diubah Menjadi Tombol -->
               <td class="py-4 px-4 pl-6">
-                <span :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px]', getRankBadgeClass(index)]">
+                <button 
+                  @click="handleRankClick(index, row.armada)"
+                  :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px] cursor-pointer transition-colors duration-200', getRankBadgeClass(index)]"
+                  title="Klik untuk melihat detail rank"
+                >
                   #{{ index + 1 }}
-                </span>
+                </button>
               </td>
               
               <!-- Kolom Armada -->

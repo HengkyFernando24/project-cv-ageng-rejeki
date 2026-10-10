@@ -182,7 +182,7 @@ const hideTooltip = () => {
         </div>
 
         <!-- Ruang padding bawah (pb) diperlebar agar muat untuk tulisan miring -->
-        <div class="relative h-[300px] w-full flex pl-[60px] pb-[60px]">
+        <div class="relative h-[300px] w-full flex pl-[60px] pb-[80px]">
             <!-- Y-Axis Labels -->
             <div class="absolute left-0 top-0 bottom-[80px] flex flex-col justify-between text-[11px] font-medium text-gray-400 text-right w-[50px] pr-2">
                 <span v-for="(label, i) in yAxisLabels" :key="i" class="-translate-y-1/2">{{ label }}</span>
@@ -243,20 +243,20 @@ const hideTooltip = () => {
           <thead>
             <tr class="bg-white border-b border-gray-100 text-[11px] text-gray-500 uppercase tracking-wider font-bold">
               <th class="py-4 px-4 pl-6 w-20">Rank</th>
-              <th class="py-4 px-4">Armada / Mobil</th>
-              <th class="py-4 px-4">Sopir Tetap</th>
+              <th class="py-4 px-4 text-center">Armada</th>
+              <th class="py-4 px-4 text-center">Sopir</th>
               <th class="py-4 px-4 text-center">Jumlah Trip</th>
               <th class="py-4 px-4 text-center">Total Tonase</th>
-              <th class="py-4 px-4">Uang Jalan</th>
+              <th class="py-4 px-4 text-center">Uang Jalan</th>
               <th class="py-4 px-4">Ongkos Mobil</th>
-              <th class="py-4 px-4">Pendapatan</th>
+              <th class="py-4 px-4 text-center">Pendapatan</th>
               <th class="py-4 px-4 pr-6 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody class="text-sm">
             <tr v-for="(row, index) in tableData" :key="index" class="border-b border-gray-50 hover:bg-gray-50/50 transition">
               
-              <!-- Kolom Rank -->
+              <!-- Kolom Rank (Logika warna diaplikasikan di sini) -->
               <td class="py-4 px-4 pl-6">
                 <span :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px]', getRankBadgeClass(index)]">
                   #{{ index + 1 }}
@@ -291,8 +291,8 @@ const hideTooltip = () => {
               
               <!-- Kolom Aksi -->
               <td class="py-4 px-4 pr-6 text-center">
-                <button class="bg-blue-50/50 hover:bg-blue-100 border border-blue-50 text-blue-600 font-bold py-1.5 px-3 rounded-lg text-xs transition inline-flex items-center justify-center whitespace-nowrap">
-                  Detail <span class="ml-1 text-sm leading-none">&rarr;</span>
+                <button class="bg-blue-50/50 hover:bg-blue-100 border border-blue-50 text-blue-600 font-bold py-1.5 px-4 rounded-lg text-xs transition inline-flex items-center justify-center whitespace-nowrap">
+                  Detail
                 </button>
               </td>
 

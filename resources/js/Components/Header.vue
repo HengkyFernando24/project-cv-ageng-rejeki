@@ -3,7 +3,7 @@
     <!-- Bagian Kiri: Judul dan Subjudul -->
     <div class="header-left">
       <h1 class="header-title">Dashboard Manajemen Armada</h1>
-      <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional</p>
+      <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
     </div>
 
     <!-- Bagian Kanan: Pemilih Periode dan Profil -->
@@ -43,12 +43,27 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 
-// Nilai default (bisa diubah sesuai kebutuhan atau mengambil dari props/API)
-const selectedMonth = ref('2026-09'); 
+// State untuk menyimpan nilai periode
+const selectedMonth = ref(''); 
 
-// Computed property untuk memformat bulan dan tahun (misal: "SEPTEMBER 2026")
+// Fungsi untuk mendapatkan bulan dan tahun saat ini dengan format YYYY-MM
+const getCurrentMonth = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  // Bulan dimulai dari 0 (Januari = 0), jadi perlu ditambah 1
+  // padStart untuk memastikan selalu 2 digit (contoh: '09', bukan '9')
+  const month = String(today.getMonth() + 1).padStart(2, '0'); 
+  return `${year}-${month}`;
+};
+
+// Set nilai default ke bulan saat ini ketika komponen dimuat
+onMounted(() => {
+  selectedMonth.value = getCurrentMonth();
+});
+
+// Computed property untuk memformat bulan dan tahun (misal: "OKTOBER 2026")
 const formattedPeriod = computed(() => {
   if (!selectedMonth.value) return 'PILIH PERIODE';
   

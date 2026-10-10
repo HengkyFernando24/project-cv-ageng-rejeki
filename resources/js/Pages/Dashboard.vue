@@ -16,13 +16,15 @@ const chartData = ref([
 ]);
 
 // --- DATA UNTUK TABEL PERINGKAT ---
+// Ditambahkan kolom servis (angka dummy, silakan sesuaikan dengan data riil)
+// Properti 'bersih' saya hapus dari sini karena akan dihitung otomatis di bagian HTML-nya
 const tableData = ref([
-  { armada: 'Armada 1', sopir: 'Budi Santoso', trip: 3, tonase: 30, kotor: 14500000, operasional: 4300000, bersih: 10200000 },
-  { armada: 'Armada 2', sopir: 'Agus Prayitno', trip: 2, tonase: 29, kotor: 12500000, operasional: 3600000, bersih: 8900000 },
-  { armada: 'Armada 3', sopir: 'Rudi Hartono', trip: 1, tonase: 20, kotor: 8500000, operasional: 2500000, bersih: 6000000 },
-  { armada: 'Armada 5', sopir: 'Slamet Riyadi', trip: 1, tonase: 11, kotor: 4800000, operasional: 1800000, bersih: 3000000 },
-  { armada: 'Armada 4', sopir: 'Joko Widodo', trip: 1, tonase: 7, kotor: 4000000, operasional: 1500000, bersih: 2500000 },
-  { armada: 'Armada 6', sopir: 'Dedi Kurniawan', trip: 0, tonase: 0, kotor: 0, operasional: 0, bersih: 0 },
+  { armada: 'Armada 1', sopir: 'Budi Santoso', trip: 3, tonase: 30, kotor: 14500000, operasional: 4300000, servis: 1200000 },
+  { armada: 'Armada 2', sopir: 'Agus Prayitno', trip: 2, tonase: 29, kotor: 12500000, operasional: 3600000, servis: 900000 },
+  { armada: 'Armada 3', sopir: 'Rudi Hartono', trip: 1, tonase: 20, kotor: 8500000, operasional: 2500000, servis: 0 },
+  { armada: 'Armada 5', sopir: 'Slamet Riyadi', trip: 1, tonase: 11, kotor: 4800000, operasional: 1800000, servis: 500000 },
+  { armada: 'Armada 4', sopir: 'Joko Widodo', trip: 1, tonase: 7, kotor: 4000000, operasional: 1500000, servis: 0 },
+  { armada: 'Armada 6', sopir: 'Dedi Kurniawan', trip: 0, tonase: 0, kotor: 0, operasional: 0, servis: 0 },
 ]);
 
 // --- FUNGSI WARNA BADGE PERINGKAT ---
@@ -233,7 +235,7 @@ const hideTooltip = () => {
         </div>
         <div class="bg-blue-50/50 text-blue-600 border border-blue-100 px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
           <svg class="w-4 h-4 mr-1.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
-          1 Mobil = 1 Sopir
+          CV. Ageng Rejeki
         </div>
       </div>
       
@@ -249,8 +251,9 @@ const hideTooltip = () => {
               <th class="py-4 px-4 text-center">Total Tonase</th>
               <th class="py-4 px-4 text-center">Uang Jalan</th>
               <th class="py-4 px-4">Ongkos Mobil</th>
+              <!-- Kolom Total Servis ditambahkan -->
+              <th class="py-4 px-4 text-center">Total Servis</th>
               <th class="py-4 px-4 text-center">Pendapatan</th>
-              <th class="py-4 px-4 pr-6 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody class="text-sm">
@@ -286,14 +289,12 @@ const hideTooltip = () => {
               <!-- Kolom Ongkos Mobil -->
               <td class="py-4 px-4 font-extrabold text-[#d97706] whitespace-nowrap">{{ formatRupiah(row.operasional) }}</td>
               
-              <!-- Kolom Pendapatan -->
-              <td class="py-4 px-4 font-extrabold text-green-500 whitespace-nowrap">{{ formatRupiah(row.bersih) }}</td>
-              
-              <!-- Kolom Aksi -->
-              <td class="py-4 px-4 pr-6 text-center">
-                <button class="bg-blue-50/50 hover:bg-blue-100 border border-blue-50 text-blue-600 font-bold py-1.5 px-4 rounded-lg text-xs transition inline-flex items-center justify-center whitespace-nowrap">
-                  Detail
-                </button>
+              <!-- Kolom Total Servis Baru -->
+              <td class="py-4 px-4 text-center font-extrabold text-red-500 whitespace-nowrap">{{ formatRupiah(row.servis) }}</td>
+
+              <!-- Kolom Pendapatan (Dihitung otomatis: kotor - operasional - servis) -->
+              <td class="py-4 px-4 text-center font-extrabold text-green-500 whitespace-nowrap">
+                  {{ formatRupiah(row.kotor - row.operasional - row.servis) }}
               </td>
 
             </tr>

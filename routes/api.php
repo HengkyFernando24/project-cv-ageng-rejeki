@@ -8,7 +8,7 @@ use App\Http\Controllers\RekapServisController;
 use App\Http\Controllers\MuatanController;
 use App\Http\Controllers\AsalController;
 use App\Http\Controllers\TujuanController;
-
+use App\Http\Controllers\TahunController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
@@ -31,3 +31,5 @@ Route::apiResource('rekap-servis', RekapServisController::class);
 Route::apiResource('muatan', MuatanController::class);
 Route::apiResource('asal', AsalController::class);
 Route::apiResource('tujuan', TujuanController::class);
+
+Route::apiResource('tahun', TahunController::class);

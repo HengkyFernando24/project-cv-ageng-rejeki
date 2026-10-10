@@ -99,9 +99,15 @@
             <div class="filter-bar">
                 <div class="filter-year">
                     <label for="filter-tahun">Tahun</label>
-                    <select id="filter-tahun" v-model.number="filterTahun">
-                        <option v-for="t in tahunTersedia" :key="t" :value="t">{{ t }}</option>
-                    </select>
+                    <div class="select-row">
+                        <select id="filter-tahun" v-model.number="filterTahun">
+                            <option v-for="t in tahunTersedia" :key="t" :value="t">{{ t }}</option>
+                        </select>
+                        <button type="button" class="btn-manage" title="Tambah atau hapus pilihan tahun" @click="showKelolaTahun = true">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                            Kelola
+                        </button>
+                    </div>
                 </div>
                 <div class="month-chips" role="group" aria-label="Pilih bulan">
                     <button
@@ -469,6 +475,54 @@
                 </div>
             </div>
         </div>
+
+        <!-- ===== MODAL KELOLA TAHUN ===== -->
+        <div v-if="showKelolaTahun" class="modal-overlay overlay-top">
+            <div class="modal-content small-modal" role="dialog" aria-modal="true">
+                <div class="modal-header">
+                    <div>
+                        <h3>Kelola pilihan tahun</h3>
+                        <p class="modal-sub">Tambahkan tahun baru agar bisa dipilih di filter laporan.</p>
+                    </div>
+                    <button class="close-btn" @click="showKelolaTahun = false" aria-label="Tutup">&times;</button>
+                </div>
+
+                <div class="kelola-body">
+                    <div class="kelola-add">
+                        <input
+                            type="text"
+                            inputmode="numeric"
+                            maxlength="4"
+                            v-model="tahunBaru"
+                            placeholder="Contoh: 2027"
+                            @keyup.enter="tambahTahun()"
+                        />
+                        <button type="button" class="btn-primary" @click="tambahTahun()">Tambah</button>
+                    </div>
+                    <button v-if="!tahunSaranSudahAda" type="button" class="btn-secondary" @click="tambahTahun(tahunSaran)">
+                        + Tambah tahun {{ tahunSaran }} sekarang
+                    </button>
+
+                    <ul class="kelola-list">
+                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item">
+                            <span class="kelola-name">
+                                {{ t.nama }}
+                                <span v-if="Number(t.nama) === filterTahun" class="chip chip-aktif">Sedang dipilih</span>
+                            </span>
+                            <div class="kelola-actions">
+                                <span v-if="t.alasan" class="tahun-alasan">{{ t.alasan }}</span>
+                                <button v-else type="button" class="btn-delete-sm" @click="hapusTahun(t)">Hapus</button>
+                            </div>
+                        </li>
+                    </ul>
+                    <p class="tahun-note">Tahun berjalan dan tahun yang sudah punya perjalanan tidak bisa dihapus, supaya data laporan tetap aman.</p>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-primary" @click="showKelolaTahun = false">Selesai</button>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -561,11 +615,70 @@ watch(dataHistory, (list) => {
     }
 }, { immediate: true });
 
+// ----- Kelola tahun (CRUD) -----
+const TAHUN_INI = sekarang.getFullYear();
+const listTahun = ref([]);            // tahun yang disimpan di database: [{ id, nama: '2027' }]
+const showKelolaTahun = ref(false);
+const tahunBaru = ref('');
+
+const fetchTahun = async () => {
+    try {
+        const res = await axios.get('/api/tahun');
+        listTahun.value = res.data;
+    } catch (e) { console.error('Gagal mengambil daftar tahun:', e); }
+};
+
+// Pilihan tahun di filter = tahun dari database + tahun yang sudah punya data + tahun berjalan.
+// Jadi data lama tidak pernah "hilang" walau tahunnya belum didaftarkan.
 const tahunTersedia = computed(() => {
-    const s = new Set([filterTahun.value, sekarang.getFullYear()]);
+    const s = new Set([filterTahun.value, TAHUN_INI]);
+    (listTahun.value || []).forEach(t => { const y = parseInt(t.nama, 10); if (y) s.add(y); });
     (dataHistory.value || []).forEach(h => { const p = periodeDari(h.tanggal); if (p.y) s.add(p.y); });
     return [...s].sort((a, b) => b - a);
 });
+
+const jumlahTahun = (y) => (dataHistory.value || []).filter(h => periodeDari(h.tanggal).y === y).length;
+
+// Daftar di jendela Kelola tahun, lengkap dengan alasan kalau tidak boleh dihapus
+const daftarTahunKelola = computed(() => tahunTersedia.value.map(y => {
+    const tersimpan = (listTahun.value || []).find(t => parseInt(t.nama, 10) === y);
+    const jumlah = jumlahTahun(y);
+    let alasan = '';
+    if (y === TAHUN_INI) alasan = 'Tahun berjalan';
+    else if (jumlah > 0) alasan = `${jumlah} perjalanan`;
+    else if (!tersimpan) alasan = 'Otomatis';
+    return { nama: String(y), id: tersimpan ? tersimpan.id : null, alasan };
+}));
+
+// Saran tahun berikutnya (tahun terbesar + 1)
+const tahunSaran = computed(() => Math.max(...tahunTersedia.value) + 1);
+const tahunSaranSudahAda = computed(() => (listTahun.value || []).some(t => parseInt(t.nama, 10) === tahunSaran.value));
+
+const tambahTahun = async (nilai) => {
+    const teks = String(nilai ?? tahunBaru.value).trim();
+    const y = parseInt(teks, 10);
+    if (!/^\d{4}$/.test(teks) || y < 2000 || y > 2100) {
+        alert('Masukkan tahun 4 angka, misalnya 2027.'); return;
+    }
+    if ((listTahun.value || []).some(t => parseInt(t.nama, 10) === y)) {
+        alert(`Tahun ${y} sudah ada di daftar.`); return;
+    }
+    try {
+        await axios.post('/api/tahun', { nama: String(y) });
+        tahunBaru.value = '';
+        await fetchTahun();
+    } catch (e) { alert('Gagal menambah tahun. Pastikan fitur tahun sudah dipasang di server.'); }
+};
+
+const hapusTahun = async (t) => {
+    if (!t.id) return;
+    if (!confirm(`Yakin hapus tahun ${t.nama} dari pilihan?`)) return;
+    try {
+        await axios.delete(`/api/tahun/${t.id}`);
+        if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI; // kembali ke tahun berjalan
+        await fetchTahun();
+    } catch (e) { alert('Gagal menghapus tahun.'); }
+};
 
 // Jumlah perjalanan per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
 const jumlahPerBulan = computed(() => {
@@ -865,6 +978,7 @@ const pintasanKeyboard = (e) => {
     // Esc menutup jendela paling atas
     if (e.key === 'Escape') {
         if (kelolaAktif.value) tutupKelola();
+        else if (showKelolaTahun.value) showKelolaTahun.value = false;
         else if (showModal.value) tutupModal();
     }
 };
@@ -875,6 +989,7 @@ onMounted(() => {
     muatUlang('asal');
     muatUlang('tujuan');
     muatUlang('muatan');
+    fetchTahun();
     window.addEventListener('armadaUpdated', handleArmadaUpdate);
     document.addEventListener('mousedown', klikLuarSearch);
     window.addEventListener('keydown', pintasanKeyboard);
@@ -1243,6 +1358,12 @@ onUnmounted(() => {
 .history-table tfoot td.text-orange { color: var(--amber); }
 .history-table tfoot td.text-green { color: var(--green); }
 .tfoot-label { text-align: right; }
+
+/* Kelola tahun */
+.filter-year .select-row { align-items: stretch; }
+.tahun-alasan { font-size: 0.78rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.chip-aktif { margin-left: 8px; font-size: 0.72rem; }
+.tahun-note { margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
 
 /* Sorotan sebentar pada baris yang baru disimpan */
 @keyframes flash-row { from { background-color: #bfdbfe; } to { background-color: #fff; } }

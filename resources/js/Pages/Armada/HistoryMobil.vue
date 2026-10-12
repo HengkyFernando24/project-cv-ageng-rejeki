@@ -365,7 +365,7 @@
                             </div>
                         </div>
                         <div class="form-grid">
-                            
+
                             <div class="form-group" :class="{ 'has-error': errors.ongkos }">
                                 <label>Ongkos mobil <span class="req">*</span></label>
                                 <div class="input-rp">
@@ -856,7 +856,7 @@ const aturanWajib = [
     { key: 'tujuan',            label: 'Tujuan barang',       pesan: 'Pilih tujuan barang.',                      ok: f => !!f.tujuan },
     { key: 'muatan',            label: 'Jenis muatan',        pesan: 'Pilih jenis muatan.',                       ok: f => !!f.muatan },
     { key: 'tonase',            label: 'Berat muatan (Kg)',   pesan: 'Isi berat muatan, harus lebih dari 0.',     ok: f => Number(f.tonase) > 0 },
-    { key: 'ongkos',            label: 'Ongkos mobil',        pesan: 'Isi ongkos mobil, harus lebih dari 0.',     ok: f => Number(f.ongkos) > 0 },
+    { key: 'ongkos',            label: 'Ongkos mobil',        pesan: 'Isi ongkos mobil (isi 0 jika tidak ada).',  ok: f => f.ongkos !== '' && f.ongkos != null },
     { key: 'uang_jalan',        label: 'Uang jalan',          pesan: 'Isi uang jalan (isi 0 jika tidak ada).',    ok: f => f.uang_jalan !== '' && f.uang_jalan != null },
     { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                  ok: f => !!f.sumber_uang_jalan }
 ];
@@ -960,11 +960,29 @@ const formatTanggal = (tgl) => {
     if (!tgl) return '-'; const split = tgl.split('-'); return split.length < 3 ? tgl : `${split[2]}/${split[1]}/${split[0]}`;
 };
 const formatNumber = (num) => (num == null || num === '') ? '' : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const parseNumber = (str) => (!str) ? 0 : parseInt(str.toString().replace(/[^0-9]/g, ''), 10) || 0;
+const parseNumber = (str) => {
+    if (!str) return 0;
+    return parseInt(str.toString().replace(/[^0-9]/g, ''), 10) || 0;
+};
 
 // Kosong tetap '' (belum diisi), supaya bisa dibedakan dari angka 0 yang sengaja diketik
-const ongkosDisplay = computed({ get: () => formatNumber(form.value.ongkos), set: (val) => { form.value.ongkos = (val === '' || val == null) ? '' : parseNumber(val); } });
+const ongkosDisplay = computed({ 
+    get: () => {
+        if (form.value.ongkos === 0) return '0';
+        return formatNumber(form.value.ongkos);
+    }, 
+    set: (val) => { 
+        if (val === '' || val === null) {
+            form.value.ongkos = 0; // Jika dikosongkan, otomatis jadi 0 agar tidak error
+        } else {
+            form.value.ongkos = parseNumber(val);
+        }
+    } 
+});
+
+
 const uangJalanDisplay = computed({ get: () => formatNumber(form.value.uang_jalan), set: (val) => { form.value.uang_jalan = (val === '' || val == null) ? '' : parseNumber(val); } });
+
 const pendapatanDisplay = computed(() => formatNumber(form.value.pendapatan));
 
 // Ringkasan angka (hanya tampilan, dihitung dari data yang sudah ada)

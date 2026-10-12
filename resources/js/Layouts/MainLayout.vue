@@ -11,7 +11,7 @@
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
                     <h1 class="header-title">Manajemen Armada CV Ageng Rejeki</h1>
-                    <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional</p>
+                    <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
                 </div>
 
                 <!-- Bagian Kanan: Pemilih Periode dan Profil -->

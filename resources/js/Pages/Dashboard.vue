@@ -45,7 +45,7 @@ const tglPendek = (t) => {
 
 const formatRupiah = (angka) => {
   if (!angka) return 'Rp 0';
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka).replace('Rp', 'Rp ');
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka).replace(/Rp\s*/, 'Rp ');
 };
 const formatAngka = (v) => num(v).toLocaleString('id-ID');
 const formatTon = (kg) => (num(kg) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 });
@@ -132,6 +132,39 @@ const labelRp = (v) => {
 };
 const yAxisLabels = computed(() => Array.from({ length: 9 }, (_, i) => labelRp(yMax.value - (yMax.value / 8) * i)));
 const tinggi = (v) => (yMax.value > 0 ? (v / yMax.value) * 100 : 0) + '%';
+
+// ===== Pembagian keuangan (dua kartu di bawah grafik) =====
+const labelJudul = computed(() => {
+  const t = labelPeriode.value;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+});
+
+// Pendapatan bersih per armada, panjang batang relatif terhadap nilai terbesar
+const rekapBar = computed(() => {
+  const maks = Math.max(...tableData.value.map(r => Math.abs(r.bersih)), 0);
+  return tableData.value.map(r => ({
+    ...r,
+    persen: maks > 0 && r.bersih !== 0 ? Math.max(3, Math.round((Math.abs(r.bersih) / maks) * 100)) : 0
+  }));
+});
+
+// Ongkos mobil terbagi menjadi uang jalan, biaya servis, dan sisanya pendapatan bersih
+const komposisi = computed(() => {
+  const t = total.value;
+  const bersih = Math.max(0, t.bersih);
+  const jumlah = t.uj + t.servis + bersih;
+  if (!jumlah) return { ada: false, seg: [], lebih: false };
+  const buat = (nama, nilai, warna) => ({ nama, nilai, warna, persen: (nilai / jumlah) * 100 });
+  return {
+    ada: true,
+    lebih: t.bersih < 0,
+    seg: [
+      buat('Uang jalan', t.uj, 'bg-[#f59e0b]'),
+      buat('Biaya servis', t.servis, 'bg-[#f43f5e]'),
+      buat('Pendapatan bersih', bersih, 'bg-[#22a55b]')
+    ]
+  };
+});
 
 // ===== Badge peringkat =====
 const getRankBadgeClass = (index) => {
@@ -317,6 +350,63 @@ onUnmounted(() => {
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- 3b. PEMBAGIAN KEUANGAN -->
+    <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+      <!-- Pendapatan bersih per armada -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <h2 class="text-base font-bold text-[#1e3a8a] pl-3 border-l-[3px] border-[#2563eb]">Pendapatan bersih per armada</h2>
+        <p class="text-xs text-gray-500 mt-1.5 mb-5 ml-[15px]">{{ labelJudul }}</p>
+
+        <div v-if="rekapBar.length" class="space-y-4">
+          <div v-for="r in rekapBar" :key="r.plat">
+            <div class="flex justify-between gap-3 text-sm mb-1.5">
+              <span class="font-bold text-gray-800">{{ r.armada }} <small class="text-gray-400 font-medium text-xs">· {{ r.trip }} trip</small></span>
+              <span class="font-bold whitespace-nowrap tabular-nums" :class="r.bersih < 0 ? 'text-[#be123c]' : 'text-[#1d4ed8]'">{{ formatRupiah(r.bersih) }}</span>
+            </div>
+            <div class="h-[9px] bg-[#eff6ff] rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" :class="r.bersih < 0 ? 'bg-[#f43f5e]' : 'bg-[#2563eb]'" :style="{ width: r.persen + '%' }"></div>
+            </div>
+          </div>
+        </div>
+        <p v-else class="text-sm text-gray-400">Belum ada armada terdaftar.</p>
+      </div>
+
+      <!-- Ke mana ongkos mobil terpakai -->
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <h2 class="text-base font-bold text-[#1e3a8a] pl-3 border-l-[3px] border-[#2563eb]">Ke mana ongkos mobil terpakai</h2>
+        <p class="text-xs text-gray-500 mt-1.5 mb-5 ml-[15px]">{{ labelJudul }}</p>
+
+        <template v-if="komposisi.ada">
+          <div class="flex h-4 rounded-full overflow-hidden bg-[#eff6ff]" role="img" aria-label="Pembagian ongkos mobil: uang jalan, biaya servis, pendapatan bersih">
+            <span
+              v-for="g in komposisi.seg"
+              v-show="g.nilai > 0"
+              :key="g.nama"
+              class="block h-full transition-all duration-300"
+              :class="g.warna"
+              :style="{ width: g.persen + '%' }"
+              :title="g.nama + ': ' + formatRupiah(g.nilai)"
+            ></span>
+          </div>
+
+          <ul class="mt-4 space-y-2.5">
+            <li v-for="g in komposisi.seg" :key="g.nama" class="flex items-center gap-2.5 text-sm">
+              <i class="inline-block w-2.5 h-2.5 rounded-[3px] shrink-0" :class="g.warna"></i>
+              <span class="flex-1 min-w-0 text-gray-600 font-semibold">{{ g.nama }}</span>
+              <strong class="text-gray-900 tabular-nums">{{ formatRupiah(g.nilai) }}</strong>
+              <small class="w-9 text-right text-gray-500 font-semibold">{{ Math.round(g.persen) }}%</small>
+            </li>
+          </ul>
+
+          <p v-if="komposisi.lebih" class="mt-4 text-xs font-semibold text-[#be123c]">
+            Uang jalan dan servis melebihi ongkos mobil, jadi pendapatan bersih minus.
+          </p>
+        </template>
+        <p v-else class="text-sm text-gray-400">Belum ada data pada periode ini.</p>
       </div>
     </div>
 

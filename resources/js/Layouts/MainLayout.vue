@@ -14,10 +14,29 @@
                     <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
                 </div>
 
-                <!-- Bagian Kanan: Waktu Live (Berjalan per detik) -->
+                <!-- Bagian Kanan: Info Cuaca & Waktu -->
                 <div class="header-right">
                     
-                    <!-- Tanggal & Waktu Live -->
+                    <!-- 1. Info Cuaca Lokasi Basecamp -->
+                    <div class="weather-widget" title="Prakiraan cuaca Belitang hari ini">
+                        <svg class="weather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                        <div class="weather-text">
+                            <span class="weather-loc">Belitang</span>
+                            <span class="weather-temp">Cerah, 32°C</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. Tanggal & Waktu Live (Berjalan per detik) -->
                     <div class="header-datetime">
                         <svg class="time-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
@@ -60,8 +79,9 @@ const updateTime = () => {
         second: '2-digit'
     }).replace(/\./g, ':'); // Beberapa browser memakai titik, ini diubah ke titik dua (:) semua
 
-    // Format Tanggal (Misal: 12 Okt 2026)
+    // Format Tanggal dengan Hari (Misal: Senin, 12 Okt 2026)
     currentDate.value = now.toLocaleDateString('id-ID', { 
+        weekday: 'long', // Menambahkan nama hari
         day: 'numeric', 
         month: 'short', 
         year: 'numeric' 
@@ -123,6 +143,42 @@ onUnmounted(() => {
 .header-right {
     display: flex;
     align-items: center;
+    gap: 12px; /* Jarak antar elemen di kanan */
+}
+
+/* Widget Cuaca */
+.weather-widget {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #FFFBEB; /* Warna kuning sangat pudar (hangat) */
+    border: 1px solid #FEF3C7;
+    padding: 8px 14px;
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.weather-icon {
+    width: 22px;
+    height: 22px;
+    color: #F59E0B; /* Oranye hangat untuk matahari */
+}
+.weather-text {
+    display: flex;
+    flex-direction: column;
+}
+.weather-loc {
+    font-size: 11px;
+    font-weight: 700;
+    color: #D97706;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.weather-temp {
+    font-size: 13px;
+    font-weight: 700;
+    color: #92400E;
+    line-height: 1.2;
 }
 
 /* Waktu Live */
@@ -136,7 +192,7 @@ onUnmounted(() => {
     padding: 8px 14px;
     border-radius: 10px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-    min-width: 120px; /* Mencegah kotak bergoyang saat teks berubah ukuran */
+    min-width: 140px; /* Diperlebar sedikit agar muat untuk nama hari */
 }
 .time-icon {
     width: 20px;
@@ -153,7 +209,7 @@ onUnmounted(() => {
     font-weight: 800;
     color: #0F1C35;
     line-height: 1.2;
-    font-variant-numeric: tabular-nums; /* Membuat spasi angka statis agar jam tidak bergoyang kekanan-kiri saat detik berjalan */
+    font-variant-numeric: tabular-nums;
 }
 .datetime-text .date {
     font-size: 11px;

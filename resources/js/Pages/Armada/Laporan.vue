@@ -4,10 +4,10 @@
         <header class="page-header">
             <div class="header-text">
                 <h1>Laporan Armada</h1>
-                <p>Rekap perjalanan, biaya, dan pendapatan per armada dan periode.</p>
+                <p>Pendapatan, pengeluaran, dan pendapatan bersih dari gabungan perjalanan dan servis.</p>
             </div>
             <div class="header-actions no-print">
-                <button class="btn-secondary" @click="exportCsv" :disabled="dataFilter.length === 0">
+                <button class="btn-secondary" @click="exportCsv" :disabled="dataFilter.length === 0 && servisFilter.length === 0">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
                     Export CSV
                 </button>
@@ -59,7 +59,34 @@
             </div>
         </section>
 
-        <!-- Ringkasan -->
+        <!-- Ringkasan keuangan: pemasukan - pengeluaran = pendapatan bersih -->
+        <section class="money-grid">
+            <div class="money-card">
+                <span class="stat-label">Pemasukan</span>
+                <strong class="money-value">{{ formatRupiah(ringkas.ongkos) }}</strong>
+                <span class="stat-sub">Ongkos mobil dari {{ ringkas.trip }} perjalanan</span>
+            </div>
+
+            <div class="money-card money-out">
+                <span class="stat-label">Pengeluaran</span>
+                <strong class="money-value">{{ formatRupiah(ringkas.pengeluaran) }}</strong>
+                <div class="money-lines">
+                    <span>Uang jalan <b>{{ formatRupiah(ringkas.uj) }}</b></span>
+                    <span>Biaya servis <b>{{ formatRupiah(ringkas.servis) }}</b></span>
+                </div>
+            </div>
+
+            <div class="money-card money-net" :class="{ negatif: ringkas.bersih < 0 }">
+                <span class="stat-label">Pendapatan bersih</span>
+                <strong class="money-value">{{ formatRupiah(ringkas.bersih) }}</strong>
+                <span class="stat-sub">
+                    <template v-if="ringkas.bersih < 0">Pengeluaran lebih besar dari pemasukan</template>
+                    <template v-else>Margin {{ ringkas.margin }}% dari pemasukan</template>
+                </span>
+            </div>
+        </section>
+
+        <!-- Angka pendukung -->
         <section class="stats-grid">
             <div class="stat-card">
                 <span class="stat-label">Total perjalanan</span>
@@ -70,34 +97,77 @@
                 <strong class="stat-value">{{ formatNumber(ringkas.tonase) || 0 }} Kg</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Ongkos mobil</span>
-                <strong class="stat-value">{{ formatRupiah(ringkas.ongkos) }}</strong>
+                <span class="stat-label">Jumlah servis</span>
+                <strong class="stat-value">{{ ringkas.jumlahServis }}</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Uang jalan</span>
-                <strong class="stat-value">{{ formatRupiah(ringkas.uj) }}</strong>
-            </div>
-            <div class="stat-card stat-highlight">
-                <span class="stat-label">Pendapatan</span>
-                <strong class="stat-value">{{ formatRupiah(ringkas.pend) }}</strong>
-                <span class="stat-sub">Margin {{ ringkas.margin }}% dari ongkos</span>
+                <span class="stat-label">Pendapatan sebelum servis</span>
+                <strong class="stat-value">{{ formatRupiah(ringkas.pendTrip) }}</strong>
+                <span class="stat-sub">Ongkos dikurangi uang jalan</span>
             </div>
         </section>
 
         <!-- Rincian -->
         <section class="breakdown-grid">
             <div class="panel">
+                <h3 class="panel-title">Cara menghitung pendapatan bersih</h3>
+                <div class="flow">
+                    <div class="flow-row">
+                        <span class="flow-op plus">+</span>
+                        <div class="flow-text">
+                            <span class="flow-name">Ongkos mobil</span>
+                            <small>{{ ringkas.trip }} perjalanan</small>
+                        </div>
+                        <strong class="flow-val">{{ formatRupiah(ringkas.ongkos) }}</strong>
+                    </div>
+                    <div class="flow-row">
+                        <span class="flow-op minus">−</span>
+                        <div class="flow-text">
+                            <span class="flow-name">Uang jalan</span>
+                            <small>Diberikan ke sopir</small>
+                        </div>
+                        <strong class="flow-val">{{ formatRupiah(ringkas.uj) }}</strong>
+                    </div>
+                    <div class="flow-row subtotal">
+                        <span class="flow-op equal">=</span>
+                        <div class="flow-text">
+                            <span class="flow-name">Pendapatan perjalanan</span>
+                            <small>Sama dengan total di History Mobil</small>
+                        </div>
+                        <strong class="flow-val">{{ formatRupiah(ringkas.pendTrip) }}</strong>
+                    </div>
+                    <div class="flow-row">
+                        <span class="flow-op minus">−</span>
+                        <div class="flow-text">
+                            <span class="flow-name">Biaya servis</span>
+                            <small>Barang {{ formatRupiah(ringkas.servisBarang) }} + jasa {{ formatRupiah(ringkas.servisJasa) }}</small>
+                        </div>
+                        <strong class="flow-val">{{ formatRupiah(ringkas.servis) }}</strong>
+                    </div>
+                    <div class="flow-row total" :class="{ negatif: ringkas.bersih < 0 }">
+                        <span class="flow-op equal">=</span>
+                        <div class="flow-text">
+                            <span class="flow-name">Pendapatan bersih</span>
+                            <small>Setelah uang jalan dan servis</small>
+                        </div>
+                        <strong class="flow-val">{{ formatRupiah(ringkas.bersih) }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
                 <h3 class="panel-title">Pendapatan per muatan</h3>
                 <div v-if="perMuatan.length" class="bar-list">
                     <div v-for="m in perMuatan" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.trip }} trip</small></span>
-                            <span class="bar-val">{{ formatRupiah(m.pend) }}</span>
+                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} trip</small></span>
+                            <span class="bar-val" :class="{ 'text-red': m.nilai < 0 }">{{ formatRupiah(m.nilai) }}</span>
                         </div>
                         <div class="bar-track"><div class="bar-fill" :style="{ width: m.persen + '%' }"></div></div>
                     </div>
                 </div>
-                <p v-else class="panel-empty">Belum ada data pada periode ini.</p>
+                <p v-else class="panel-empty">Belum ada perjalanan pada periode ini.</p>
+                <p v-if="perMuatan.length" class="panel-note">Ongkos dikurangi uang jalan, sebelum biaya servis.</p>
             </div>
 
             <div class="panel">
@@ -105,21 +175,83 @@
                 <div v-if="perSumber.length" class="bar-list">
                     <div v-for="m in perSumber" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.trip }} trip</small></span>
-                            <span class="bar-val">{{ formatRupiah(m.uj) }}</span>
+                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} trip</small></span>
+                            <span class="bar-val">{{ formatRupiah(m.nilai) }}</span>
                         </div>
                         <div class="bar-track"><div class="bar-fill bar-light" :style="{ width: m.persen + '%' }"></div></div>
                     </div>
                 </div>
-                <p v-else class="panel-empty">Belum ada data pada periode ini.</p>
+                <p v-else class="panel-empty">Belum ada perjalanan pada periode ini.</p>
+            </div>
+
+            <div class="panel">
+                <h3 class="panel-title">Biaya servis per kategori</h3>
+                <div v-if="perKategori.length" class="bar-list">
+                    <div v-for="m in perKategori" :key="m.nama" class="bar-row">
+                        <div class="bar-head">
+                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} servis</small></span>
+                            <span class="bar-val">{{ formatRupiah(m.nilai) }}</span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill bar-amber" :style="{ width: m.persen + '%' }"></div></div>
+                    </div>
+                </div>
+                <p v-else class="panel-empty">Belum ada servis pada periode ini.</p>
             </div>
         </section>
 
         <!-- Tabel -->
         <div class="main-card">
+            <!-- Rekap per bulan: gabungan perjalanan + servis -->
             <div class="table-wrapper">
                 <div class="table-title">
-                    Rincian perjalanan {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }}
+                    Rekap per bulan {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }}
+                </div>
+                <div class="table-responsive">
+                    <table class="history-table table-bulan">
+                        <thead>
+                            <tr>
+                                <th>Bulan</th>
+                                <th class="num">Perjalanan</th>
+                                <th class="num">Servis</th>
+                                <th class="num">Pemasukan</th>
+                                <th class="num">Uang jalan</th>
+                                <th class="num">Biaya servis</th>
+                                <th class="num">Pendapatan bersih</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="b in perBulan" :key="b.key">
+                                <td class="font-bold">{{ b.label }}</td>
+                                <td class="num">{{ b.trip }}</td>
+                                <td class="num">{{ b.jumlahServis }}</td>
+                                <td class="font-bold num">{{ formatRupiah(b.ongkos) }}</td>
+                                <td class="font-bold text-orange num">{{ formatRupiah(b.uj) }}</td>
+                                <td class="font-bold text-orange num">{{ formatRupiah(b.servis) }}</td>
+                                <td class="font-bold num" :class="b.bersih < 0 ? 'text-red' : 'text-green'">{{ formatRupiah(b.bersih) }}</td>
+                            </tr>
+                            <tr v-if="perBulan.length === 0 && siapTampil">
+                                <td colspan="7" class="empty-state">Tidak ada data pada periode ini.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot v-if="perBulan.length">
+                            <tr>
+                                <td>Total</td>
+                                <td class="num">{{ ringkas.trip }}</td>
+                                <td class="num">{{ ringkas.jumlahServis }}</td>
+                                <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
+                                <td class="num">{{ formatRupiah(ringkas.uj) }}</td>
+                                <td class="num">{{ formatRupiah(ringkas.servis) }}</td>
+                                <td class="num" :class="{ 'text-red': ringkas.bersih < 0 }">{{ formatRupiah(ringkas.bersih) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Rincian perjalanan -->
+            <div class="table-wrapper">
+                <div class="table-title">
+                    Rincian perjalanan · {{ labelPeriode }}
                 </div>
                 <div class="table-responsive">
                     <table class="history-table">
@@ -127,6 +259,7 @@
                             <tr>
                                 <th>No</th>
                                 <th>Tanggal</th>
+                                <th>Sopir</th>
                                 <th>Rute</th>
                                 <th>Muatan</th>
                                 <th class="num">Tonase</th>
@@ -141,27 +274,77 @@
                             <tr v-for="(item, index) in dataFilter" :key="item.id">
                                 <td class="text-gray">{{ index + 1 }}</td>
                                 <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
+                                <td class="font-bold">{{ item.nama_sopir || armadaSekarang.nama_sopir || '-' }}</td>
                                 <td class="font-bold">{{ item.asal }} <span class="arrow">→</span> {{ item.tujuan }}</td>
                                 <td><span class="chip">{{ item.muatan }}</span></td>
                                 <td class="num">{{ formatNumber(item.tonase) || 0 }} Kg</td>
                                 <td class="font-bold num">{{ formatRupiah(item.ongkos) }}</td>
                                 <td class="font-bold text-orange num">{{ formatRupiah(item.uang_jalan) }}</td>
                                 <td class="text-gray">{{ item.sumber_uang_jalan }}</td>
-                                <td class="font-bold text-green num">{{ formatRupiah(item.pendapatan) }}</td>
+                                <td class="font-bold text-green num">{{ formatRupiah(pendapatanTrip(item)) }}</td>
                                 <td>{{ item.keterangan || '-' }}</td>
                             </tr>
                             <tr v-if="dataFilter.length === 0 && siapTampil">
-                                <td colspan="10" class="empty-state">Tidak ada perjalanan pada periode ini.</td>
+                                <td colspan="11" class="empty-state">Tidak ada perjalanan pada periode ini.</td>
                             </tr>
                         </tbody>
                         <tfoot v-if="dataFilter.length">
                             <tr>
-                                <td colspan="4">Total</td>
+                                <td colspan="5">Total</td>
                                 <td class="num">{{ formatNumber(ringkas.tonase) || 0 }} Kg</td>
                                 <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
                                 <td class="num">{{ formatRupiah(ringkas.uj) }}</td>
                                 <td></td>
-                                <td class="num">{{ formatRupiah(ringkas.pend) }}</td>
+                                <td class="num">{{ formatRupiah(ringkas.pendTrip) }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Rincian servis -->
+            <div class="table-wrapper">
+                <div class="table-title">
+                    Rincian servis · {{ labelPeriode }}
+                </div>
+                <div class="table-responsive">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Tanggal</th>
+                                <th>Sopir</th>
+                                <th>Kategori</th>
+                                <th>Deskripsi / perbaikan</th>
+                                <th class="num">Harga barang</th>
+                                <th class="num">Tarif jasa</th>
+                                <th class="num">Total biaya</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(item, index) in servisFilter" :key="item.id">
+                                <td class="text-gray">{{ index + 1 }}</td>
+                                <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
+                                <td class="font-bold">{{ item.nama_supir || armadaSekarang.nama_sopir || '-' }}</td>
+                                <td><span class="chip">{{ item.kategori }}</span></td>
+                                <td class="cell-desc">{{ item.deskripsi }}</td>
+                                <td class="font-bold num">{{ formatRupiah(item.harga_barang) }}</td>
+                                <td class="font-bold text-orange num">{{ formatRupiah(item.tarif_jasa) }}</td>
+                                <td class="font-bold text-red num">{{ formatRupiah(totalServis(item)) }}</td>
+                                <td>{{ item.keterangan || '-' }}</td>
+                            </tr>
+                            <tr v-if="servisFilter.length === 0 && siapTampil">
+                                <td colspan="9" class="empty-state">Tidak ada servis pada periode ini.</td>
+                            </tr>
+                        </tbody>
+                        <tfoot v-if="servisFilter.length">
+                            <tr>
+                                <td colspan="5">Total</td>
+                                <td class="num">{{ formatRupiah(ringkas.servisBarang) }}</td>
+                                <td class="num">{{ formatRupiah(ringkas.servisJasa) }}</td>
+                                <td class="num">{{ formatRupiah(ringkas.servis) }}</td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -171,7 +354,7 @@
 
             <div class="footer-note">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
-                <span>Nama armada, sopir, dan plat nomor terhubung otomatis dari data armada. Data perjalanan diambil berdasarkan plat nomor yang sama.</span>
+                <span>Laporan ini otomatis menggabungkan History Mobil dan Rekap Servis berdasarkan plat nomor yang sama. Pendapatan bersih = ongkos mobil − uang jalan − biaya servis.</span>
             </div>
         </div>
     </div>
@@ -183,6 +366,7 @@
 <script>
 let globalArmadas = null;
 let globalHistory = null;
+let globalServis = null;
 </script>
 
 <script setup>
@@ -192,7 +376,7 @@ import axios from 'axios';
 
 const route = useRoute();
 
-// Plat diambil dari URL (?plat=...) -> inilah penghubung armada, sopir, dan data perjalanan
+// Plat diambil dari URL (?plat=...) -> penghubung armada, sopir, perjalanan, dan servis
 const getNopolFromRoute = () => {
     let nopol = route.params.nopol || route.query.plat || '';
     if (nopol === 'laporan') nopol = route.query.plat || '';
@@ -209,29 +393,38 @@ const getCachedHistory = (nopol) => {
     if (!globalHistory) return [];
     return globalHistory.filter(h => h.nopol && samaPlat(h.nopol, nopol));
 };
+const getCachedServis = (nopol) => {
+    if (!globalServis) return [];
+    return globalServis.filter(s => s.nopol && samaPlat(s.nopol, nopol));
+};
 
 // --- STATE (langsung dari cache, tanpa kedipan) ---
 const currentNopol = getNopolFromRoute();
 const armadaSekarang = ref(getCachedArmada(currentNopol));
 const dataHistory = ref(getCachedHistory(currentNopol));
-const siapTampil = ref(!!globalHistory);
+const dataServis = ref(getCachedServis(currentNopol));
+const siapTampil = ref(!!globalHistory && !!globalServis);
 
 const fetchData = async (forceRefresh = false) => {
     const nopolParam = getNopolFromRoute();
     if (!nopolParam) return;
-    if (!globalArmadas || !globalHistory || forceRefresh) {
+    if (!globalArmadas || !globalHistory || !globalServis || forceRefresh) {
         try {
-            const [resArmada, resHistory] = await Promise.all([
+            const [resArmada, resHistory, resServis] = await Promise.all([
                 axios.get('/api/armadas'),
-                axios.get('/api/history-mobil')
+                axios.get('/api/history-mobil'),
+                axios.get('/api/rekap-servis')
             ]);
             globalArmadas = resArmada.data;
             globalHistory = resHistory.data;
-            armadaSekarang.value = getCachedArmada(getNopolFromRoute());
-            dataHistory.value = getCachedHistory(getNopolFromRoute());
+            globalServis = resServis.data;
+            const nopol = getNopolFromRoute();
+            armadaSekarang.value = getCachedArmada(nopol);
+            dataHistory.value = getCachedHistory(nopol);
+            dataServis.value = getCachedServis(nopol);
             siapTampil.value = true;
         } catch (error) {
-            console.error('Gagal sinkron data:', error);
+            console.error('Gagal sinkron data laporan:', error);
         }
     }
 };
@@ -239,17 +432,16 @@ const fetchData = async (forceRefresh = false) => {
 // Klik armada lain di sidebar -> langsung ganti dari cache
 watch(() => [route.params.nopol, route.query.plat], () => {
     const baru = getNopolFromRoute();
-    if (globalArmadas) {
-        armadaSekarang.value = getCachedArmada(baru);
-        dataHistory.value = getCachedHistory(baru);
-    }
+    if (globalArmadas) armadaSekarang.value = getCachedArmada(baru);
+    if (globalHistory) dataHistory.value = getCachedHistory(baru);
+    if (globalServis) dataServis.value = getCachedServis(baru);
     fetchData();
 });
 
 // Sidebar mengirim kedua nama event ini saat armada ditambah/diubah/dihapus
 const handleUpdate = () => fetchData(true);
 onMounted(() => {
-    fetchData();
+    fetchData(true); // selalu ambil data terbaru, supaya perjalanan/servis yang baru dicatat ikut terhitung
     window.addEventListener('armadaUpdated', handleUpdate);
     window.addEventListener('armada-updated', handleUpdate);
 });
@@ -259,6 +451,7 @@ onUnmounted(() => {
 });
 
 // ===== Filter periode =====
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const daftarPeriode = [
     { key: 'semua', label: 'Semua' },
     { key: 'bulan', label: 'Bulan ini' },
@@ -280,16 +473,22 @@ const setPeriode = (key) => {
     else if (key === 'tahun') { dari.value = iso(new Date(n.getFullYear(), 0, 1)); sampai.value = iso(new Date(n.getFullYear(), 11, 31)); }
 };
 
-const dataFilter = computed(() => {
-    return [...dataHistory.value]
-        .filter(h => {
-            const t = (h.tanggal || '').toString().slice(0, 10);
-            if (dari.value && t < dari.value) return false;
-            if (sampai.value && t > sampai.value) return false;
-            return true;
-        })
-        .sort((a, b) => (a.tanggal || '').toString().localeCompare((b.tanggal || '').toString()));
+// Periode yang sama dipakai untuk perjalanan DAN servis, lalu diurutkan dari tanggal terlama
+const dalamPeriode = (item) => {
+    const t = (item.tanggal || '').toString().slice(0, 10);
+    if (dari.value && t < dari.value) return false;
+    if (sampai.value && t > sampai.value) return false;
+    return true;
+};
+const urutkan = (list) => [...list].sort((a, b) => {
+    const ta = (a.tanggal || '').toString().slice(0, 10);
+    const tb = (b.tanggal || '').toString().slice(0, 10);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return (Number(a.id) || 0) - (Number(b.id) || 0);
 });
+
+const dataFilter = computed(() => urutkan(dataHistory.value.filter(dalamPeriode)));
+const servisFilter = computed(() => urutkan(dataServis.value.filter(dalamPeriode)));
 
 // ===== Formatter =====
 const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka || 0);
@@ -305,51 +504,127 @@ const labelPeriode = computed(() => {
     return `${dari.value ? formatTanggal(dari.value) : 'Awal'} – ${sampai.value ? formatTanggal(sampai.value) : 'Sekarang'}`;
 });
 
-// ===== Ringkasan & rincian =====
+// ===== Perhitungan keuangan =====
 const num = (v) => Number(v) || 0;
 
+// Pendapatan satu perjalanan = ongkos mobil - uang jalan (sama dengan History Mobil)
+const pendapatanTrip = (i) => num(i.ongkos) - num(i.uang_jalan);
+// Biaya satu servis = harga barang + tarif jasa (sama dengan Rekap Servis)
+const totalServis = (s) => num(s.total) || (num(s.harga_barang) + num(s.tarif_jasa));
+
 const ringkas = computed(() => {
-    const l = dataFilter.value;
-    const sum = (k) => l.reduce((a, i) => a + num(i[k]), 0);
-    const ongkos = sum('ongkos');
-    const pend = sum('pendapatan');
+    const t = dataFilter.value;
+    const s = servisFilter.value;
+    const jumlah = (list, fn) => list.reduce((a, i) => a + fn(i), 0);
+
+    const ongkos = jumlah(t, i => num(i.ongkos));
+    const uj = jumlah(t, i => num(i.uang_jalan));
+    const servis = jumlah(s, totalServis);
+    const pengeluaran = uj + servis;
+    const bersih = ongkos - pengeluaran;
+
     return {
-        trip: l.length,
-        tonase: sum('tonase'),
+        trip: t.length,
+        tonase: jumlah(t, i => num(i.tonase)),
         ongkos,
-        uj: sum('uang_jalan'),
-        pend,
-        margin: ongkos ? Math.round((pend / ongkos) * 100) : 0
+        uj,
+        pendTrip: ongkos - uj,
+        jumlahServis: s.length,
+        servisBarang: jumlah(s, i => num(i.harga_barang)),
+        servisJasa: jumlah(s, i => num(i.tarif_jasa)),
+        servis,
+        pengeluaran,
+        bersih,
+        margin: ongkos ? Math.round((bersih / ongkos) * 100) : 0
     };
 });
 
-const kelompok = (keyFn, valueKey) => {
+// Rekap per bulan: perjalanan dan servis digabung per bulan
+const perBulan = computed(() => {
     const map = {};
+    const ambil = (tgl) => {
+        const k = (tgl || '').toString().slice(0, 7);
+        if (!/^\d{4}-\d{2}$/.test(k)) return null;
+        if (!map[k]) {
+            const [y, m] = k.split('-');
+            map[k] = { key: k, label: `${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}`, trip: 0, jumlahServis: 0, ongkos: 0, uj: 0, servis: 0 };
+        }
+        return map[k];
+    };
     dataFilter.value.forEach(i => {
-        const k = keyFn(i) || 'Lainnya';
-        map[k] = map[k] || { nama: k, trip: 0, pend: 0, uj: 0 };
-        map[k].trip += 1;
-        map[k].pend += num(i.pendapatan);
-        map[k].uj += num(i.uang_jalan);
+        const b = ambil(i.tanggal); if (!b) return;
+        b.trip += 1; b.ongkos += num(i.ongkos); b.uj += num(i.uang_jalan);
     });
-    const list = Object.values(map).sort((a, b) => b[valueKey] - a[valueKey]);
-    const max = Math.max(...list.map(x => x[valueKey]), 0);
-    return list.map(x => ({ ...x, persen: max > 0 ? Math.max(4, Math.round((x[valueKey] / max) * 100)) : 0 }));
+    servisFilter.value.forEach(s => {
+        const b = ambil(s.tanggal); if (!b) return;
+        b.jumlahServis += 1; b.servis += totalServis(s);
+    });
+    return Object.values(map)
+        .map(b => ({ ...b, bersih: b.ongkos - b.uj - b.servis }))
+        .sort((a, b) => a.key.localeCompare(b.key));
+});
+
+// Pengelompokan untuk grafik batang
+const kelompok = (list, keyFn, valFn) => {
+    const map = {};
+    list.forEach(i => {
+        const k = keyFn(i) || 'Lainnya';
+        map[k] = map[k] || { nama: k, jumlah: 0, nilai: 0 };
+        map[k].jumlah += 1;
+        map[k].nilai += valFn(i);
+    });
+    const arr = Object.values(map).sort((a, b) => b.nilai - a.nilai);
+    const max = Math.max(...arr.map(x => Math.abs(x.nilai)), 0);
+    return arr.map(x => ({ ...x, persen: max > 0 ? Math.max(4, Math.round((Math.abs(x.nilai) / max) * 100)) : 0 }));
 };
-const perMuatan = computed(() => kelompok(i => i.muatan, 'pend'));
-const perSumber = computed(() => kelompok(i => i.sumber_uang_jalan, 'uj'));
+const perMuatan = computed(() => kelompok(dataFilter.value, i => i.muatan, pendapatanTrip));
+const perSumber = computed(() => kelompok(dataFilter.value, i => i.sumber_uang_jalan, i => num(i.uang_jalan)));
+const perKategori = computed(() => kelompok(servisFilter.value, s => s.kategori, totalServis));
 
 // ===== Cetak & Export =====
 const cetak = () => window.print();
 
 const exportCsv = () => {
     const esc = (v) => `"${(v ?? '').toString().replace(/"/g, '""')}"`;
-    const head = ['No', 'Tanggal', 'Sopir', 'Nopol', 'Asal', 'Tujuan', 'Muatan', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'];
-    const rows = dataFilter.value.map((i, idx) => [
-        idx + 1, formatTanggal(i.tanggal), i.nama_sopir, i.nopol, i.asal, i.tujuan, i.muatan,
-        num(i.tonase), num(i.ongkos), num(i.uang_jalan), i.sumber_uang_jalan, num(i.pendapatan), i.keterangan || ''
-    ]);
-    const csv = '\ufeff' + [head, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
+    const r = ringkas.value;
+    const baris = [];
+
+    baris.push(['LAPORAN ARMADA']);
+    baris.push(['Armada', armadaSekarang.value.nama_armada]);
+    baris.push(['Plat nomor', armadaSekarang.value.plat_nomor]);
+    baris.push(['Sopir tetap', armadaSekarang.value.nama_sopir]);
+    baris.push(['Periode', labelPeriode.value]);
+    baris.push([]);
+
+    baris.push(['RINGKASAN KEUANGAN']);
+    baris.push(['Pemasukan (ongkos mobil)', r.ongkos]);
+    baris.push(['Uang jalan', r.uj]);
+    baris.push(['Biaya servis', r.servis]);
+    baris.push(['Pengeluaran total', r.pengeluaran]);
+    baris.push(['Pendapatan bersih', r.bersih]);
+    baris.push([]);
+
+    baris.push(['REKAP PER BULAN']);
+    baris.push(['Bulan', 'Perjalanan', 'Servis', 'Pemasukan', 'Uang Jalan', 'Biaya Servis', 'Pendapatan Bersih']);
+    perBulan.value.forEach(b => baris.push([b.label, b.trip, b.jumlahServis, b.ongkos, b.uj, b.servis, b.bersih]));
+    baris.push([]);
+
+    baris.push(['RINCIAN PERJALANAN']);
+    baris.push(['No', 'Tanggal', 'Sopir', 'Nopol', 'Asal', 'Tujuan', 'Muatan', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan']);
+    dataFilter.value.forEach((i, idx) => baris.push([
+        idx + 1, formatTanggal(i.tanggal), i.nama_sopir || armadaSekarang.value.nama_sopir, i.nopol, i.asal, i.tujuan, i.muatan,
+        num(i.tonase), num(i.ongkos), num(i.uang_jalan), i.sumber_uang_jalan, pendapatanTrip(i), i.keterangan || ''
+    ]));
+    baris.push([]);
+
+    baris.push(['RINCIAN SERVIS']);
+    baris.push(['No', 'Tanggal', 'Sopir', 'Nopol', 'Kategori', 'Deskripsi', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan']);
+    servisFilter.value.forEach((s, idx) => baris.push([
+        idx + 1, formatTanggal(s.tanggal), s.nama_supir || armadaSekarang.value.nama_sopir, s.nopol, s.kategori, s.deskripsi,
+        num(s.harga_barang), num(s.tarif_jasa), totalServis(s), s.keterangan || ''
+    ]));
+
+    const csv = '\ufeff' + baris.map(row => row.map(esc).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const a = document.createElement('a');
     a.href = url;
@@ -378,6 +653,7 @@ const exportCsv = () => {
     --brand-line: #bfdbfe;
     --amber: #b45309;
     --green: #15803d;
+    --danger: #be123c;
     --muted: #64748b;
     --line: #e2e8f0;
     --bg: #f5f8fe;
@@ -452,7 +728,22 @@ const exportCsv = () => {
 }
 .date-field input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
 
-/* Ringkasan */
+/* Ringkasan keuangan */
+.money-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.money-card {
+    background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 14px;
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+}
+.money-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.money-out { border-left-color: #d97706; }
+.money-out .money-value { color: var(--amber); }
+.money-lines { display: flex; flex-direction: column; gap: 3px; font-size: 0.8rem; color: var(--muted); }
+.money-lines b { color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.money-net { background: var(--brand-dark); border-color: var(--brand-dark); border-left-color: var(--brand-deep); color: #fff; box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6); }
+.money-net .stat-label, .money-net .stat-sub { color: rgba(255, 255, 255, 0.85); }
+.money-net.negatif { background: var(--danger); border-color: var(--danger); box-shadow: 0 8px 24px -12px rgba(190, 18, 60, 0.6); }
+
+/* Angka pendukung */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; }
 .stat-card {
     background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px;
@@ -460,15 +751,14 @@ const exportCsv = () => {
 }
 .stat-label { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
 .stat-value { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.stat-sub { font-size: 0.75rem; color: var(--brand-dark); font-weight: 600; }
-.stat-highlight { background: var(--brand-soft); border-color: var(--brand-line); border-left-color: var(--brand-dark); }
-.stat-highlight .stat-value { color: var(--brand-dark); }
+.stat-sub { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 
-/* Rincian bar */
+/* Rincian */
 .breakdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
 .panel-title { margin: 0 0 14px; font-size: 0.9rem; font-weight: 800; color: var(--brand-deep); padding-left: 10px; border-left: 3px solid var(--brand); }
 .panel-empty { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.panel-note { margin: 14px 0 0; font-size: 0.76rem; color: var(--muted); }
 .bar-list { display: flex; flex-direction: column; gap: 13px; }
 .bar-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.85rem; }
 .bar-name { font-weight: 700; }
@@ -477,40 +767,69 @@ const exportCsv = () => {
 .bar-track { height: 9px; background: var(--brand-soft); border-radius: 999px; overflow: hidden; }
 .bar-fill { height: 100%; background: var(--brand); border-radius: 999px; transition: width 0.3s ease; }
 .bar-light { background: #60a5fa; }
+.bar-amber { background: #f59e0b; }
+
+/* Alur perhitungan */
+.flow { display: flex; flex-direction: column; }
+.flow-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed var(--line); }
+.flow-row:last-child { border-bottom: none; }
+.flow-op {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.95rem; line-height: 1;
+}
+.flow-op.plus { background: var(--brand-soft); color: var(--brand-dark); }
+.flow-op.minus { background: #fff7ed; color: var(--amber); }
+.flow-op.equal { background: var(--brand-dark); color: #fff; }
+.flow-text { flex: 1; min-width: 0; }
+.flow-name { display: block; font-weight: 700; font-size: 0.88rem; }
+.flow-text small { color: var(--muted); font-size: 0.75rem; }
+.flow-val { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
+.flow-row.subtotal { background: var(--brand-soft); border-radius: 10px; padding: 11px 12px; border-bottom: none; margin: 4px 0; }
+.flow-row.total { background: var(--brand-dark); color: #fff; border-radius: 12px; padding: 14px 12px; margin-top: 8px; border-bottom: none; }
+.flow-row.total .flow-op { background: #fff; color: var(--brand-dark); }
+.flow-row.total small { color: rgba(255, 255, 255, 0.8); }
+.flow-row.total .flow-val { font-size: 1.1rem; }
+.flow-row.total.negatif { background: var(--danger); }
+.flow-row.total.negatif .flow-op { color: var(--danger); }
 
 /* Tabel */
 .main-card {
     background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px;
     box-shadow: 0 1px 2px rgba(30, 58, 138, 0.05), 0 8px 24px -12px rgba(37, 99, 235, 0.18);
-    display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; box-sizing: border-box; overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; width: 100%; box-sizing: border-box; overflow: hidden;
 }
 .table-wrapper { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .table-title { background: var(--brand-dark); color: #fff; padding: 13px 20px; font-size: 0.88rem; font-weight: 700; }
 .table-responsive { width: 100%; overflow-x: auto; }
 .table-responsive::-webkit-scrollbar { height: 10px; }
 .table-responsive::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 8px; }
-.history-table { width: 100%; min-width: 1200px; border-collapse: separate; border-spacing: 0; text-align: left; }
+.history-table { width: 100%; min-width: 1300px; border-collapse: separate; border-spacing: 0; text-align: left; }
+.history-table.table-bulan { min-width: 900px; }
 .history-table thead th { background: var(--brand-soft); color: var(--brand-deep); font-size: 0.78rem; font-weight: 700; padding: 13px 18px; border-bottom: 1px solid var(--brand-line); white-space: nowrap; }
 .history-table td { padding: 13px 18px; border-bottom: 1px solid #eef2f9; font-size: 0.88rem; white-space: nowrap; background: #fff; }
 .history-table tbody tr:hover td { background: #f6f9ff; }
 .history-table tfoot td { background: var(--brand-soft); font-weight: 800; color: var(--brand-deep); border-top: 1px solid var(--brand-line); border-bottom: none; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cell-desc { white-space: normal !important; min-width: 240px; max-width: 340px; line-height: 1.45; }
 .arrow { color: var(--brand); margin: 0 4px; }
 .font-bold { font-weight: 700; }
 .text-gray { color: #94a3b8; font-weight: 600; }
 .link-blue { color: var(--brand); font-weight: 600; }
 .text-orange { color: var(--amber); }
 .text-green { color: var(--green); }
+.text-red { color: var(--danger); }
+.history-table tfoot td.text-red { color: var(--danger); }
 .badge-nopol { border: 1px solid var(--brand-line); padding: 3px 9px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-deep); font-size: 0.8rem; font-weight: 700; }
 .chip { background: var(--brand-soft); color: var(--brand-dark); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
 .empty-state { text-align: center; padding: 34px 20px !important; color: var(--muted); font-weight: 500; }
 
 .footer-note {
     background: var(--brand-soft); padding: 12px 18px; border-radius: 10px; display: flex; align-items: center; gap: 10px;
-    font-size: 0.83rem; color: var(--brand-deep); border: 1px solid var(--brand-line); margin-top: 16px;
+    font-size: 0.83rem; color: var(--brand-deep); border: 1px solid var(--brand-line);
 }
 
 /* Responsif */
+@media (max-width: 1100px) { .money-grid { grid-template-columns: 1fr; } }
 @media (max-width: 1000px) { .breakdown-grid { grid-template-columns: 1fr; } }
 @media (max-width: 700px) {
     .page-container { padding: 18px 14px 32px; }
@@ -518,15 +837,18 @@ const exportCsv = () => {
     .date-range { width: 100%; }
     .date-field { flex: 1; }
     .date-field input { width: 100%; box-sizing: border-box; }
+    .money-value { font-size: 1.35rem; }
 }
 
 /* Cetak */
 @media print {
     .no-print { display: none !important; }
     .page-container { max-width: none !important; width: 100% !important; padding: 0 !important; background: #fff !important; }
-    .identity-card { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .table-title, .history-table thead th, .history-table tfoot td, .bar-fill, .stat-highlight { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .history-table { min-width: 0; }
-    .main-card, .panel, .stat-card { box-shadow: none; break-inside: avoid; }
+    .identity-card, .money-net, .flow-row, .flow-op, .table-title, .history-table thead th, .history-table tfoot td, .bar-fill {
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .identity-card { box-shadow: none; }
+    .history-table, .history-table.table-bulan { min-width: 0; }
+    .main-card, .panel, .stat-card, .money-card, .table-wrapper { box-shadow: none; break-inside: avoid; }
 }
 </style>

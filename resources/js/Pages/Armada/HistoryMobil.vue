@@ -365,6 +365,7 @@
                             </div>
                         </div>
                         <div class="form-grid">
+                            
                             <div class="form-group" :class="{ 'has-error': errors.ongkos }">
                                 <label>Ongkos mobil <span class="req">*</span></label>
                                 <div class="input-rp">
@@ -383,6 +384,7 @@
                                 <p v-if="errors.uang_jalan" class="field-error">{{ errors.uang_jalan }}</p>
                                 <p v-else class="field-hint">Uang untuk sopir selama perjalanan. Isi 0 jika tidak ada.</p>
                             </div>
+
                             <div class="form-group span-2" :class="{ 'has-error': errors.sumber_uang_jalan }">
                                 <label>Sumber uang jalan <span class="req">*</span></label>
                                 <select v-model="form.sumber_uang_jalan">

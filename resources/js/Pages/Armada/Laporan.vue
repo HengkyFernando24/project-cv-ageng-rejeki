@@ -163,6 +163,7 @@
                             <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} trip</small></span>
                             <span class="bar-val" :class="{ 'text-red': m.nilai < 0 }">{{ formatRupiah(m.nilai) }}</span>
                         </div>
+                        
                         <div class="bar-track"><div class="bar-fill" :style="{ width: m.persen + '%' }"></div></div>
                     </div>
                 </div>
@@ -640,21 +641,21 @@ const exportCsv = () => {
     /* 1. Setup Halaman dan Margin */
     @page {
         size: landscape;
-        margin: 1cm; /* Dikecilkan sedikit agar ruang lebih maksimal */
+        margin: 0.8cm;
     }
 
-    /* 2. Reset Pembungkus Utama Agar Sejajar (Menghapus padding/margin web) */
-    html, body, main, .container, .mx-auto, .max-w-7xl, .p-4, .p-6, .px-4, .sm\:px-6, .lg\:px-8 {
+    /* 2. Reset Total untuk Cetak (Hapus Margin/Padding Web) */
+    html, body, main, .container, .mx-auto, .max-w-7xl, .p-4, .p-6, .px-4, div {
         height: auto !important;
+        min-height: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        overflow: visible !important;
         background-color: #ffffff !important;
     }
 
-    /* 3. Reset Global Warna */
+    /* 3. Reset Global Warna & Border Hitam Pekat */
     * {
         color: #000000 !important;
         background: transparent !important;
@@ -666,51 +667,33 @@ const exportCsv = () => {
         box-sizing: border-box !important;
     }
 
-    /* 4. ANTI-TEMBUS: Hanya difokuskan pada Baris Tabel dan Kotak Kecil */
-    /* Hapus class besar seperti .bg-white agar tidak ada halaman kosong */
+    /* 4. MENGHILANGKAN HALAMAN KOSONG */
+    .card-summary, .rounded-xl, div[class*="card"] {
+        width: 100% !important;
+        margin: 0 0 10px 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: transparent !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+    }
+
+    /* 5. Pengaturan Tabel Agar Rapat dan Sejajar */
+    table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-bottom: 12px !important;
+        page-break-inside: auto !important;
+    }
+
     tr {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
     }
     
-    thead {
-        display: table-header-group !important;
-    }
-    
-    tfoot {
-        display: table-row-group !important;
-    }
-
-    /* 5. Kartu / Kotak Ringkasan (Disamakan panjangnya menjadi 100%) */
-    .card-summary, .rounded-xl, div[class*="card"] {
-        width: 100% !important; /* Memaksa kotak sejajar dengan tabel */
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-        border: 1px solid #000000 !important;
-        border-radius: 4px !important;
-        border-left: 2px solid #000000 !important;
-        margin-bottom: 15px !important;
-        
-        /* Mencegah kotak kecil terpotong di tengah halaman */
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    /* 6. Header Tabel */
-    .bg-blue-600, .bg-primary, .table-header {
-        background-color: transparent !important;
-        color: #000000 !important;
-        border-bottom: 2px solid #000000 !important;
-    }
-
-    /* 7. Tabel Dasar (Disamakan panjangnya menjadi 100%) */
-    table {
-        border-collapse: collapse !important;
-        width: 100% !important;
-        max-width: 100% !important; /* Memaksa tabel rata kiri-kanan */
-        table-layout: auto !important; 
-        margin-bottom: 20px !important;
-    }
+    thead { display: table-header-group !important; }
+    tfoot { display: table-row-group !important; }
     
     table, th, td {
         border: 1px solid #000000 !important;
@@ -718,23 +701,25 @@ const exportCsv = () => {
     }
     
     th, td {
-        padding: 6px 8px !important; 
-    }
-    
-    tr:nth-child(even), tr:nth-child(odd) {
-        background-color: transparent !important;
+        padding: 4px 6px !important;
+        font-size: 9pt !important;
     }
 
-    /* 8. Matikan pembungkus scroll yang menahan lebar tabel */
+    /* KUNCI PERUBAHAN: Membuat Judul Tabel (Header) Rata Tengah */
+    th {
+        text-align: center !important;
+        vertical-align: middle !important;
+    }
+
+    /* 6. Hilangkan pembungkus scroll */
     .overflow-x-auto, 
     .table-responsive, 
-    .overflow-auto, 
-    div {
+    .overflow-auto {
         overflow: visible !important;
         overflow-x: visible !important;
     }
 
-    /* 9. Badge Plat Nomor */
+    /* 7. Format Badge / Label */
     .badge, .bg-blue-100, .rounded-full {
         background-color: transparent !important;
         border: none !important;
@@ -743,10 +728,170 @@ const exportCsv = () => {
         font-weight: bold !important;
     }
 
-    /* 10. Sembunyikan elemen non-cetak */
-    .no-print, button, .navbar, nav, footer {
+    /* 8. Sembunyikan Tombol, Navigasi, dan Elemen Web Lainnya */
+    .no-print, button, .navbar, nav, footer, .header-controls {
         display: none !important;
     }
+
+    /* ===== RAPIKAN & BERIKAN KOTAK PADA BAGIAN RINGKASAN ===== */
+    .page-container { font-size: 9pt !important; }
+
+    /* Header */
+    .page-header { margin: 0 0 8px !important; }
+    .header-text h1 { font-size: 16pt !important; margin: 0 0 2px !important; }
+    .header-text p { font-size: 9pt !important; margin: 0 !important; }
+
+    /* Identitas armada */
+    .identity-card {
+        display: flex !important; align-items: center !important; gap: 12px !important;
+        border: 1px solid #000 !important; border-radius: 6px !important;
+        padding: 8px 12px !important; margin: 0 0 8px !important;
+        break-inside: avoid !important;
+    }
+    .identity-tile {
+        width: 34px !important; height: 34px !important; flex: none !important;
+        display: flex !important; align-items: center !important; justify-content: center !important;
+        border: 1px solid #000 !important; border-radius: 8px !important;
+    }
+    .ico-lg { width: 20px !important; height: 20px !important; }
+    .identity-main { flex: 1 !important; width: auto !important; min-width: 0 !important; }
+    .identity-main h2 { font-size: 13pt !important; margin: 0 0 4px !important; }
+    .identity-meta { display: flex !important; align-items: center !important; gap: 10px !important; }
+    .identity-card .badge-nopol {
+        border: 1px solid #000 !important; border-radius: 4px !important;
+        padding: 1px 8px !important; font-size: 9pt !important;
+    }
+    .identity-sopir { display: inline-flex !important; align-items: center !important; gap: 4px !important; font-size: 9pt !important; }
+    .identity-period {
+        width: auto !important; flex: none !important; text-align: right !important;
+        border-left: 1px solid #000 !important; border-radius: 0 !important;
+        padding: 0 0 0 12px !important;
+    }
+    .identity-period-label { font-size: 8pt !important; }
+    .identity-period strong { font-size: 10pt !important; }
+
+    /* Tiga kartu keuangan (Pemasukan, Pengeluaran, Pendapatan Bersih) */
+    .money-grid {
+        display: grid !important; grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important; margin: 0 0 8px !important;
+    }
+    
+    /* MEMBUAT SEMUA KARTU KEUANGAN MEMILIKI KOTAK */
+    div.money-card {
+        width: auto !important; padding: 8px 10px !important; margin: 0 !important;
+        border: 1px solid #000000 !important; /* INI KUNCI AGAR BERBINGKAI KOTAK */
+        border-radius: 6px !important; 
+        display: flex !important; flex-direction: column !important;
+        gap: 3px !important; break-inside: avoid !important;
+        background-color: #ffffff !important;
+    }
+    
+    /* Khusus kotak Pendapatan Bersih dibikin lebih tebal */
+    div.money-card.money-net { border: 2px solid #000000 !important; }
+    
+    .money-value { font-size: 14pt !important; font-weight: bold !important; }
+    .money-lines { display: flex !important; flex-direction: column !important; gap: 1px !important; font-size: 8pt !important; }
+    .stat-label { font-size: 8pt !important; }
+    .stat-sub { font-size: 7.5pt !important; }
+
+    /* Angka pendukung (Total perjalanan, Total tonase, Jumlah servis, dll) */
+    .stats-grid {
+        display: grid !important; grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px !important; margin: 0 0 8px !important;
+    }
+    
+    /* MEMBUAT SEMUA KARTU STATISTIK KECIL MEMILIKI KOTAK */
+    div.stat-card {
+        width: auto !important; padding: 6px 10px !important; margin: 0 !important;
+        border: 1px solid #000000 !important; /* INI KUNCI AGAR BERBINGKAI KOTAK */
+        border-radius: 6px !important; 
+        display: flex !important; flex-direction: column !important;
+        gap: 2px !important; break-inside: avoid !important;
+        background-color: #ffffff !important;
+    }
+    .stat-value { font-size: 11pt !important; font-weight: bold !important; }
+
+    /* Panel rincian: 2 kolom berbingkai */
+    .breakdown-grid {
+        display: grid !important; grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important; margin: 0 0 10px !important;
+    }
+    .panel {
+        width: auto !important; padding: 8px 12px !important; margin: 0 !important;
+        border: 1px solid #000 !important; border-radius: 6px !important;
+        break-inside: avoid !important; page-break-inside: avoid !important;
+        background-color: #ffffff !important;
+    }
+    .panel-title {
+        font-size: 10pt !important; margin: 0 0 6px !important;
+        padding: 0 0 0 6px !important; border-left: 3px solid #000 !important;
+    }
+    .panel-note { margin: 6px 0 0 !important; font-size: 7.5pt !important; }
+    .panel-empty { font-size: 8.5pt !important; }
+
+
+    /* Cara menghitung pendapatan bersih */
+    .flow { display: flex !important; flex-direction: column !important; }
+    .flow-row {
+        display: flex !important; align-items: center !important; gap: 8px !important;
+        width: auto !important; padding: 6px 2px !important; margin: 0 !important;
+        border: none !important;
+        border-bottom: 1px solid #000 !important; /* Garis seragam 1px hitam pekat */
+        border-radius: 0 !important;
+    }
+    .flow-row:last-child { border-bottom: none !important; }
+    .flow-row:nth-child(2),
+    .flow-row:nth-child(4) {
+        border-bottom: 2px solid #000 !important;
+    }
+
+    .flow-op {
+        width: 18px !important; height: 18px !important; flex: none !important;
+        display: flex !important; align-items: center !important; justify-content: center !important;
+        border: 1px solid #000 !important; border-radius: 50% !important;
+        font-size: 9pt !important; font-weight: 800 !important; padding: 0 !important;
+    }
+    .flow-text { flex: 1 !important; min-width: 0 !important; }
+    .flow-name { display: block !important; font-size: 9pt !important; font-weight: 700 !important; }
+    .flow-text small { font-size: 7.5pt !important; }
+    .flow-val { font-size: 9.5pt !important; white-space: nowrap !important; }
+    .flow-row.subtotal {
+        border-top: none !important;
+        border-bottom: 1px solid #000 !important;
+    }
+    .flow-row.total {
+        border: none !important; 
+        border-bottom: 1px solid #000 !important; /* Disamakan 1px */
+        border-radius: 0 !important;
+        padding: 6px 2px !important; margin-top: 0 !important;
+    }
+    .flow-row.total .flow-val { font-size: 11pt !important; }
+
+    /* Grafik batang: garis tipis */
+    .bar-list { display: flex !important; flex-direction: column !important; gap: 7px !important; }
+    .bar-row { width: auto !important; }
+    .bar-head { display: flex !important; justify-content: space-between !important; gap: 8px !important; margin: 0 0 3px !important; font-size: 8.5pt !important; }
+    .bar-val { white-space: nowrap !important; }
+    .bar-track {
+        display: block !important; width: 100% !important; height: 3px !important;
+        border: none !important; border-radius: 999px !important; overflow: hidden !important;
+        background: #ddd !important;
+    }
+    .bar-fill {
+        display: block !important; height: 100% !important;
+        background: #555 !important; border: none !important; border-radius: 999px !important;
+    }
+
+    /* Catatan bawah */
+    .footer-note {
+        display: flex !important; align-items: center !important; gap: 6px !important;
+        width: auto !important; padding: 5px 8px !important; margin: 0 !important;
+        border: 1px solid #888 !important; border-radius: 4px !important; font-size: 8pt !important;
+    }
+    .footer-note .ico, .identity-sopir .ico { width: 12px !important; height: 12px !important; }
+
+    /* Opsional: mulai tabel di halaman baru supaya ringkasan utuh dalam 1 halaman */
+    .main-card { break-before: page !important; page-break-before: always !important; } 
 }
 </style>
 

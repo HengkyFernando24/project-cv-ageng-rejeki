@@ -173,8 +173,9 @@
                                 <td><span class="chip">{{ item.muatan }}</span></td>
                                 <td class="font-bold num">{{ formatRupiah(item.ongkos) }}</td>
                                 <td class="font-bold text-orange num">{{ formatRupiah(item.uang_jalan) }}</td>
-                                <td class="text-gray">{{ item.sumber_uang_jalan }}</td>
-                                <td class="font-bold text-green num">{{ formatRupiah(item.pendapatan) }}</td>
+                                <td class="col-sumber">{{ item.sumber_uang_jalan }}</td>
+                                <td class="font-bold num" :class="Number(item.pendapatan) < 0 ? 'text-orange' : 'text-green'">{{ formatRupiah(item.pendapatan) }}</td>
+
                                 <td>{{ item.keterangan || '-' }}</td>
                                 <td class="sticky-col">
                                     <div class="action-buttons">
@@ -1505,4 +1506,91 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
     .modal-content { animation: none; }
 }
+
+.history-table tbody td.col-sumber {
+    color: #000;
+    font-weight: 700;
+}
+
+.page-container {
+    --red: #dc2626;
+    --red-dark: #b91c1c;
+    --red-soft: #fef2f2;
+    --red-line: #fecaca;
+
+    --green: #16a34a;
+    --green-dark: #15803d;
+    --green-soft: #f0fdf4;
+    --green-line: #bbf7d0;
+
+    --muted: #475569;   /* teks pendukung lebih gelap, lebih mudah dibaca */
+}
+
+/* ---------- Kartu ringkasan ---------- */
+.stats-grid .stat-card:nth-child(2) .stat-value { color: var(--brand-dark); }      /* Total ongkos mobil */
+
+.stat-card.stat-amber {                                                             /* Total uang jalan */
+    background: var(--red-soft);
+    border-color: var(--red-line);
+    border-left-color: var(--red);
+}
+.stat-card.stat-amber .stat-label { color: var(--red-dark); }
+.stat-card.stat-amber .stat-value { color: var(--red); }
+
+.stat-card.stat-green {                                                             /* Total pendapatan */
+    background: var(--green-soft);
+    border-color: var(--green-line);
+    border-left-color: var(--green);
+}
+.stat-card.stat-green .stat-label { color: var(--green-dark); }
+.stat-card.stat-green .stat-value { color: var(--green-dark); }
+
+/* ---------- Tabel ---------- */
+.history-table td { border-bottom-color: #e2e8f0; }
+.text-gray { color: #64748b; }                                                      /* No & sumber uang jalan: lebih kontras */
+
+/* Ongkos mobil = biru */
+.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+
+/* Uang jalan = merah */
+.history-table tbody td.text-orange {
+    color: var(--red);
+    font-weight: 800;
+    background: var(--red-soft);
+}
+/* Pendapatan = hijau */
+.history-table tbody td.text-green {
+    color: var(--green);
+    font-weight: 800;
+    background: var(--green-soft);
+}
+.history-table tbody tr:hover td.text-orange { background: #fee2e2; }
+.history-table tbody tr:hover td.text-green  { background: #dcfce7; }
+
+/* Baris total */
+.history-table tfoot td.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+.history-table tfoot td.text-orange { color: var(--red-dark); background: #fee2e2; }
+.history-table tfoot td.text-green  { color: var(--green-dark); background: #dcfce7; }
+
+/* Label kecil (nopol, muatan) sedikit lebih tegas */
+.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: var(--brand-deep); }
+.chip { background: #dbeafe; color: var(--brand-deep); }
+
+/* ---------- Formulir: kartu pendapatan bersih ---------- */
+.result-card { background: var(--green-soft); border-color: var(--green-line); }
+.result-card .result-label { color: var(--green-dark); }
+.result-card .input-readonly-wrapper { border-color: var(--green-line); }
+.result-card .rp-text { background: #dcfce7; color: var(--green-dark); border-right-color: var(--green-line); }
+.result-card .input-readonly { color: var(--green-dark) !important; }
+
+/* Kalau uang jalan lebih besar dari ongkos -> kartu berubah merah */
+.result-card.is-negative { background: var(--red-soft); border-color: var(--red-line); }
+.result-card.is-negative .result-label,
+.result-card.is-negative .result-hint { color: var(--red-dark); }
+.result-card.is-negative .input-readonly-wrapper { border-color: var(--red-line); }
+.result-card.is-negative .rp-text { background: #fee2e2; color: var(--red-dark); border-right-color: var(--red-line); }
+.result-card.is-negative .input-readonly { color: var(--red) !important; }
+
+
+
 </style>

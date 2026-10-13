@@ -1440,4 +1440,80 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
     .modal-content { animation: none; }
 }
+
+/* WARNA LEBIH JELAS: harga barang = biru, tarif jasa = oranye, total biaya = merah */
+
+.page-container {
+    /* Warna dikumpulkan di sini. Mau ganti warna total biaya (misalnya jadi hijau)? Ubah tiga baris --total di bawah. */
+    --jasa: #b45309;
+    --jasa-accent: #d97706;
+    --jasa-soft: #fffbeb;
+    --jasa-line: #fde68a;
+
+    --total: #dc2626;
+    --total-dark: #b91c1c;
+    --total-soft: #fef2f2;
+    --total-line: #fecaca;
+
+    --muted: #475569;   /* teks pendukung lebih gelap, lebih mudah dibaca */
+}
+
+/* ---------- Kartu ringkasan ---------- */
+.stats-grid .stat-card:nth-child(2) .stat-value { color: var(--brand-dark); }       /* Total harga barang */
+
+.stats-grid .stat-card:nth-child(3) {                                                /* Total tarif jasa */
+    background: var(--jasa-soft);
+    border-color: var(--jasa-line);
+    border-left-color: var(--jasa-accent);
+}
+.stats-grid .stat-card:nth-child(3) .stat-label,
+.stats-grid .stat-card:nth-child(3) .stat-value { color: var(--jasa); }
+
+.stat-card.stat-green {                                                              /* Total biaya servis */
+    background: var(--total-soft);
+    border-color: var(--total-line);
+    border-left-color: var(--total);
+}
+.stat-card.stat-green .stat-label { color: var(--total-dark); }
+.stat-card.stat-green .stat-value { color: var(--total); }
+
+/* ---------- Tabel ---------- */
+.history-table td { border-bottom-color: #e2e8f0; }
+.text-gray { color: #64748b; }                                                       /* nomor urut: lebih kontras */
+
+/* Harga barang = biru */
+.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+
+/* Tarif jasa = oranye */
+.history-table tbody td.text-orange {
+    color: var(--jasa);
+    font-weight: 800;
+    background: var(--jasa-soft);
+}
+/* Total biaya = merah */
+.history-table tbody td.text-green {
+    color: var(--total);
+    font-weight: 800;
+    background: var(--total-soft);
+}
+.history-table tbody tr:hover td.text-orange { background: #fef3c7; }
+.history-table tbody tr:hover td.text-green  { background: #fee2e2; }
+
+/* Baris total */
+.history-table tfoot td.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+.history-table tfoot td.text-orange { color: var(--jasa); background: #fef3c7; }
+.history-table tfoot td.text-green  { color: var(--total-dark); background: #fee2e2; }
+
+/* Label kecil (nopol, kategori) sedikit lebih tegas */
+.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: var(--brand-deep); }
+.chip { background: #dbeafe; color: var(--brand-deep); }
+
+/* ---------- Formulir: kartu total biaya servis ---------- */
+.result-card { background: var(--total-soft); border-color: var(--total-line); }
+.result-card .result-label { color: var(--total-dark); }
+.result-card .input-readonly-wrapper { border-color: var(--total-line); }
+.result-card .rp-text { background: #fee2e2; color: var(--total-dark); border-right-color: var(--total-line); }
+.result-card .input-readonly { color: var(--total) !important; }
+
+
 </style>

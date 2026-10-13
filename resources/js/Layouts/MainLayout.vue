@@ -14,7 +14,7 @@
                     <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
                 </div>
 
-                <!-- Bagian Kanan: Info Cuaca, Waktu & Tombol Keluar -->
+                <!-- Bagian Kanan: Info Cuaca & Waktu -->
                 <div class="header-right">
                     
                     <!-- 1. Info Cuaca Lokasi Basecamp -->
@@ -48,16 +48,6 @@
                         </div>
                     </div>
 
-                    <!-- 3. Tombol Keluar -->
-                    <button type="button" class="logout-btn" :disabled="sedangKeluar" title="Keluar dari sistem" @click="keluar">
-                        <svg class="logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                            <polyline points="16 17 21 12 16 7"></polyline>
-                            <line x1="21" y1="12" x2="9" y2="12"></line>
-                        </svg>
-                        <span>{{ sedangKeluar ? 'Keluar...' : 'Keluar' }}</span>
-                    </button>
-
                 </div>
             </header>
             <!-- ====== AKHIR BAGIAN HEADER ====== -->
@@ -72,20 +62,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
-import { useRouter } from 'vue-router';
 import Sidebar from '../Components/Sidebar.vue';
-import { logout } from '../auth';
-
-// --- Logika Keluar (Logout) ---
-const router = useRouter();
-const sedangKeluar = ref(false);
-
-const keluar = async () => {
-    if (sedangKeluar.value) return;
-    sedangKeluar.value = true;
-    await logout();
-    router.replace('/login');
-};
 
 // --- Logika Tanggal & Jam Live ---
 const currentTime = ref('');
@@ -239,44 +216,6 @@ onUnmounted(() => {
     font-weight: 600;
     color: #6C7A9C;
     line-height: 1.2;
-}
-
-/* Tombol Keluar */
-.logout-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 100%;
-    align-self: stretch;
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    padding: 8px 14px;
-    border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-    color: #6C7A9C;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.logout-btn:hover:not(:disabled) {
-    background: #FEF2F2;
-    border-color: #FECACA;
-    color: #DC2626;
-}
-.logout-btn:focus-visible {
-    outline: 2px solid #2563EB;
-    outline-offset: 2px;
-}
-.logout-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-.logout-icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
 }
 
 /* Area Konten Bawah */

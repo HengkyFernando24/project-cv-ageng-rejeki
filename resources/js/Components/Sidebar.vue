@@ -20,7 +20,7 @@
                 Dashboard
             </router-link>
 
-            <!-- 2. JUDUL DAFTAR ARMADA (TEKS MATI / BUKAN LINK) -->
+            <!-- 2. JUDUL DAFTAR ARMADA -->
             <div class="section-title">
                 <span class="section-text">Daftar armada</span>
                 <span class="badge">{{ armadas.length }}</span>
@@ -44,7 +44,7 @@
                                 <button class="btn-icon btn-edit" title="Edit Armada" @click.stop="bukaModalEdit(item)">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
                                 </button>
-                                <button class="btn-icon btn-delete" title="Hapus Armada" @click.stop="hapusArmada(item.id)">
+                                <button class="btn-icon btn-delete" title="Hapus Armada" @click.stop="konfirmasiHapus(item.id)">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                 </button>
                                 <svg class="chevron" :class="{ 'rotate': terbuka(item) }" fill="none" stroke="currentColor" viewBox="0 0 24 24" @click="toggleArmada(item.id)">
@@ -91,8 +91,6 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
                             Laporan
                         </router-link>
-
-                        
                     </div>
                 </div>
 
@@ -121,6 +119,49 @@
             <div class="user-info">
                 <h4>Administrator</h4>
                 <span>CV Ageng Rejeki</span>
+            </div>
+        </div>
+
+        <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
+        <transition name="toast-anim">
+            <div v-if="toast.show" class="custom-toast" :class="toast.type">
+                <div class="toast-icon">
+                    <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="toast-content">
+                    <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
+                    <span class="toast-message">{{ toast.message }}</span>
+                </div>
+                <button class="toast-close" @click="toast.show = false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+        </transition>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS ===== -->
+        <div v-if="showConfirmModal" class="modal-overlay" @click.self="batalHapus">
+            <div class="modal-content confirm-modal">
+                <div class="modal-header header-danger">
+                    <span class="modal-icon icon-danger">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3>Konfirmasi Hapus</h3>
+                        <p class="modal-sub">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <p class="text-confirm">Yakin ingin menghapus armada ini dari sistem secara permanen?</p>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-cancel" @click="batalHapus">Batal</button>
+                    <button class="btn-danger" @click="prosesHapus">Ya, Hapus Armada</button>
+                </div>
             </div>
         </div>
 
@@ -186,7 +227,58 @@ const form = ref({
     status: 'JALAN'
 });
 
-// Armada terbuka (accordion) jika dipilih atau sedang aktif di URL
+// --- STATE & FUNGSI NOTIFIKASI TOAST ---
+const toast = ref({
+    show: false,
+    message: '',
+    type: 'success'
+});
+let toastTimeout = null;
+
+const tampilkanNotifikasi = (pesan, tipe = 'success') => {
+    toast.value.message = pesan;
+    toast.value.type = tipe;
+    toast.value.show = true;
+
+    if (toastTimeout) clearTimeout(toastTimeout);
+    
+    toastTimeout = setTimeout(() => {
+        toast.value.show = false;
+    }, 3500);
+};
+
+// --- LOGIKA MODAL KONFIRMASI HAPUS ---
+const showConfirmModal = ref(false);
+const armadaToDelete = ref(null);
+
+const konfirmasiHapus = (id) => {
+    armadaToDelete.value = id;
+    showConfirmModal.value = true;
+};
+
+const batalHapus = () => {
+    showConfirmModal.value = false;
+    armadaToDelete.value = null;
+};
+
+const prosesHapus = async () => {
+    if (!armadaToDelete.value) return;
+    
+    try {
+        await axios.delete(`/api/armadas/${armadaToDelete.value}`);
+        await fetchArmadas();
+        kabarkanUpdate();
+        tampilkanNotifikasi('Armada berhasil dihapus!', 'success');
+    } catch (error) {
+        tampilkanNotifikasi('Gagal menghapus armada karena suatu kesalahan.', 'error');
+        console.error(error);
+    } finally {
+        showConfirmModal.value = false;
+        armadaToDelete.value = null;
+    }
+};
+// ----------------------------------------
+
 const terbuka = (item) => activeArmadaId.value === item.id || route.query.plat === item.plat_nomor;
 
 const toggleArmada = (id) => {
@@ -197,7 +289,6 @@ const toggleArmada = (id) => {
     }
 };
 
-// URUTAN: armada lama di atas, armada baru selalu di bawah (urut berdasarkan id naik)
 const urutkan = (list) => [...(list || [])].sort((a, b) => {
     const x = Number(a.id), y = Number(b.id);
     return (isNaN(x) || isNaN(y)) ? 0 : x - y;
@@ -212,10 +303,9 @@ const fetchArmadas = async () => {
     }
 };
 
-// Beri tahu sidebar & halaman history bahwa data armada berubah
 const kabarkanUpdate = () => {
     window.dispatchEvent(new CustomEvent('armada-updated'));
-    window.dispatchEvent(new CustomEvent('armadaUpdated')); // nama event yang didengar halaman History
+    window.dispatchEvent(new CustomEvent('armadaUpdated'));
 };
 
 const bukaModalTambah = () => {
@@ -236,7 +326,7 @@ const tutupModal = () => {
 
 const simpanArmada = async () => {
     if (!form.value.plat_nomor || !form.value.nama_armada || !form.value.nama_sopir) {
-        alert('Nama armada, Plat nomor, dan Nama sopir wajib diisi!');
+        tampilkanNotifikasi('Nama armada, Plat nomor, dan Nama sopir wajib diisi!', 'error');
         return;
     }
 
@@ -246,7 +336,7 @@ const simpanArmada = async () => {
             tutupModal();
             await fetchArmadas();
             kabarkanUpdate();
-            alert('Data armada berhasil diperbarui!');
+            tampilkanNotifikasi('Data armada berhasil diperbarui!', 'success');
         } else {
             const response = await axios.post('/api/armadas', form.value);
             const armadaBaru = response.data.data;
@@ -258,29 +348,15 @@ const simpanArmada = async () => {
             if (armadaBaru) {
                 activeArmadaId.value = armadaBaru.id;
                 router.push(`/armada/history?plat=${armadaBaru.plat_nomor}`);
-
-                // Gulir ke armada baru di bagian bawah daftar
+                
                 await nextTick();
                 document.getElementById('armada-' + armadaBaru.id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             }
-            alert('Armada baru berhasil ditambahkan!');
+            tampilkanNotifikasi('Armada baru berhasil ditambahkan!', 'success');
         }
     } catch (error) {
-        alert('Gagal menyimpan armada. Pastikan Plat Nomor tidak duplikat.');
+        tampilkanNotifikasi('Gagal menyimpan armada. Pastikan Plat Nomor tidak duplikat.', 'error');
         console.error(error);
-    }
-};
-
-const hapusArmada = async (id) => {
-    if (confirm('Yakin ingin menghapus armada ini dari sistem?')) {
-        try {
-            await axios.delete(`/api/armadas/${id}`);
-            await fetchArmadas();
-            kabarkanUpdate();
-        } catch (error) {
-            alert('Gagal menghapus armada.');
-            console.error(error);
-        }
     }
 };
 
@@ -569,7 +645,68 @@ onUnmounted(() => {
 .user-info h4 { margin: 0; font-size: 0.9rem; font-weight: 700; }
 .user-info span { font-size: 0.75rem; opacity: 0.8; }
 
-/* ===== Modal ===== */
+/* ===== NOTIFIKASI TOAST CUSTOM ===== */
+.custom-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff;
+    padding: 16px 20px;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+    min-width: 280px;
+    max-width: 380px;
+    border-left: 5px solid;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.custom-toast.success { border-left-color: #10B981; }
+.custom-toast.error { border-left-color: #EF4444; }
+
+.toast-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.custom-toast.success .toast-icon { background: #D1FAE5; color: #10B981; }
+.custom-toast.error .toast-icon { background: #FEE2E2; color: #EF4444; }
+.toast-icon svg { width: 16px; height: 16px; }
+
+.toast-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.toast-title { font-weight: 800; font-size: 0.9rem; color: #0F1C35; margin-bottom: 2px; }
+.toast-message { font-size: 0.82rem; color: #64748B; line-height: 1.4; }
+
+.toast-close {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    transition: background 0.2s;
+}
+.toast-close:hover { background: #F1F5F9; color: #0F1C35; }
+.toast-close svg { width: 16px; height: 16px; }
+
+/* Animasi Masuk/Keluar Toast */
+.toast-anim-enter-active, .toast-anim-leave-active { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.toast-anim-enter-from { opacity: 0; transform: translateX(50px) scale(0.9); }
+.toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+
+/* ===== Modal Overlay Global ===== */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -594,6 +731,22 @@ onUnmounted(() => {
 }
 @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
 
+/* ===== Modal Hapus (Danger) ===== */
+.confirm-modal { width: 360px; }
+.header-danger { background: #FEE2E2; border-bottom: 1px solid #FECDD3; }
+.icon-danger { background: #EF4444; box-shadow: 0 4px 10px -2px rgba(239, 68, 68, 0.5); }
+.header-danger h3 { color: #991B1B; }
+.header-danger .modal-sub { color: #B91C1C; }
+
+.py-4 { padding-top: 18px; padding-bottom: 18px; }
+.text-center { text-align: center; }
+.text-confirm { font-size: 0.9rem; color: #334155; line-height: 1.5; margin: 0; font-weight: 500; }
+
+.btn-danger { background-color: #EF4444; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease; }
+.btn-danger:hover { background-color: #DC2626; }
+.btn-danger:focus-visible { outline: 2px solid #EF4444; outline-offset: 2px; }
+
+/* ===== Modal Tambah/Edit (Primary) ===== */
 .modal-header {
     display: flex;
     align-items: center;
@@ -636,9 +789,9 @@ onUnmounted(() => {
 .form-group input:focus, .form-group select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid #e2e8f0; margin-top: 8px; }
-.btn-cancel { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; }
+.btn-cancel { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; transition: background-color 0.15s ease; }
 .btn-cancel:hover { background-color: #f1f5f9; }
-.btn-save { background-color: #2563eb; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); }
+.btn-save { background-color: #2563eb; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); transition: background-color 0.15s ease; }
 .btn-save:hover { background-color: #1d4ed8; }
 .btn-save:focus-visible, .btn-cancel:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 

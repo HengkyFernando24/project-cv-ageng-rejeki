@@ -281,7 +281,7 @@
                                 <td class="num">{{ formatNumber(item.tonase) || 0 }} Kg</td>
                                 <td class="font-bold num">{{ formatRupiah(item.ongkos) }}</td>
                                 <td class="font-bold text-orange num">{{ formatRupiah(item.uang_jalan) }}</td>
-                                <td class="text-gray">{{ item.sumber_uang_jalan }}</td>
+                                <td class="col-sumber">{{ item.sumber_uang_jalan }}</td>
                                 <td class="font-bold text-green num">{{ formatRupiah(pendapatanTrip(item)) }}</td>
                                 <td>{{ item.keterangan || '-' }}</td>
                             </tr>
@@ -1181,7 +1181,7 @@ const exportCsv = () => {
 /* Uang jalan per sumber = merah muda */
 .breakdown-grid .panel:nth-child(3) .panel-title { border-left-color: var(--red); }
 .breakdown-grid .panel:nth-child(3) .bar-track { background: #fee2e2; }
-.breakdown-grid .panel:nth-child(3) .bar-fill { background: #f87171; }
+.breakdown-grid .panel:nth-child(3) .bar-fill { background: #dc2626; }
 .breakdown-grid .panel:nth-child(3) .bar-val { color: var(--red); }
 
 /* Biaya servis per kategori = merah tua */
@@ -1239,6 +1239,149 @@ const exportCsv = () => {
         print-color-adjust: exact;
     }
 }
+/* Sumber uang jalan = hitam pekat */
+.history-table tbody td.col-sumber {
+    color: #000;
+    font-weight: 700;
+}
+
+/* Judul kolom tabel = rata tengah */
+.history-table thead th {
+    text-align: center;
+}
+.breakdown-grid .panel:nth-child(3) .bar-name { color: #000; }
+/* Nomor urut (1, 2, 3, ...) = rata tengah */
+.history-table tbody td.text-gray:first-child {
+    text-align: center;
+}
+/* Rekap per bulan: kolom Perjalanan dan Servis = rata tengah */
+.table-bulan tbody td:nth-child(2),
+.table-bulan tbody td:nth-child(3),
+.table-bulan tfoot td:nth-child(2),
+.table-bulan tfoot td:nth-child(3) {
+    text-align: center;
+}
+/* Hilangkan latar merah/hijau/oranye di tabel, warna teks tetap */
+.history-table tbody td.text-orange,
+.history-table tbody td.text-red,
+.history-table tbody td.text-green,
+.history-table tbody td.cell-desc ~ td.text-orange {
+    background: #fff !important;
+}
+
+.history-table tbody tr:hover td.text-orange,
+.history-table tbody tr:hover td.text-red,
+.history-table tbody tr:hover td.text-green,
+.history-table tbody tr:hover td.cell-desc ~ td.text-orange {
+    background: #f6f9ff !important;
+}
+
+/* Baris total kembali ke latar biru muda seperti kolom lainnya */
+.history-table tfoot td {
+    background: var(--brand-soft) !important;
+}
+
+/* Pemasukan = latar biru, teks putih */
+.money-grid .money-card:first-child {
+    background: var(--brand-dark);
+    border-color: var(--brand-dark);
+    border-left-color: var(--brand-deep);
+    box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
+}
+.money-grid .money-card:first-child .stat-label,
+.money-grid .money-card:first-child .stat-sub {
+    color: rgba(255, 255, 255, 0.85);
+}
+.money-grid .money-card:first-child .money-value {
+    color: #fff;
+}
+
+/* Pengeluaran = latar merah, teks putih */
+.money-card.money-out {
+    background: var(--red);
+    border-color: var(--red);
+    border-left-color: var(--red-dark);
+    box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
+}
+.money-card.money-out .stat-label {
+    color: rgba(255, 255, 255, 0.85);
+}
+.money-card.money-out .money-value {
+    color: #fff;
+}
+.money-card.money-out .money-lines {
+    color: rgba(255, 255, 255, 0.85);
+}
+.money-card.money-out .money-lines b {
+    color: #fff;
+}
+
+
+/* ===== PEMBATAS KOTAK: border + latar berwarna di semua bagian (hanya di layar) ===== */
+@media screen {
+
+    /* Filter periode */
+    .filter-bar {
+        background: #eaf2ff;
+        border: 1.5px solid #93c5fd;
+    }
+
+    /* Angka pendukung (kartu kecil). Kartu ke-4 tetap hijau dari aturan sebelumnya */
+    .stats-grid .stat-card {
+        background: #eef4ff;
+        border: 1.5px solid #93c5fd;
+        border-left: 5px solid var(--brand);
+    }
+
+    /* Panel rincian: biru, hijau, merah sesuai isinya */
+    .breakdown-grid .panel {
+        background: #f3f8ff;
+        border: 1.5px solid #93c5fd;
+        box-shadow: 0 1px 2px rgba(30, 58, 138, 0.06);
+    }
+    .breakdown-grid .panel:nth-child(2) { background: #f0fdf4; border-color: #86efac; }
+    .breakdown-grid .panel:nth-child(3),
+    .breakdown-grid .panel:nth-child(4) { background: #fef2f2; border-color: #fca5a5; }
+
+    /* Jalur batang jadi putih supaya kelihatan di atas latar panel */
+    .breakdown-grid .panel .bar-track {
+        background: #fff;
+        box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Kartu besar yang membungkus semua tabel */
+    .main-card {
+        background: #eef4ff;
+        border: 1.5px solid #93c5fd;
+    }
+
+    /* Setiap tabel berbingkai biru yang lebih tegas */
+    .table-wrapper {
+        background: #fff;
+        border: 1.5px solid #60a5fa;
+        box-shadow: 0 1px 3px rgba(30, 58, 138, 0.1);
+    }
+
+    /* Garis pemisah antar kolom dan antar baris di dalam tabel */
+    .history-table th,
+    .history-table td {
+        border-right: 1px solid #dbe6f5;
+    }
+    .history-table th:last-child,
+    .history-table td:last-child {
+        border-right: none;
+    }
+    .history-table tbody td {
+        border-bottom: 1px solid #cfdcf0;
+    }
+
+    /* Catatan di bawah */
+    .footer-note {
+        background: #e0edff;
+        border: 1.5px solid #93c5fd;
+    }
+}
+
 
 
 </style>

@@ -1591,6 +1591,24 @@ onUnmounted(() => {
 .result-card.is-negative .rp-text { background: #fee2e2; color: var(--red-dark); border-right-color: var(--red-line); }
 .result-card.is-negative .input-readonly { color: var(--red) !important; }
 
+/* Hilangkan latar merah/hijau/oranye di tabel, warna teks tetap */
+.history-table tbody td.text-orange,
+.history-table tbody td.text-red,
+.history-table tbody td.text-green,
+.history-table tbody td.cell-desc ~ td.text-orange {
+    background: #fff !important;
+}
 
+.history-table tbody tr:hover td.text-orange,
+.history-table tbody tr:hover td.text-red,
+.history-table tbody tr:hover td.text-green,
+.history-table tbody tr:hover td.cell-desc ~ td.text-orange {
+    background: #f6f9ff !important;
+}
+
+/* Baris total kembali ke latar biru muda seperti kolom lainnya */
+.history-table tfoot td {
+    background: var(--brand-soft) !important;
+}
 
 </style>

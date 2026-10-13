@@ -637,7 +637,116 @@ const exportCsv = () => {
 <!-- Saat dicetak: sembunyikan sidebar -->
 <style>
 @media print {
-    .sidebar { display: none !important; }
+    /* 1. Setup Halaman dan Margin */
+    @page {
+        size: landscape;
+        margin: 1cm; /* Dikecilkan sedikit agar ruang lebih maksimal */
+    }
+
+    /* 2. Reset Pembungkus Utama Agar Sejajar (Menghapus padding/margin web) */
+    html, body, main, .container, .mx-auto, .max-w-7xl, .p-4, .p-6, .px-4, .sm\:px-6, .lg\:px-8 {
+        height: auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background-color: #ffffff !important;
+    }
+
+    /* 3. Reset Global Warna */
+    * {
+        color: #000000 !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        -webkit-print-color-adjust: exact !important; 
+        print-color-adjust: exact !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 4. ANTI-TEMBUS: Hanya difokuskan pada Baris Tabel dan Kotak Kecil */
+    /* Hapus class besar seperti .bg-white agar tidak ada halaman kosong */
+    tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+    
+    thead {
+        display: table-header-group !important;
+    }
+    
+    tfoot {
+        display: table-row-group !important;
+    }
+
+    /* 5. Kartu / Kotak Ringkasan (Disamakan panjangnya menjadi 100%) */
+    .card-summary, .rounded-xl, div[class*="card"] {
+        width: 100% !important; /* Memaksa kotak sejajar dengan tabel */
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border: 1px solid #000000 !important;
+        border-radius: 4px !important;
+        border-left: 2px solid #000000 !important;
+        margin-bottom: 15px !important;
+        
+        /* Mencegah kotak kecil terpotong di tengah halaman */
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* 6. Header Tabel */
+    .bg-blue-600, .bg-primary, .table-header {
+        background-color: transparent !important;
+        color: #000000 !important;
+        border-bottom: 2px solid #000000 !important;
+    }
+
+    /* 7. Tabel Dasar (Disamakan panjangnya menjadi 100%) */
+    table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        max-width: 100% !important; /* Memaksa tabel rata kiri-kanan */
+        table-layout: auto !important; 
+        margin-bottom: 20px !important;
+    }
+    
+    table, th, td {
+        border: 1px solid #000000 !important;
+        word-wrap: break-word !important; 
+    }
+    
+    th, td {
+        padding: 6px 8px !important; 
+    }
+    
+    tr:nth-child(even), tr:nth-child(odd) {
+        background-color: transparent !important;
+    }
+
+    /* 8. Matikan pembungkus scroll yang menahan lebar tabel */
+    .overflow-x-auto, 
+    .table-responsive, 
+    .overflow-auto, 
+    div {
+        overflow: visible !important;
+        overflow-x: visible !important;
+    }
+
+    /* 9. Badge Plat Nomor */
+    .badge, .bg-blue-100, .rounded-full {
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        color: #000000 !important;
+        font-weight: bold !important;
+    }
+
+    /* 10. Sembunyikan elemen non-cetak */
+    .no-print, button, .navbar, nav, footer {
+        display: none !important;
+    }
 }
 </style>
 
@@ -851,4 +960,140 @@ const exportCsv = () => {
     .history-table, .history-table.table-bulan { min-width: 0; }
     .main-card, .panel, .stat-card, .money-card, .table-wrapper { box-shadow: none; break-inside: avoid; }
 }
+
+
+
+/* WARNA LEBIH JELAS: pemasukan = biru, uang jalan dan biaya servis = merah, pendapatan = hijau */
+
+.page-container {
+    --red: #dc2626;
+    --red-dark: #b91c1c;
+    --red-soft: #fef2f2;
+    --red-line: #fecaca;
+
+    --green: #16a34a;
+    --green-dark: #15803d;
+    --green-soft: #f0fdf4;
+    --green-line: #bbf7d0;
+
+    --jasa: #b45309;          /* tarif jasa servis = oranye, sama seperti halaman Rekap Servis */
+    --jasa-accent: #d97706;
+    --jasa-soft: #fffbeb;
+
+    --muted: #475569;         /* teks pendukung lebih gelap, lebih mudah dibaca */
+}
+
+/* ---------- Tiga kartu keuangan ---------- */
+/* Pemasukan = biru */
+.money-grid .money-card:first-child { background: var(--brand-soft); border-color: var(--brand-line); }
+.money-grid .money-card:first-child .money-value { color: var(--brand-dark); }
+
+/* Pengeluaran = merah */
+.money-card.money-out { background: var(--red-soft); border-color: var(--red-line); border-left-color: var(--red); }
+.money-card.money-out .stat-label { color: var(--red-dark); }
+.money-card.money-out .money-value { color: var(--red); }
+.money-card.money-out .money-lines b { color: var(--red-dark); }
+
+/* Pendapatan bersih = hijau (jadi merah kalau minus) */
+.money-card.money-net {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    border-left-color: #166534;
+    box-shadow: 0 8px 24px -12px rgba(21, 128, 61, 0.6);
+}
+.money-card.money-net.negatif {
+    background: var(--danger);
+    border-color: var(--danger);
+    border-left-color: #9f1239;
+    box-shadow: 0 8px 24px -12px rgba(190, 18, 60, 0.6);
+}
+
+/* ---------- Angka pendukung ---------- */
+.stats-grid .stat-card:nth-child(4) { background: var(--green-soft); border-color: var(--green-line); border-left-color: var(--green); }   /* Pendapatan sebelum servis */
+.stats-grid .stat-card:nth-child(4) .stat-label { color: var(--green-dark); }
+.stats-grid .stat-card:nth-child(4) .stat-value { color: var(--green-dark); }
+
+/* ---------- Cara menghitung pendapatan bersih ---------- */
+.flow-op.plus  { background: #dbeafe; color: var(--brand-dark); }
+.flow-op.minus { background: #fee2e2; color: var(--red-dark); }
+.flow-op.equal { background: var(--green-dark); color: #fff; }
+.flow-op.plus ~ .flow-val  { color: var(--brand-dark); }
+.flow-op.minus ~ .flow-val { color: var(--red); }
+
+.flow-row.subtotal { background: var(--green-soft); }
+.flow-row.subtotal .flow-val { color: var(--green-dark); }
+.flow-row.total { background: var(--green-dark); }
+.flow-row.total .flow-op { background: #fff; color: var(--green-dark); }
+
+/* ---------- Grafik batang ---------- */
+/* Pendapatan per muatan = hijau */
+.breakdown-grid .panel:nth-child(2) .panel-title { border-left-color: var(--green); }
+.breakdown-grid .panel:nth-child(2) .bar-track { background: #dcfce7; }
+.breakdown-grid .panel:nth-child(2) .bar-fill { background: var(--green); }
+.breakdown-grid .panel:nth-child(2) .bar-val { color: var(--green-dark); }
+.breakdown-grid .panel:nth-child(2) .bar-val.text-red { color: var(--red); }
+
+/* Uang jalan per sumber = merah muda */
+.breakdown-grid .panel:nth-child(3) .panel-title { border-left-color: var(--red); }
+.breakdown-grid .panel:nth-child(3) .bar-track { background: #fee2e2; }
+.breakdown-grid .panel:nth-child(3) .bar-fill { background: #f87171; }
+.breakdown-grid .panel:nth-child(3) .bar-val { color: var(--red); }
+
+/* Biaya servis per kategori = merah tua */
+.breakdown-grid .panel:nth-child(4) .panel-title { border-left-color: var(--red-dark); }
+.breakdown-grid .panel:nth-child(4) .bar-track { background: #fee2e2; }
+.breakdown-grid .panel:nth-child(4) .bar-fill { background: var(--red); }
+.breakdown-grid .panel:nth-child(4) .bar-val { color: var(--red-dark); }
+
+/* ---------- Tabel: isi baris ---------- */
+.history-table td { border-bottom-color: #e2e8f0; }
+.text-gray { color: #64748b; }
+
+/* Ongkos mobil, pemasukan, dan harga barang = biru */
+.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green):not(.text-red) { color: var(--brand-dark); }
+
+/* Uang jalan dan biaya servis = merah */
+.history-table tbody td.text-orange { color: var(--red); font-weight: 800; background: var(--red-soft); }
+.history-table tbody td.text-red    { color: var(--red); font-weight: 800; background: var(--red-soft); }
+/* Pendapatan = hijau */
+.history-table tbody td.text-green  { color: var(--green); font-weight: 800; background: var(--green-soft); }
+/* Tarif jasa (kolom setelah deskripsi di tabel servis) = oranye */
+.history-table tbody td.cell-desc ~ td.text-orange { color: var(--jasa); background: var(--jasa-soft); }
+
+.history-table tbody tr:hover td.text-orange,
+.history-table tbody tr:hover td.text-red   { background: #fee2e2; }
+.history-table tbody tr:hover td.text-green { background: #dcfce7; }
+.history-table tbody tr:hover td.cell-desc ~ td.text-orange { background: #fef3c7; }
+
+/* ---------- Tabel: baris total ---------- */
+/* Rekap per bulan: pemasukan biru, uang jalan dan servis merah, pendapatan bersih hijau */
+.table-bulan tfoot td:nth-child(4) { color: var(--brand-dark); }
+.table-bulan tfoot td:nth-child(5),
+.table-bulan tfoot td:nth-child(6) { color: var(--red-dark); background: #fee2e2; }
+.table-bulan tfoot td:nth-child(7) { color: var(--green-dark); background: #dcfce7; }
+.table-bulan tfoot td:nth-child(7).text-red { color: var(--red-dark); background: #fee2e2; }
+
+/* Rincian perjalanan: ongkos biru, uang jalan merah, pendapatan hijau */
+.history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(5) { color: var(--brand-dark); }
+.history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(4) { color: var(--red-dark); background: #fee2e2; }
+.history-table:not(.table-bulan) tfoot td:nth-child(6):nth-last-child(2) { color: var(--green-dark); background: #dcfce7; }
+
+/* Rincian servis: harga barang biru, tarif jasa oranye, total biaya merah */
+.history-table:not(.table-bulan) tfoot td:nth-child(2):nth-last-child(4) { color: var(--brand-dark); }
+.history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(3) { color: var(--jasa); background: #fef3c7; }
+.history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(2) { color: var(--red-dark); background: #fee2e2; }
+
+/* Label kecil (nopol, muatan, kategori) sedikit lebih tegas */
+.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: var(--brand-deep); }
+.chip { background: #dbeafe; color: var(--brand-deep); }
+
+/* Warna latar ikut tercetak */
+@media print {
+    .money-card, .stat-card, .panel, .history-table td, .bar-track {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+
 </style>

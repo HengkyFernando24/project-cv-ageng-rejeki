@@ -2009,6 +2009,250 @@ onUnmounted(() => {
    ===================================================================== */
 
 /* ----- Latar halaman: gradasi lembut dengan cahaya biru/ungu di sudut ----- */
+/* =====================================================================
+   ===== ANIMASI TIMBUL SAAT KURSOR MENDEKAT (hanya tampilan) =====
+   Tempel blok ini PALING BAWAH di dalam <style scoped>, setelah blok
+   "TAMBAHAN: WARNA GRADASI", agar menimpa gaya hover sebelumnya.
+   Tidak ada perubahan pada logika / struktur HTML.
+   ===================================================================== */
+
+/* Kurva gerak: sedikit memantul supaya terasa "timbul" */
+.page-container {
+    --pop-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --pop-dur: 0.28s;
+}
+
+/* ----- 1. Kartu ringkasan (4 kotak atas) ----- */
+.stats-grid .stat-card {
+    transition: transform var(--pop-dur) var(--pop-ease),
+                box-shadow var(--pop-dur) ease,
+                filter var(--pop-dur) ease;
+    will-change: transform;
+    cursor: default;
+}
+.stats-grid .stat-card:hover {
+    transform: translateY(-8px) scale(1.035);
+    filter: saturate(1.08) brightness(1.03);
+    z-index: 5;
+}
+.stats-grid .stat-card:nth-child(1):hover { box-shadow: 0 22px 36px -14px rgba(37, 99, 235, 0.65); }
+.stats-grid .stat-card:nth-child(2):hover { box-shadow: 0 24px 40px -14px rgba(29, 78, 216, 0.85); }
+.stats-grid .stat-card.stat-jasa:hover    { box-shadow: 0 24px 40px -14px rgba(217, 119, 6, 0.85); }
+.stats-grid .stat-card.stat-green:hover   { box-shadow: 0 24px 40px -14px rgba(220, 38, 38, 0.85); }
+
+/* Ikon pada kartu ikut membesar & sedikit miring */
+.stats-grid .stat-card .card-ico {
+    transition: transform var(--pop-dur) var(--pop-ease);
+}
+.stats-grid .stat-card:hover .card-ico {
+    transform: scale(1.14) rotate(-6deg);
+}
+
+/* Kilau di sudut kartu membesar saat hover */
+.stats-grid .stat-card::after {
+    transition: transform 0.4s ease, opacity 0.3s ease;
+}
+.stats-grid .stat-card:hover::after {
+    transform: scale(1.5);
+}
+
+/* ----- 2. Tombol-tombol ----- */
+.btn-primary,
+.btn-secondary,
+.btn-manage,
+.btn-edit-sm,
+.btn-delete-sm,
+.btn-plain-sm {
+    transition: transform var(--pop-dur) var(--pop-ease),
+                box-shadow 0.2s ease,
+                background 0.2s ease,
+                background-position 0.3s ease;
+}
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 16px 26px -10px rgba(79, 70, 229, 0.85);
+}
+.btn-secondary:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 10px 18px -10px rgba(15, 23, 42, 0.35);
+}
+.btn-manage:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 10px 18px -8px rgba(124, 58, 237, 0.5);
+}
+.btn-edit-sm:hover {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: 0 8px 14px -6px rgba(37, 99, 235, 0.55);
+}
+.btn-delete-sm:hover {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: 0 8px 14px -6px rgba(220, 38, 38, 0.5);
+}
+.btn-plain-sm:hover {
+    transform: translateY(-2px) scale(1.06);
+    box-shadow: 0 8px 14px -6px rgba(15, 23, 42, 0.3);
+}
+/* Efek ditekan */
+.btn-primary:active:not(:disabled),
+.btn-secondary:active,
+.btn-manage:active,
+.btn-edit-sm:active,
+.btn-delete-sm:active,
+.btn-plain-sm:active {
+    transform: translateY(0) scale(0.97);
+    transition-duration: 0.08s;
+}
+
+/* ----- 3. Chip bulan (filter periode) ----- */
+.month-chip {
+    transition: transform var(--pop-dur) var(--pop-ease),
+                box-shadow 0.2s ease,
+                background 0.2s ease,
+                border-color 0.2s ease;
+}
+.month-chip:hover {
+    transform: translateY(-3px) scale(1.07);
+    box-shadow: 0 10px 16px -8px rgba(79, 70, 229, 0.55);
+    position: relative;
+    z-index: 2;
+}
+.month-chip.active:hover {
+    box-shadow: 0 12px 20px -8px rgba(79, 70, 229, 0.85);
+}
+.month-chip:active { transform: scale(0.96); transition-duration: 0.08s; }
+
+/* ----- 4. Kotak filter periode & kartu catatan bawah ----- */
+.filter-bar,
+.footer-note {
+    transition: transform var(--pop-dur) var(--pop-ease), box-shadow var(--pop-dur) ease;
+}
+.filter-bar:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 26px -16px rgba(79, 70, 229, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.footer-note:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 24px -14px rgba(79, 70, 229, 0.5);
+}
+
+/* ----- 5. Kotak pencarian (header & di judul tabel) ----- */
+.search-field,
+.table-title .row-search {
+    transition: transform var(--pop-dur) var(--pop-ease),
+                box-shadow var(--pop-dur) ease,
+                border-color 0.2s ease;
+}
+.search-field:hover {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 16px 28px -12px rgba(37, 99, 235, 0.6);
+}
+.table-title .row-search:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 10px 18px -8px rgba(15, 23, 42, 0.35);
+}
+.search-field.is-focus { transform: translateY(-2px); }
+
+/* Item hasil pencarian */
+.search-item {
+    transition: transform 0.2s var(--pop-ease), background 0.2s ease, box-shadow 0.2s ease;
+}
+.search-item:hover {
+    transform: translateX(4px) scale(1.01);
+    background: linear-gradient(90deg, #eaf2ff 0%, #f1ecff 100%);
+    box-shadow: 0 8px 16px -10px rgba(79, 70, 229, 0.5);
+}
+
+/* ----- 6. Kartu utama & pembungkus tabel ----- */
+.main-card {
+    transition: box-shadow 0.3s ease;
+}
+.main-card:hover {
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04),
+                0 30px 60px -28px rgba(37, 99, 235, 0.55);
+}
+.table-wrapper {
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.table-wrapper:hover {
+    box-shadow: 0 22px 44px -22px rgba(79, 70, 229, 0.7);
+}
+
+/* ----- 7. Baris tabel: timbul saat kursor di atasnya ----- */
+.history-table tbody tr {
+    position: relative;
+    transition: transform var(--pop-dur) var(--pop-ease),
+                box-shadow var(--pop-dur) ease,
+                background 0.2s ease;
+}
+.history-table tbody tr:hover {
+    transform: translateY(-3px) scale(1.006);
+    box-shadow: 0 12px 22px -10px rgba(79, 70, 229, 0.55);
+    z-index: 3;
+}
+
+/* Badge nopol & chip di dalam baris ikut menonjol */
+.badge-nopol,
+.chip {
+    display: inline-block;
+    transition: transform var(--pop-dur) var(--pop-ease), box-shadow 0.2s ease;
+}
+.history-table tbody tr:hover .badge-nopol,
+.history-table tbody tr:hover .chip {
+    transform: scale(1.1);
+    box-shadow: 0 6px 12px -6px rgba(79, 70, 229, 0.6);
+}
+
+/* ----- 8. Form di dalam modal ----- */
+.form-section {
+    transition: transform var(--pop-dur) var(--pop-ease), box-shadow var(--pop-dur) ease;
+}
+.form-section:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 28px -16px rgba(37, 99, 235, 0.6);
+}
+.result-card {
+    transition: transform var(--pop-dur) var(--pop-ease), box-shadow var(--pop-dur) ease;
+}
+.result-card:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: 0 14px 24px -12px rgba(217, 119, 6, 0.55);
+}
+.kelola-item {
+    transition: transform 0.2s var(--pop-ease), background 0.2s ease, box-shadow 0.2s ease;
+}
+.kelola-item:hover {
+    transform: translateX(3px);
+    box-shadow: 0 6px 12px -8px rgba(79, 70, 229, 0.5);
+}
+
+/* ----- Hormati pengguna yang mematikan animasi ----- */
+@media (prefers-reduced-motion: reduce) {
+    .stats-grid .stat-card,
+    .stats-grid .stat-card .card-ico,
+    .stats-grid .stat-card::after,
+    .btn-primary, .btn-secondary, .btn-manage,
+    .btn-edit-sm, .btn-delete-sm, .btn-plain-sm,
+    .month-chip, .filter-bar, .footer-note,
+    .search-field, .table-title .row-search, .search-item,
+    .history-table tbody tr, .badge-nopol, .chip,
+    .form-section, .result-card, .kelola-item {
+        transition: none !important;
+    }
+    .stats-grid .stat-card:hover,
+    .stats-grid .stat-card:hover .card-ico,
+    .stats-grid .stat-card:hover::after,
+    .btn-primary:hover, .btn-secondary:hover, .btn-manage:hover,
+    .btn-edit-sm:hover, .btn-delete-sm:hover, .btn-plain-sm:hover,
+    .month-chip:hover, .filter-bar:hover, .footer-note:hover,
+    .search-field:hover, .table-title .row-search:hover, .search-item:hover,
+    .history-table tbody tr:hover,
+    .history-table tbody tr:hover .badge-nopol,
+    .history-table tbody tr:hover .chip,
+    .form-section:hover, .result-card:hover, .kelola-item:hover {
+        transform: none !important;
+    }
+}
 .page-container {
     background-color: #f1f6ff;
     background-image:

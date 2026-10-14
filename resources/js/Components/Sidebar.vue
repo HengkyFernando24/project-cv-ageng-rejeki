@@ -1,8 +1,17 @@
 <template>
-    <div class="sidebar">
+    <aside class="sidebar">
         <!-- Logo Area -->
         <div class="logo-area">
-            <div class="logo-icon">AR</div>
+            <div class="logo-wrapper">
+                <img 
+                    :src="'/images/logo-cvv.png'" 
+                    alt="Logo CV Ageng Rejeki" 
+                    class="logo-img" 
+                    @error="$event.target.style.display='none';$event.target.nextElementSibling.style.display='flex'" 
+                />
+                <!-- Fallback jika gambar gagal dimuat -->
+                <div class="logo-fallback" style="display: none;">AR</div>
+            </div>
             <div class="logo-text">
                 <h2>CV Ageng Rejeki</h2>
                 <span>Manajemen Armada</span>
@@ -204,7 +213,7 @@
             </div>
         </div>
 
-    </div>
+    </aside>
 </template>
 
 <script setup>
@@ -392,7 +401,7 @@ onUnmounted(() => {
     box-sizing: border-box;
 }
 
-/* Logo */
+/* Logo Area */
 .logo-area {
     display: flex;
     align-items: center;
@@ -400,7 +409,7 @@ onUnmounted(() => {
     gap: 12px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
-.logo-icon {
+.logo-wrapper {
     background-color: white;
     color: var(--blue);
     width: 42px;
@@ -409,11 +418,20 @@ onUnmounted(() => {
     display: flex;
     justify-content: center;
     align-items: center;
+    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.3);
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 3px;
+}
+.logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.logo-fallback {
     font-weight: 800;
     font-size: 1.05rem;
     letter-spacing: -0.02em;
-    box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.3);
-    flex-shrink: 0;
 }
 .logo-text h2 { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; }
 .logo-text span { font-size: 0.75rem; opacity: 0.8; font-weight: 500; }
@@ -701,7 +719,7 @@ onUnmounted(() => {
 .toast-close:hover { background: #F1F5F9; color: #0F1C35; }
 .toast-close svg { width: 16px; height: 16px; }
 
-/* Animasi Masuk/Keluar Toast */
+/* Animasi Toast */
 .toast-anim-enter-active, .toast-anim-leave-active { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .toast-anim-enter-from { opacity: 0; transform: translateX(50px) scale(0.9); }
 .toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
@@ -744,7 +762,6 @@ onUnmounted(() => {
 
 .btn-danger { background-color: #EF4444; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease; }
 .btn-danger:hover { background-color: #DC2626; }
-.btn-danger:focus-visible { outline: 2px solid #EF4444; outline-offset: 2px; }
 
 /* ===== Modal Tambah/Edit (Primary) ===== */
 .modal-header {
@@ -793,9 +810,4 @@ onUnmounted(() => {
 .btn-cancel:hover { background-color: #f1f5f9; }
 .btn-save { background-color: #2563eb; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); transition: background-color 0.15s ease; }
 .btn-save:hover { background-color: #1d4ed8; }
-.btn-save:focus-visible, .btn-cancel:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-    .modal-content { animation: none; }
-}
 </style>

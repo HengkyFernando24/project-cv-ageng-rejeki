@@ -10,7 +10,7 @@
             <header class="header no-print">
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
-                    <h1 class="header-title">Manajemen Armada CV Ageng Rejeki</h1>
+                    <h1 class="header-title">MANAJEMEN ARMADA CV. AGENG REJEKI</h1>
                     <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
                 </div>
 

@@ -807,6 +807,22 @@ onUnmounted(() => {
 .tfoot-label { text-align: right !important; }
 .cell-desc { text-align: center !important; }
 
+/* ===== GRADASI (layar) ===== */
+.stat-card.kt-trip   { background: linear-gradient(135deg, #eef4ff, #cfe0ff); }
+.stat-card.kt-tonase { background: linear-gradient(135deg, #1e40af, #3b82f6); }
+.stat-card.kt-uj     { background: linear-gradient(135deg, #b91c1c, #ef4444); }
+.stat-card.kt-pend   { background: linear-gradient(135deg, #166534, #22a559); }
+.stat-card.kt-servis { background: linear-gradient(135deg, #b45309, #f59e0b); }
+.stat-card.kt-bersih { background: linear-gradient(135deg, #0f1f55, #1d4ed8); }
+.stat-card.kt-bersih.negatif { background: linear-gradient(135deg, #881337, #e11d48); }
+
+.filter-card { background: linear-gradient(135deg, #eaf2ff, #d3e4ff); }
+.btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.btn-primary:hover { background: linear-gradient(135deg, #1d4ed8, #1e3a8a); }
+.history-table thead th { background: linear-gradient(180deg, #eaf2ff, #cfe0ff); }
+.history-table tfoot td { background: linear-gradient(180deg, #e3eeff, #c3d9fb) !important; }
+.footer-note { background: linear-gradient(135deg, #eef5ff, #d6e6ff); }
+
 /* ===== CETAK (BERWARNA) ===== */
 @media print {
     .no-print { display: none !important; }
@@ -985,5 +1001,18 @@ onUnmounted(() => {
     .stat-card { padding: 6px 9px !important; }
     .stat-value { font-size: 11pt !important; }
     .table-wrapper { margin-bottom: 10px !important; }
+
+    /* ---- Gradasi untuk cetak ---- */
+    .print-kop { background: linear-gradient(90deg, #1e3a8a, #1d4ed8 60%, #3b82f6) !important; }
+    .stat-card.kt-trip   { background: linear-gradient(135deg, #eef4ff, #cfe0ff) !important; }
+    .stat-card.kt-tonase { background: linear-gradient(135deg, #1e40af, #3b82f6) !important; }
+    .stat-card.kt-uj     { background: linear-gradient(135deg, #b91c1c, #ef4444) !important; }
+    .stat-card.kt-pend   { background: linear-gradient(135deg, #166534, #22a559) !important; }
+    .stat-card.kt-servis { background: linear-gradient(135deg, #b45309, #f59e0b) !important; }
+    .stat-card.kt-bersih { background: linear-gradient(135deg, #0f1f55, #1d4ed8) !important; }
+    .stat-card.kt-bersih.negatif { background: linear-gradient(135deg, #881337, #e11d48) !important; }
+    .history-table thead th { background: linear-gradient(180deg, #eaf2ff, #cfe0ff) !important; }
+    .history-table tfoot td { background: linear-gradient(180deg, #e3eeff, #c3d9fb) !important; }
+    .print-note { background: linear-gradient(135deg, #eef5ff, #d6e6ff) !important; }
 }
 </style>

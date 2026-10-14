@@ -29,28 +29,52 @@
                 </div>
 
                 <div v-if="searchOpen && searchQuery.trim()" class="search-results" role="listbox">
-                    <button
-                        v-for="(a, i) in hasilCari"
-                        :key="a.plat_nomor"
-                        class="search-item"
-                        :class="{ active: i === activeIndex }"
-                        role="option"
-                        @mousedown.prevent="pilihArmada(a)"
-                        @mouseenter="activeIndex = i"
-                    >
-                        <span class="search-avatar">{{ (a.nama_sopir || '?').trim().charAt(0).toUpperCase() }}</span>
-                        <span class="search-info">
-                            <span class="search-name">
-                                <template v-for="(part, k) in pecah(a.nama_sopir)" :key="k"><mark v-if="part.hit">{{ part.t }}</mark><template v-else>{{ part.t }}</template></template>
+                    <template v-if="hasilCari.length">
+                        <div class="search-group-title">Armada</div>
+                        <button
+                            v-for="(a, i) in hasilCari"
+                            :key="'a-' + a.plat_nomor"
+                            class="search-item"
+                            :class="{ active: i === activeIndex }"
+                            role="option"
+                            @mousedown.prevent="pilihArmada(a)"
+                            @mouseenter="activeIndex = i"
+                        >
+                            <span class="search-avatar">{{ (a.nama_sopir || '?').trim().charAt(0).toUpperCase() }}</span>
+                            <span class="search-info">
+                                <span class="search-name">
+                                    <template v-for="(part, k) in pecah(a.nama_sopir)" :key="k"><mark v-if="part.hit">{{ part.t }}</mark><template v-else>{{ part.t }}</template></template>
+                                </span>
+                                <span class="search-meta">{{ a.nama_armada }}</span>
                             </span>
-                            <span class="search-meta">{{ a.nama_armada }}</span>
-                        </span>
-                        <span class="badge-nopol">
-                            <template v-for="(part, k) in pecah(a.plat_nomor)" :key="k"><mark v-if="part.hit">{{ part.t }}</mark><template v-else>{{ part.t }}</template></template>
-                        </span>
-                    </button>
-                    <div v-if="hasilCari.length === 0" class="search-empty">
-                        Tidak ada supir atau plat yang cocok dengan "{{ searchQuery }}".
+                            <span class="badge-nopol">
+                                <template v-for="(part, k) in pecah(a.plat_nomor)" :key="k"><mark v-if="part.hit">{{ part.t }}</mark><template v-else>{{ part.t }}</template></template>
+                            </span>
+                        </button>
+                    </template>
+                    <template v-if="hasilRekam.length">
+                        <div class="search-group-title">
+                            Data perjalanan · {{ hasilRekam.length }}{{ totalRekam > hasilRekam.length ? ' dari ' + totalRekam : '' }}
+                        </div>
+                        <button
+                            v-for="(h, j) in hasilRekam"
+                            :key="'h-' + h.id + '-' + j"
+                            class="search-item search-item-rekam"
+                            :class="{ active: hasilCari.length + j === activeIndex }"
+                            role="option"
+                            @mousedown.prevent="fokusRekam(h)"
+                            @mouseenter="activeIndex = hasilCari.length + j"
+                        >
+                            <span class="search-avatar search-avatar-rekam">{{ formatTanggal(h.tanggal).slice(0, 5) }}</span>
+                            <span class="search-info">
+                                <span class="search-name">{{ h.nama_sopir || '-' }} · {{ h.asal }} → {{ h.tujuan }}</span>
+                                <span class="search-meta">{{ formatTanggal(h.tanggal) }} · {{ h.muatan }} · {{ formatRupiah(h.ongkos) }} · {{ namaArmadaDari(h.nopol) }}</span>
+                            </span>
+                            <span class="badge-nopol">{{ h.nopol }}</span>
+                        </button>
+                    </template>
+                    <div v-if="hasilCari.length === 0 && hasilRekam.length === 0" class="search-empty">
+                        Tidak ada data yang cocok dengan "{{ searchQuery }}".
                     </div>
                 </div>
             </div>
@@ -153,7 +177,7 @@
                 </div>
             </div>
             <p class="filter-info">
-                Menampilkan <strong>{{ dataTampil.length }}</strong> perjalanan pada <strong>{{ labelPeriode }}</strong>,
+                Menampilkan <strong>{{ dataTampil.length }}</strong> perjalanan pada <strong>{{ labelTampil }}</strong>,
                 diurutkan dari tanggal terlama di atas sampai terbaru di bawah.
             </p>
 
@@ -161,9 +185,16 @@
                 <div class="table-title">
                     <span class="table-title-text">
                         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                        Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelPeriode }}
+                        Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelTampil }}
                     </span>
-                    <span class="table-count">{{ dataTampil.length }} data</span>
+                    <div class="table-title-right">
+                        <div class="row-search">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                            <input type="text" v-model="cari" placeholder="Cari sopir, nopol, asal, tujuan..." />
+                            <button v-if="cari" type="button" class="search-clear" @click="cari = ''" aria-label="Hapus pencarian">&times;</button>
+                        </div>
+                        <span class="table-count">{{ dataTampil.length }} data</span>
+                    </div>
                 </div>
                 <div class="table-responsive" ref="tabelRef">
                     <table class="history-table">
@@ -210,24 +241,27 @@
                             </tr>
                             <tr v-if="dataTampil.length === 0 && siapTampil">
                                 <td colspan="14" class="empty-state">
-                                    <template v-if="dataHistory.length === 0">
+                                    <template v-if="cari.trim()">
+                                        Tidak ada perjalanan yang cocok dengan "{{ cari }}" pada {{ labelTampil }}.
+                                    </template>
+                                    <template v-else-if="dataHistory.length === 0">
                                         Belum ada perjalanan untuk armada ini. Klik "Tambah perjalanan" untuk mencatat yang pertama.
                                     </template>
                                     <template v-else>
-                                        Belum ada perjalanan pada {{ labelPeriode }}. Pilih bulan lain di atas, atau klik "Tambah perjalanan".
+                                        Belum ada perjalanan pada {{ labelTampil }}. Pilih bulan lain di atas, atau klik "Tambah perjalanan".
                                     </template>
                                 </td>
                             </tr>
                         </tbody>
                         <tfoot v-if="dataTampil.length > 0">
                             <tr>
-                                <td colspan="5" class="tfoot-label">Total {{ labelPeriode }}</td>
-                                <td class="num">{{ formatNumber(ringkas.tonase) }} Kg</td>
+                                <td colspan="5" class="tfoot-label">Total {{ cari.trim() ? 'hasil pencarian' : labelPeriode }}</td>
+                                <td class="num">{{ formatNumber(totalTampil.tonase) }} Kg</td>
                                 <td colspan="2"></td>
-                                <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
-                                <td class="num text-orange">{{ formatRupiah(ringkas.uj) }}</td>
+                                <td class="num">{{ formatRupiah(totalTampil.ongkos) }}</td>
+                                <td class="num text-orange">{{ formatRupiah(totalTampil.uj) }}</td>
                                 <td></td>
-                                <td class="num text-green">{{ formatRupiah(ringkas.pend) }}</td>
+                                <td class="num text-green">{{ formatRupiah(totalTampil.pend) }}</td>
                                 <td></td>
                                 <td class="sticky-col"></td>
                             </tr>
@@ -620,6 +654,7 @@ const currentNopol = getNopolFromRoute();
 const armadaSekarang = ref(getCachedArmada(currentNopol));
 const dataHistory = ref(getCachedHistory(currentNopol));
 const daftarArmada = ref(globalArmadas || []); // untuk pencarian
+const semuaHistory = ref(globalHistory || []); // semua perjalanan dari semua armada (untuk pencarian header)
 const siapTampil = ref(!!globalHistory); // supaya "data kosong" tidak muncul sebelum data pertama tiba
 
 const showModal = ref(false);
@@ -749,12 +784,38 @@ const labelPeriode = computed(() =>
 );
 
 // Data yang tampil di tabel: sudah difilter dan sudah diurutkan
-const dataTampil = computed(() => urutkan(
+const dataPeriode = computed(() => urutkan(
     (dataHistory.value || []).filter(h => {
         const p = periodeDari(h.tanggal);
         return p.y === filterTahun.value && (filterBulan.value === 0 || p.m === filterBulan.value);
     })
 ));
+
+// Pencarian di tabel: cocokkan teks ke semua kolom (sopir, nopol, asal, tujuan, muatan, dst.)
+const cari = ref('');
+const cocokCari = (h, q) => [
+    h.nama_sopir, h.nopol, h.asal, h.tonase, h.tujuan, h.muatan, h.ongkos, h.uang_jalan,
+    h.sumber_uang_jalan, h.pendapatan, h.keterangan, formatTanggal(h.tanggal),
+    formatNumber(h.ongkos), formatNumber(h.uang_jalan), formatNumber(h.pendapatan)
+].some(v => (v ?? '').toString().toLowerCase().includes(q));
+
+// Data tabel = periode terpilih yang cocok dengan kata pencarian
+const dataTampil = computed(() => {
+    const q = cari.value.trim().toLowerCase();
+    if (!q) return dataPeriode.value;
+    // Saat mencari, cari di SEMUA data armada ini (semua bulan dan tahun)
+    return urutkan((dataHistory.value || []).filter(h => cocokCari(h, q)));
+});
+
+// Label di atas tabel: periode terpilih, atau keterangan "semua periode" saat mencari
+const labelTampil = computed(() => cari.value.trim() ? 'semua periode (hasil pencarian)' : labelPeriode.value);
+
+// Total baris bawah tabel mengikuti data yang tampil (termasuk hasil pencarian)
+const totalTampil = computed(() => {
+    const list = dataTampil.value || [];
+    const sum = (k) => list.reduce((a, i) => a + (Number(i[k]) || 0), 0);
+    return { ongkos: sum('ongkos'), uj: sum('uang_jalan'), pend: sum('pendapatan'), tonase: sum('tonase') };
+});
 
 // Gulir ke baris yang baru disimpan dan beri sorotan sebentar
 const sorotBaris = (id) => {
@@ -843,6 +904,7 @@ const fetchData = async (forceRefresh = false) => {
             globalArmadas = resArmada.data;
             globalHistory = resHistory.data;
             daftarArmada.value = globalArmadas;
+            semuaHistory.value = globalHistory;
 
             // Update state setelah database ditarik
             armadaSekarang.value = getCachedArmada(nopolParam);
@@ -857,13 +919,17 @@ const fetchData = async (forceRefresh = false) => {
 // DETEKSI KLIK DI SIDEBAR (seketika update state)
 watch(() => [route.params.nopol, route.query.plat], () => {
     const newNopol = getNopolFromRoute();
-    periodeSudahDiatur = false; // armada berganti -> buka bulan terbaru milik armada ini
+    if (!pendingFokus) { // armada berganti -> buka bulan terbaru milik armada ini
+        periodeSudahDiatur = false;
+        cari.value = '';
+    }
 
     if (globalArmadas) {
         armadaSekarang.value = getCachedArmada(newNopol);
         dataHistory.value = getCachedHistory(newNopol);
     }
 
+    terapkanFokus(); // jika datang dari hasil pencarian header: buka bulan & sorot baris
     fetchData(); // jalan di background
 });
 
@@ -966,7 +1032,7 @@ const simpanData = async () => {
 
         // Perjalanan baru = id terbesar di periode itu (posisinya paling bawah)
         const idSorot = baruDitambah
-            ? dataTampil.value.reduce((mx, h) => Math.max(mx, Number(h.id) || 0), 0)
+            ? dataPeriode.value.reduce((mx, h) => Math.max(mx, Number(h.id) || 0), 0)
             : idEdit;
         if (idSorot) sorotBaris(idSorot);
     } catch (error) { alert('Terjadi kesalahan saat menyimpan data.'); }
@@ -1012,7 +1078,7 @@ const pendapatanDisplay = computed(() => formatNumber(form.value.pendapatan));
 
 // Ringkasan angka (hanya tampilan, dihitung dari data yang sudah ada)
 const ringkas = computed(() => {
-    const list = dataTampil.value || [];
+    const list = dataPeriode.value || [];
     const sum = (k) => list.reduce((a, i) => a + (Number(i[k]) || 0), 0);
     return { trip: list.length, ongkos: sum('ongkos'), uj: sum('uang_jalan'), pend: sum('pendapatan'), tonase: sum('tonase') };
 });
@@ -1050,31 +1116,78 @@ const pecah = (text) => {
 const tutupSearch = () => { searchOpen.value = false; };
 const bersihkanSearch = () => { searchQuery.value = ''; activeIndex.value = 0; searchInput.value?.focus(); };
 
+const jumlahHasilCari = () => hasilCari.value.length + hasilRekam.value.length;
 const geserPilihan = (arah) => {
-    const n = hasilCari.value.length;
+    const n = jumlahHasilCari();
     if (!n) return;
     activeIndex.value = (activeIndex.value + arah + n) % n;
 };
 const pilihDenganEnter = () => {
-    const a = hasilCari.value[activeIndex.value];
-    if (a) pilihArmada(a);
+    const i = activeIndex.value;
+    if (i < hasilCari.value.length) { pilihArmada(hasilCari.value[i]); return; }
+    const h = hasilRekam.value[i - hasilCari.value.length];
+    if (h) fokusRekam(h);
 };
 
 // Pindah ke history armada yang dipilih (watch route yang sudah ada akan langsung update tampilan)
+// Pindah ke history armada (plat) lewat router; watch route akan memuat datanya
+const navigasiKePlat = (plat) => {
+    const lama = route.params.nopol;
+    if (lama && lama !== 'history') {
+        if (route.name) return router.push({ name: route.name, params: { ...route.params, nopol: plat }, query: route.query });
+        return router.push({ path: route.path.replace(encodeURIComponent(lama), encodeURIComponent(plat)), query: route.query });
+    }
+    return router.push({ path: route.path, query: { ...route.query, plat } });
+};
+
 const pilihArmada = (a) => {
     const plat = (a.plat_nomor || '').trim();
     if (!plat) return;
-    const lama = route.params.nopol;
     searchQuery.value = '';
     searchOpen.value = false;
     searchInput.value?.blur();
+    navigasiKePlat(plat);
+};
 
-    if (lama && lama !== 'history') {
-        if (route.name) router.push({ name: route.name, params: { ...route.params, nopol: plat }, query: route.query });
-        else router.push({ path: route.path.replace(encodeURIComponent(lama), encodeURIComponent(plat)), query: route.query });
-    } else {
-        router.push({ path: route.path, query: { ...route.query, plat } });
-    }
+// Hasil pencarian data perjalanan dari SEMUA armada
+const hasilRekamSemua = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return [];
+    return (semuaHistory.value || [])
+        .filter(h => cocokCari(h, q))
+        .sort((a, b) => ((b.tanggal || '').toString()).localeCompare((a.tanggal || '').toString()));
+});
+const totalRekam = computed(() => hasilRekamSemua.value.length);
+const hasilRekam = computed(() => hasilRekamSemua.value.slice(0, 30));
+
+const namaArmadaDari = (plat) => {
+    const a = (daftarArmada.value || []).find(x => (x.plat_nomor || '').trim().toLowerCase() === (plat || '').trim().toLowerCase());
+    return a ? a.nama_armada : '';
+};
+
+// Fokus ke satu perjalanan hasil pencarian: pindah armada (bila perlu), buka bulannya, sorot barisnya
+let pendingFokus = null;
+const terapkanFokus = () => {
+    if (!pendingFokus) return;
+    const f = pendingFokus;
+    pendingFokus = null;
+    filterTahun.value = f.y;
+    filterBulan.value = f.m;
+    periodeSudahDiatur = true;
+    cari.value = '';
+    nextTick(() => nextTick(() => sorotBaris(f.id)));
+};
+
+const fokusRekam = (h) => {
+    const plat = (h.nopol || '').trim();
+    const p = periodeDari(h.tanggal);
+    searchQuery.value = '';
+    searchOpen.value = false;
+    searchInput.value?.blur();
+    pendingFokus = { id: h.id, y: p.y, m: p.m, nopol: plat };
+    const sama = plat.toLowerCase() === (armadaSekarang.value.plat_nomor || '').trim().toLowerCase();
+    if (sama) { terapkanFokus(); return; }
+    navigasiKePlat(plat);
 };
 
 const klikLuarSearch = (e) => {
@@ -1735,4 +1848,690 @@ onUnmounted(() => {
     color: var(--ink);
 }
 
+
+/* ===== IKON HISTORY: LEBIH BESAR & KONTRAS ===== */
+
+.stats-grid .card-head { gap: 12px; }
+.stats-grid .card-ico {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 14px !important;
+    box-shadow: 0 3px 8px -3px rgba(15, 23, 42, 0.35);
+}
+.stats-grid .card-ico svg {
+    width: 26px !important;
+    height: 26px !important;
+    stroke-width: 2.4 !important;
+}
+
+/* Kartu 1 (biru muda): ikon biru solid */
+.stats-grid .stat-card:nth-child(1) .card-ico { background: #1d4ed8 !important; color: #ffffff !important; }
+/* Kartu 2 (biru tua): ikon biru di kotak putih */
+.stats-grid .stat-card:nth-child(2) .card-ico { background: #ffffff !important; color: #1d4ed8 !important; }
+/* Kartu 3 (merah): ikon merah di kotak putih */
+.stats-grid .stat-card.stat-amber .card-ico { background: #ffffff !important; color: #dc2626 !important; }
+/* Kartu 4 (hijau): ikon hijau di kotak putih */
+.stats-grid .stat-card.stat-green .card-ico { background: #ffffff !important; color: #15803d !important; }
+
+.stats-grid .stat-card .stat-label { font-size: 0.85rem; }
+.stats-grid .stat-card .stat-value { font-size: 1.4rem; }
+
+/* Ikon judul tabel: kotak putih dengan ikon biru tua */
+.table-title-text { gap: 10px; font-size: 0.95rem; }
+.table-title-text .ico {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 6px;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #1d4ed8 !important;
+    box-sizing: border-box;
+    stroke-width: 2.4;
+}
+
+/* Badge sopir tetap: ikon di lingkaran biru solid */
+.badge-blue {
+    background: #dbeafe !important;
+    color: #1e3a8a !important;
+    border: 1px solid #93c5fd !important;
+    font-size: 0.88rem !important;
+    padding: 6px 14px 6px 6px !important;
+}
+.badge-blue .ico {
+    width: 26px !important;
+    height: 26px !important;
+    padding: 5px;
+    border-radius: 50%;
+    background: #1d4ed8;
+    color: #ffffff !important;
+    box-sizing: border-box;
+    stroke-width: 2.4;
+}
+
+/* Ikon tombol Tambah perjalanan & Kelola */
+.btn-primary .ico { width: 20px !important; height: 20px !important; stroke-width: 3; }
+.btn-manage .ico { width: 18px !important; height: 18px !important; color: #7c3aed; }
+.btn-manage { border-color: #c4b5fd; color: #6d28d9; background: #f5f3ff; }
+.btn-manage:hover { background: #ede9fe; }
+
+/* Ikon catatan bawah: kotak biru solid */
+.footer-note .ico {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 6px;
+    border-radius: 9px;
+    background: #1d4ed8;
+    color: #ffffff !important;
+    box-sizing: border-box;
+    stroke-width: 2.4;
+}
+.footer-note { font-size: 0.86rem !important; color: #1e3a8a !important; }
+
+.btn-edit-sm, .btn-delete-sm { display: inline-flex; align-items: center; gap: 4px; }
+
+
+/* ===== TATA LETAK & UKURAN SAMA DENGAN REKAP SERVIS ===== */
+.main-card { padding: 24px; border-radius: 14px; gap: 0; }
+.card-top { padding: 0; border-bottom: none; margin-bottom: 20px; }
+.title-row h2 { font-size: 1.45rem; }
+
+.filter-bar { gap: 16px; }
+.filter-year label { font-size: 0.8rem; }
+.month-chips { gap: 6px; padding: 0; background: transparent; border: none; border-radius: 0; }
+.month-chip { padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; }
+
+.filter-info { margin: 12px 0 14px; min-height: 38px; display: flex; align-items: center; font-size: 0.82rem; }
+
+.table-wrapper { border-radius: 10px; margin-bottom: 4px; }
+.table-title { padding: 13px 20px; font-size: 0.88rem; }
+.history-table { min-width: 1500px; }
+.history-table thead th { padding: 13px 20px; font-size: 0.78rem; }
+.history-table td { padding: 14px 20px; font-size: 0.88rem; }
+.history-table tfoot td { padding: 14px 20px; font-size: 0.88rem; }
+
+.btn-primary, .btn-secondary { padding: 10px 18px; font-size: 0.9rem; border-radius: 10px; }
+.btn-edit-sm, .btn-delete-sm, .btn-plain-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+.footer-note { margin-top: 16px; padding: 12px 18px; border-radius: 10px; }
+
+
+/* ===== UKURAN TABEL & AREA FILTER SAMA PERSIS (SERVIS & HISTORY) ===== */
+.table-title { height: 67px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; display: flex; align-items: center; }
+.table-responsive { min-height: 256px; }
+
+.history-table thead tr { height: 52px; }
+.history-table thead th { height: 52px; box-sizing: border-box; vertical-align: middle; }
+.history-table tbody tr { height: 72px; }
+.history-table tbody td { vertical-align: middle; }
+.history-table tfoot tr { height: 60px; }
+.history-table tfoot td { height: 60px; box-sizing: border-box; vertical-align: middle; }
+
+.filter-info {
+    height: 38px; line-height: 38px; margin: -6px 0 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.filter-sub { height: 38px; margin: -6px 0 0; align-items: center; }
+
+.history-table tbody td.cell-desc {
+    white-space: nowrap !important; min-width: 0; max-width: none; line-height: normal;
+}
+
+
+/* ===== POSISI VERTIKAL TABEL SAMA PERSIS (SERVIS & HISTORY) ===== */
+.main-card > .card-top { height: 86px; box-sizing: border-box; margin: 0; padding-bottom: 18px; align-items: flex-start; }
+.main-card > .filter-bar { height: 111px; box-sizing: border-box; margin: 18px 0 0; }
+.main-card > .filter-info,
+.main-card > .filter-sub { margin: 12px 0 0; }
+.main-card > .table-wrapper { margin: 18px 0 0; }
+.main-card > .footer-note { margin: 18px 0 0; }
+
+.filter-info strong { margin: 0 0.25em; }
+
+
+/* ===== TIPOGRAFI & UKURAN ELEMEN FILTER SAMA PERSIS (SERVIS & HISTORY) ===== */
+.title-row { min-height: 38px; }
+.title-row h2 { font-size: 1.35rem; line-height: 1.2; margin: 0; }
+.badge-blue { height: 34px; box-sizing: border-box; font-size: 0.8rem; line-height: 1; padding: 0 14px 0 6px; }
+.subtitle { font-size: 0.9rem; line-height: 1.5; margin: 0; }
+
+.btn-primary { height: 42px; box-sizing: border-box; font-size: 0.88rem; line-height: 1; }
+
+.filter-year label { font-size: 0.78rem; line-height: 16px; height: 16px; margin: 0 0 6px; }
+.filter-year select { height: 40px; box-sizing: border-box; font-size: 0.9rem; padding: 0 12px; }
+.btn-manage { height: 40px; box-sizing: border-box; font-size: 0.8rem; line-height: 1; }
+
+.month-chips { height: 46px; box-sizing: border-box; align-items: center; padding: 4px; }
+.month-chip { height: 36px; box-sizing: border-box; padding: 0 11px; font-size: 0.8rem; line-height: 1; border-radius: 9px; }
+
+.filter-info { font-size: 0.82rem; line-height: 38px; }
+.main-card > .filter-sub .filter-info { font-size: 0.82rem; line-height: 38px; }
+.row-search { height: 38px; box-sizing: border-box; font-size: 0.85rem; }
+
+/* ===== PENCARIAN DI JUDUL TABEL (KANAN ATAS, SEBELAH JUMLAH DATA) ===== */
+.table-title-right { display: flex; align-items: center; gap: 10px; }
+.table-title .row-search {
+    display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 36px; box-sizing: border-box;
+    padding: 0 10px; background: #fff; border: 1px solid #bfdbfe; border-radius: 10px; color: var(--brand);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.table-title .row-search:hover { border-color: #93c5fd; }
+.table-title .row-search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+.table-title .row-search .ico { color: var(--brand); }
+.table-title .row-search input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    font-family: inherit; font-size: 0.85rem; font-weight: 500; color: var(--ink); height: 100%;
+}
+.table-title .row-search input::placeholder { color: #94a3b8; }
+
+/* ===== PENCARIAN HEADER: HASIL ARMADA + DATA PERJALANAN (SEMUA ARMADA) ===== */
+.search-results { max-height: 440px; }
+.search-group-title {
+    font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--brand-dark); padding: 8px 10px 4px;
+}
+.search-item-rekam { align-items: center; }
+.search-avatar-rekam {
+    width: 46px; height: 34px; border-radius: 9px; font-size: 0.72rem; background: #dbeafe; color: var(--brand-deep);
+}
+.search-item-rekam .search-name { font-size: 0.85rem; }
+.search-item-rekam .search-meta { font-size: 0.74rem; }
+
+
+/* =====================================================================
+   ===== TAMBAHAN: WARNA GRADASI (hanya tampilan, logika tidak diubah) =====
+   Blok ini sengaja ditaruh paling bawah agar menimpa gaya sebelumnya.
+   ===================================================================== */
+
+/* ----- Latar halaman: gradasi lembut dengan cahaya biru/ungu di sudut ----- */
+.page-container {
+    background-color: #f1f6ff;
+    background-image:
+        radial-gradient(900px 420px at 0% 0%, rgba(59, 130, 246, 0.16), transparent 60%),
+        radial-gradient(800px 380px at 100% 0%, rgba(124, 58, 237, 0.12), transparent 60%),
+        linear-gradient(180deg, #f1f6ff 0%, #eaf1ff 55%, #f6f8ff 100%);
+    background-attachment: fixed;
+}
+
+/* ----- Judul halaman: teks gradasi ----- */
+.header-text h1 {
+    background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 55%, #7c3aed 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    display: inline-block;
+}
+
+/* ----- Kolom pencarian header ----- */
+.search-field {
+    background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 100%);
+    border-color: #bfdbfe;
+    box-shadow: 0 6px 18px -10px rgba(37, 99, 235, 0.45);
+}
+.search-ico { color: #4f46e5; }
+.search-kbd { background: linear-gradient(180deg, #ffffff, #e8f0ff); border-color: #bfdbfe; color: #1e40af; }
+.search-avatar { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); box-shadow: 0 3px 8px -3px rgba(79, 70, 229, 0.6); }
+.search-avatar-rekam { background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%); color: #1e3a8a; }
+.search-item.active { background: linear-gradient(90deg, #eaf2ff 0%, #f1ecff 100%); }
+.search-group-title {
+    background: linear-gradient(90deg, #1d4ed8, #7c3aed);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.search-results { border-color: #bfdbfe; box-shadow: 0 22px 46px -14px rgba(37, 99, 235, 0.35); }
+.search-item mark, .search-results mark { background: linear-gradient(90deg, #fde68a, #fcd34d); color: #78350f; }
+
+/* ----- Kartu ringkasan: gradasi diagonal + kilau halus ----- */
+.stats-grid .stat-card {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.stats-grid .stat-card::after {
+    content: '';
+    position: absolute;
+    right: -34px; top: -34px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+}
+.stats-grid .stat-card:hover { transform: translateY(-3px); }
+
+.stats-grid .stat-card:nth-child(1) {
+    background: linear-gradient(135deg, #e0ecff 0%, #c7dbff 55%, #b4cdff 100%);
+    border-color: #93c5fd;
+    border-left-color: #2563eb;
+    box-shadow: 0 10px 26px -14px rgba(37, 99, 235, 0.55);
+}
+.stats-grid .stat-card:nth-child(1) .stat-label { color: #1e40af; }
+.stats-grid .stat-card:nth-child(1) .stat-value { color: #1e3a8a; }
+.stats-grid .stat-card:nth-child(1) .card-ico { background: linear-gradient(135deg, #2563eb, #1e40af) !important; }
+
+.stats-grid .stat-card:nth-child(2) {
+    background: linear-gradient(135deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
+    border-color: #1d4ed8;
+    border-left-color: #1e3a8a;
+    box-shadow: 0 14px 30px -14px rgba(29, 78, 216, 0.75);
+}
+.stats-grid .stat-card.stat-amber {
+    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 55%, #f97316 100%);
+    border-color: #dc2626;
+    border-left-color: #991b1b;
+    box-shadow: 0 14px 30px -14px rgba(220, 38, 38, 0.75);
+}
+.stats-grid .stat-card.stat-green {
+    background: linear-gradient(135deg, #166534 0%, #15803d 55%, #22c55e 100%);
+    border-color: #15803d;
+    border-left-color: #14532d;
+    box-shadow: 0 14px 30px -14px rgba(21, 128, 61, 0.75);
+}
+.stats-grid .stat-card .card-ico { box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.4); }
+
+/* ----- Kartu utama: garis aksen gradasi di atas ----- */
+.main-card {
+    position: relative;
+    background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 60%, #eef4ff 100%);
+    border-color: #bfdbfe;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 22px 50px -26px rgba(37, 99, 235, 0.45);
+}
+.main-card::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #06b6d4 100%);
+}
+
+/* ----- Judul kartu & badge sopir tetap ----- */
+.title-row h2 {
+    background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+.badge-blue {
+    background: linear-gradient(90deg, #dbeafe 0%, #e0e7ff 100%) !important;
+    border-color: #a5b4fc !important;
+    box-shadow: 0 4px 12px -6px rgba(79, 70, 229, 0.5);
+}
+.badge-blue .ico { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); }
+
+/* ----- Tombol utama: gradasi biru-ungu ----- */
+.btn-primary {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+    background-size: 140% 100%;
+    background-position: 0% 0;
+    box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.7);
+    transition: background-position 0.3s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.btn-primary:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+    background-size: 140% 100%;
+    background-position: 100% 0;
+    box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.8);
+    transform: translateY(-1px);
+}
+.btn-secondary { background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); }
+.btn-secondary:hover { background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); }
+
+.btn-manage { background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%); }
+.btn-manage:hover { background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%); }
+
+/* ----- Filter periode ----- */
+.filter-bar {
+    background: linear-gradient(135deg, #e6f0ff 0%, #eae8ff 100%);
+    border-color: #a5b4fc;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.filter-year label { color: #3730a3; }
+.month-chip { background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%); }
+.month-chip:hover { background: linear-gradient(180deg, #eaf2ff 0%, #dbeafe 100%); }
+.month-chip.active {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 60%, #7c3aed 100%);
+    border-color: #4f46e5;
+    box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.7);
+}
+.month-chip.empty { background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
+.chip-count { background: linear-gradient(135deg, #dbeafe, #e0e7ff); }
+.month-chip.active .chip-count { background: rgba(255, 255, 255, 0.28); }
+
+/* ----- Judul tabel ----- */
+.table-wrapper {
+    border-color: #6366f1;
+    box-shadow: 0 14px 34px -20px rgba(79, 70, 229, 0.55);
+}
+.table-title {
+    background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 45%, #4f46e5 75%, #7c3aed 100%);
+}
+.table-title .row-search { border-color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.96); }
+.table-count {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.45);
+    color: #ffffff;
+}
+
+/* ----- Header kolom tabel ----- */
+.history-table thead th {
+    background: linear-gradient(180deg, #e6efff 0%, #cfe0ff 100%);
+    border-bottom: 2px solid #6366f1;
+    color: #1e3a8a;
+}
+.history-table thead th.sticky-col { background: linear-gradient(180deg, #e6efff 0%, #cfe0ff 100%); }
+
+/* ----- Zebra baris dengan gradasi tipis ----- */
+.history-table tbody tr { background: linear-gradient(90deg, #ffffff 0%, #fafcff 100%) !important; }
+.history-table tbody tr:nth-child(even) { background: linear-gradient(90deg, #f3f8ff 0%, #eef0ff 100%) !important; }
+.history-table tbody tr:hover { background: linear-gradient(90deg, #e4efff 0%, #e8e6ff 100%) !important; }
+.history-table tbody td.sticky-col { background: #ffffff !important; }
+.history-table tbody tr:nth-child(even) td.sticky-col { background: #f3f8ff !important; }
+.history-table tbody tr:hover td.sticky-col { background: #e4efff !important; }
+
+/* ----- Isi kolom ----- */
+.badge-nopol {
+    background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
+    border-color: #a5b4fc;
+    color: #1e3a8a;
+    box-shadow: 0 2px 6px -3px rgba(79, 70, 229, 0.5);
+}
+.chip {
+    background: linear-gradient(135deg, #ccfbf1 0%, #a7f3d0 100%);
+    border-color: #6ee7b7;
+    color: #065f46;
+}
+.chip-aktif { background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%); border-color: #a5b4fc; color: #3730a3; }
+
+/* ----- Tombol aksi di tabel ----- */
+.btn-edit-sm { background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%); color: #1e40af; }
+.btn-edit-sm:hover { background: linear-gradient(135deg, #bfdbfe 0%, #a5b4fc 100%); }
+.btn-delete-sm { background: linear-gradient(135deg, #fee2e2 0%, #fecdd3 100%); color: #b91c1c; }
+.btn-delete-sm:hover { background: linear-gradient(135deg, #fecaca 0%, #fda4af 100%); }
+.btn-plain-sm { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); }
+
+/* ----- Baris total ----- */
+.history-table tfoot td {
+    background: linear-gradient(180deg, #dbe7ff 0%, #c7d6ff 100%) !important;
+    border-top: 2px solid #6366f1;
+    color: #1e3a8a;
+}
+
+/* ----- Catatan bawah ----- */
+.footer-note {
+    background: linear-gradient(90deg, #e0edff 0%, #ebe7ff 100%);
+    border-color: #a5b4fc;
+}
+.footer-note .ico { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); box-shadow: 0 4px 10px -3px rgba(79, 70, 229, 0.6); }
+
+/* ----- Modal ----- */
+.modal-overlay {
+    background:
+        radial-gradient(700px 400px at 20% 10%, rgba(79, 70, 229, 0.25), transparent 60%),
+        rgba(15, 23, 42, 0.55);
+}
+.modal-content { border: 1px solid #c7d2fe; }
+.modal-header {
+    background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+    border-bottom: none;
+}
+.modal-header h3 { color: #ffffff; }
+.modal-header .modal-sub { color: rgba(255, 255, 255, 0.82); }
+.modal-header .close-btn { color: rgba(255, 255, 255, 0.9); }
+.modal-header .close-btn:hover { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+.modal-icon {
+    background: linear-gradient(135deg, #ffffff 0%, #e0e7ff 100%);
+    color: #4f46e5;
+    box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.5);
+}
+.modal-body { background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%); }
+.form-section {
+    background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+    border-color: #c7d9f7;
+    box-shadow: 0 8px 20px -16px rgba(37, 99, 235, 0.5);
+}
+.section-ico {
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 5px 12px -4px rgba(79, 70, 229, 0.6);
+}
+.section-title { color: #1e3a8a; }
+.route-arrow {
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 5px 12px -4px rgba(79, 70, 229, 0.6);
+}
+.rp-text, .suffix-text { background: linear-gradient(180deg, #f1f6ff 0%, #e2ebff 100%); color: #1e3a8a; }
+.has-error .rp-text, .has-error .suffix-text { background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%); color: #be123c; }
+
+.result-card {
+    background: linear-gradient(135deg, #e8f7ee 0%, #dff3ff 100%);
+    border-color: #86efac;
+}
+.result-card .result-label { color: #14532d; }
+.result-card.is-negative {
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+    border-color: #fda4af;
+}
+.modal-actions { background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%); border-top-color: #c7d9f7; }
+
+/* ----- Kelola pilihan & tahun ----- */
+.kelola-body { background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%); }
+.kelola-list { border-color: #c7d9f7; background: #ffffff; }
+.kelola-item:hover { background: linear-gradient(90deg, #f1f6ff 0%, #f0ecff 100%); }
+
+/* ----- Pop up data belum lengkap ----- */
+.alert-icon {
+    background: linear-gradient(135deg, #fecdd3 0%, #fda4af 100%);
+    color: #be123c;
+    border-color: #fda4af;
+    box-shadow: 0 8px 18px -8px rgba(225, 29, 72, 0.6);
+}
+.alert-list { background: linear-gradient(180deg, #fff8f9 0%, #ffeef0 100%); }
+.alert-list li::before { background: linear-gradient(135deg, #f43f5e, #f97316); }
+.alert-body { background: linear-gradient(180deg, #fff7f8 0%, #ffffff 60%); }
+
+/* ----- Sorotan baris baru disimpan ----- */
+@keyframes flash-row { from { background-color: #c7d2fe; } to { background-color: transparent; } }
+
+/* ----- Scrollbar tabel ----- */
+.table-responsive::-webkit-scrollbar-track { background: #e8f0ff; }
+.table-responsive::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #60a5fa, #818cf8); border-radius: 8px; }
+.table-responsive::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+
+@media (prefers-reduced-motion: reduce) {
+    .stats-grid .stat-card, .btn-primary { transition: none; }
+    .stats-grid .stat-card:hover, .btn-primary:hover { transform: none; }
+}
+
+
+/* =====================================================================
+   ===== TAMBAHAN BARU: ANIMASI TIMBUL SAAT KURSOR MENDEKAT =====
+   Hanya efek hover (transform + bayangan). Logika & isi halaman tidak berubah.
+   Ditaruh paling bawah supaya menimpa efek hover sebelumnya.
+   ===================================================================== */
+
+/* ----- Transisi halus untuk semua kotak yang bisa timbul ----- */
+.stats-grid .stat-card,
+.main-card,
+.filter-bar,
+.table-wrapper,
+.footer-note,
+.form-section,
+.result-card,
+.alert-list,
+.kelola-list,
+.badge-blue,
+.search-field,
+.btn-primary,
+.btn-secondary,
+.btn-manage,
+.month-chip,
+.btn-edit-sm,
+.btn-delete-sm,
+.btn-plain-sm,
+.chip,
+.badge-nopol {
+    transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        background-position 0.3s ease;
+}
+
+/* ----- Kartu ringkasan (4 kartu atas): paling menonjol ----- */
+.stats-grid .stat-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 26px 40px -18px rgba(15, 23, 42, 0.55);
+    z-index: 2;
+}
+.stats-grid .stat-card:nth-child(1):hover { box-shadow: 0 26px 40px -18px rgba(37, 99, 235, 0.7); }
+.stats-grid .stat-card:nth-child(2):hover { box-shadow: 0 26px 40px -18px rgba(29, 78, 216, 0.85); }
+.stats-grid .stat-card.stat-amber:hover   { box-shadow: 0 26px 40px -18px rgba(220, 38, 38, 0.85); }
+.stats-grid .stat-card.stat-green:hover   { box-shadow: 0 26px 40px -18px rgba(21, 128, 61, 0.85); }
+
+/* Ikon di kartu ringkasan ikut membesar & miring sedikit */
+.stats-grid .card-ico { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.stats-grid .stat-card:hover .card-ico { transform: scale(1.12) rotate(-6deg); }
+
+/* Kilau di pojok kartu ikut melebar */
+.stats-grid .stat-card::after { transition: transform 0.45s ease; }
+.stats-grid .stat-card:hover::after { transform: scale(1.5); }
+
+/* ----- Kartu besar, filter, tabel, catatan ----- */
+.main-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 30px 60px -26px rgba(37, 99, 235, 0.6);
+}
+.filter-bar:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 28px -16px rgba(79, 70, 229, 0.5);
+    border-color: #818cf8;
+}
+.table-wrapper:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 40px -20px rgba(79, 70, 229, 0.7);
+    border-color: #4f46e5;
+}
+.footer-note:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 22px -14px rgba(79, 70, 229, 0.55);
+}
+.footer-note .ico { transition: transform 0.3s ease; }
+.footer-note:hover .ico { transform: scale(1.1) rotate(-6deg); }
+
+/* ----- Badge sopir tetap & kolom pencarian ----- */
+.badge-blue:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 18px -8px rgba(79, 70, 229, 0.65);
+}
+.search-field:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 24px -12px rgba(37, 99, 235, 0.6);
+}
+.search-field.is-focus { transform: translateY(-2px); }
+
+/* ----- Tombol ----- */
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 24px -8px rgba(79, 70, 229, 0.8);
+}
+.btn-secondary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 22px -12px rgba(15, 23, 42, 0.4);
+}
+.btn-manage:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -8px rgba(124, 58, 237, 0.55);
+}
+.btn-primary:active,
+.btn-secondary:active,
+.btn-manage:active { transform: translateY(-1px); }
+
+/* ----- Chip bulan ----- */
+.month-chip:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 14px -8px rgba(37, 99, 235, 0.6);
+}
+.month-chip.active:hover { box-shadow: 0 10px 18px -8px rgba(79, 70, 229, 0.8); }
+
+/* ----- Tombol aksi di tabel & label kecil ----- */
+.btn-edit-sm:hover,
+.btn-delete-sm:hover,
+.btn-plain-sm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px -6px rgba(15, 23, 42, 0.4);
+}
+.chip:hover,
+.badge-nopol:hover { transform: translateY(-2px); }
+
+/* ----- Isi jendela pop up ----- */
+.form-section:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 28px -16px rgba(37, 99, 235, 0.55);
+    border-color: #93c5fd;
+}
+.section-ico { transition: transform 0.3s ease; }
+.form-section:hover .section-ico { transform: scale(1.1) rotate(-5deg); }
+.result-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 24px -14px rgba(21, 128, 61, 0.55);
+}
+.result-card.is-negative:hover { box-shadow: 0 14px 24px -14px rgba(190, 18, 60, 0.55); }
+.alert-list:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 22px -14px rgba(225, 29, 72, 0.5);
+}
+.kelola-list:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 22px -14px rgba(79, 70, 229, 0.5);
+}
+
+/* ----- Baris pada daftar hasil pencarian & kelola ----- */
+.search-item { transition: transform 0.2s ease, background-color 0.2s ease; }
+.search-item:hover { transform: translateX(4px); }
+.kelola-item { transition: transform 0.2s ease, background 0.2s ease; }
+.kelola-item:hover { transform: translateX(3px); }
+
+/* ----- Baris tabel: sorotan bergradasi + bayangan tipis (tanpa menggeser tabel) ----- */
+.history-table tbody tr { transition: box-shadow 0.2s ease; }
+.history-table tbody tr:hover {
+    box-shadow: inset 4px 0 0 #6366f1, 0 6px 14px -10px rgba(79, 70, 229, 0.6);
+}
+
+/* Hormati pengguna yang mematikan animasi di perangkatnya */
+@media (prefers-reduced-motion: reduce) {
+    .stats-grid .stat-card,
+    .main-card,
+    .filter-bar,
+    .table-wrapper,
+    .footer-note,
+    .form-section,
+    .result-card,
+    .alert-list,
+    .kelola-list,
+    .badge-blue,
+    .search-field,
+    .btn-primary,
+    .btn-secondary,
+    .btn-manage,
+    .month-chip,
+    .btn-edit-sm,
+    .btn-delete-sm,
+    .btn-plain-sm,
+    .chip,
+    .badge-nopol,
+    .search-item,
+    .kelola-item,
+    .card-ico,
+    .section-ico,
+    .footer-note .ico,
+    .stats-grid .stat-card::after {
+        transition: none !important;
+        transform: none !important;
+    }
+}
 </style>

@@ -86,9 +86,9 @@
             <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2-7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
                     </span>
-                    <span class="stat-label">Total perjalanan</span>
+                    <span class="stat-label">Total Perjalanan</span>
                 </div>
                 <strong class="stat-value">{{ ringkas.trip }}</strong>
             </div>
@@ -2736,5 +2736,73 @@ onUnmounted(() => {
         transition: none !important;
         transform: none !important;
     }
+}
+
+
+
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA TABEL HISTORY ARMADA =====
+   Ditaruh paling bawah agar menimpa efek hover sebelumnya.
+   ===================================================================== */
+
+/* 1. Pembungkus tabel (table-wrapper) tidak lagi terangkat saat di-hover */
+.table-wrapper:hover {
+    transform: none !important;
+    box-shadow: 0 14px 34px -20px rgba(79, 70, 229, 0.55) !important; /* kembalikan ke bayangan awal */
+    border-color: #6366f1 !important;
+}
+
+/* 2. Baris tabel (tr) tidak lagi memunculkan garis & bayangan samping saat di-hover */
+.history-table tbody tr:hover {
+    box-shadow: none !important;
+}
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA PEMBUNGKUS BESAR HISTORY ARMADA 1 =====
+   Disamakan dengan gaya Rekap Servis (kode ke-2):
+   hanya bayangan yang berubah, tanpa transform / translateY.
+   ===================================================================== */
+.main-card {
+    transition: box-shadow 0.3s ease;
+}
+.main-card:hover {
+    transform: none !important;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04),
+                0 30px 60px -28px rgba(37, 99, 235, 0.55);
+}
+
+/* =====================================================================
+   ===== EFEK TIMBUL BARIS TABEL HISTORY ARMADA 1 =====
+   Disamakan persis dengan Rekap Servis: baris tabel terangkat
+   saat kursor mendekat, tanpa mengubah struktur / logika.
+   ===================================================================== */
+
+/* Transisi pada baris tabel agar pergerakan halus & memantul */
+.history-table tbody tr {
+    position: relative;
+    transition:
+        transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.28s ease,
+        background 0.2s ease;
+}
+
+/* Baris tabel terangkat + bayangan ungu lembut saat di-hover */
+.history-table tbody tr:hover {
+    transform: translateY(-3px) scale(1.006) !important;
+    box-shadow: 0 12px 22px -10px rgba(79, 70, 229, 0.55) !important;
+    z-index: 3;
+}
+
+/* Badge nopol & chip di dalam baris ikut membesar saat baris di-hover */
+.history-table tbody tr .badge-nopol,
+.history-table tbody tr .chip {
+    display: inline-block;
+    transition:
+        transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.2s ease;
+}
+.history-table tbody tr:hover .badge-nopol,
+.history-table tbody tr:hover .chip {
+    transform: scale(1.1);
+    box-shadow: 0 6px 12px -6px rgba(79, 70, 229, 0.6);
 }
 </style>

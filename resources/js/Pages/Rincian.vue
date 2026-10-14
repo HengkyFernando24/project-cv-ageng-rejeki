@@ -337,6 +337,16 @@ const peta = computed(() => {
     armadas.value.forEach(a => { m[norm(a.plat_nomor)] = a; });
     return m;
 });
+
+// Set plat nomor yang MASIH terdaftar di daftar armada.
+// Dipakai untuk menyaring data lama supaya perjalanan/servis dari
+// armada yang sudah dihapus tidak ikut masuk ke rincian & total.
+const platTerdaftar = computed(() => new Set(Object.keys(peta.value)));
+
+// Apakah item (perjalanan / servis) masih punya armada yang terdaftar
+const armadaTerdaftar = (item) => platTerdaftar.value.has(norm(item.nopol));
+
+
 const namaArmada = (nopol) => peta.value[norm(nopol)]?.nama_armada || 'Tidak terdaftar';
 // Nama field di data servis adalah nama_sopir (nama_supir dipertahankan sebagai cadangan)
 const sopirServis = (r) => r.nama_sopir || r.nama_supir || peta.value[norm(r.nopol)]?.nama_sopir || '-';
@@ -362,11 +372,18 @@ watch([perjalanan, servis], () => {
 
 const tahunTersedia = computed(() => {
     const s = new Set([filterTahun.value, TAHUN_INI]);
-    [...perjalanan.value, ...servis.value].forEach(i => { const p = periodeDari(i.tanggal); if (p.y) s.add(p.y); });
+    [...perjalanan.value, ...servis.value]
+        .filter(armadaTerdaftar)   // hanya armada yang masih terdaftar
+        .forEach(i => { const p = periodeDari(i.tanggal); if (p.y) s.add(p.y); });
     return [...s].sort((a, b) => b - a);
 });
 
-const cocokArmada = (item) => armadaDipilih.value === 'semua' || norm(item.nopol) === armadaDipilih.value;
+const cocokArmada = (item) => {
+    // Armada yang sudah dihapus dari daftar armada TIDAK ikut dihitung
+    if (!armadaTerdaftar(item)) return false;
+    // Lalu filter sesuai armada yang dipilih (semua atau salah satu)
+    return armadaDipilih.value === 'semua' || norm(item.nopol) === armadaDipilih.value;
+};
 
 // Jumlah catatan (perjalanan + servis) per bulan pada tahun terpilih; indeks 0 = seluruh tahun
 const jumlahPerBulan = computed(() => {

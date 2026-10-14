@@ -5,7 +5,7 @@
 
         <!-- Area Konten Sebelah Kanan -->
         <div class="main-content">
-            
+             
             <!-- ====== BAGIAN HEADER (Diberi class no-print agar hilang saat dicetak) ====== -->
             <header class="header no-print">
                 <!-- Bagian Kiri: Judul dan Subjudul -->

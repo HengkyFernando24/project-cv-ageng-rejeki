@@ -59,7 +59,7 @@
             
             <!-- ====== BAGIAN FOOTER ====== -->
             <footer class="app-footer no-print">
-                <p>Copyright &copy; {{ currentYear }} CV AGENG REJEKI x INFORMATIKA UNIVERSITAS NURUL HUDA</p>
+                <p>Copyright &copy; {{ currentYear }} CV AGENG REJEKI x INFORMATIKA ANGKATAN 2023 UNIVERSITAS NURUL HUDA</p>
             </footer>
 
         </div>

@@ -260,6 +260,12 @@
                 </div>
             </div>
 
+            <!-- Catatan cara membaca (hanya tampil saat dicetak) -->
+            <p class="print-note">
+                Cara membaca: Pendapatan = ongkos mobil dikurangi uang jalan. Pendapatan bersih = pendapatan perjalanan dikurangi biaya servis.
+                Biru = ongkos/harga barang, merah = uang jalan dan total servis, oranye = tarif jasa, hijau = pendapatan.
+            </p>
+
             <div class="footer-note no-print">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
                 <span>Data digabung dari History Mobil dan Rekap Servis semua armada berdasarkan plat nomor. Halaman ini memuat ulang otomatis saat ada input baru, saat tab dibuka kembali, dan tiap 30 detik. Pendapatan bersih = pendapatan perjalanan dikurangi biaya servis.</span>
@@ -536,6 +542,29 @@ onUnmounted(() => {
 @media print {
     .sidebar { display: none !important; }
     @page { size: A4 landscape; margin: 0.8cm; }
+
+    /* Paksa warna latar tetap tercetak walau "Background graphics" di jendela cetak sedang mati.
+       Ditaruh di style global (tanpa scoped) supaya berlaku ke semua elemen halaman. */
+    html, body, * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+
+    /* Semua pembungkus di atas halaman ini (layout, main-content, dll) dijadikan blok biasa tanpa tinggi tetap,
+       supaya isi bisa tersambung ke halaman berikutnya dan tidak ada halaman kosong. */
+    html, body,
+    *:has(.page-container) {
+        display: block !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        position: static !important;
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+        float: none !important;
+    }
 }
 </style>
 
@@ -680,7 +709,7 @@ onUnmounted(() => {
 }
 
 /* Kop cetak: tersembunyi di layar */
-.print-kop { display: none; }
+.print-kop, .print-note { display: none; }
 
 /* Responsif */
 @media (max-width: 700px) {
@@ -813,5 +842,123 @@ onUnmounted(() => {
     .history-table thead { display: table-header-group; }
     .history-table tr { break-inside: avoid; }
     .table-title { padding: 6px 10px; font-size: 8.5pt; }
+
+    /* ---- Warna cetak dengan !important ----
+       Supaya menang atas aturan cetak global aplikasi yang memutihkan latar dan menghitamkan teks/garis. */
+
+    /* Kop */
+    .print-kop { background: linear-gradient(90deg, #1e3a8a, #1d4ed8 60%, #3b82f6) !important; color: #fff !important; border-bottom: 3px solid #f59e0b !important; }
+    .print-kop h2, .print-kop p strong { color: #fff !important; }
+    .print-kop p { color: #dbeafe !important; }
+
+    /* Kartu ringkasan */
+    .stat-card { border: 1px solid #cbd5e1 !important; border-left-width: 3px !important; }
+    .stat-card.kt-trip   { background: #eef4ff !important; border-color: #93c5fd !important; border-left-color: #2563eb !important; }
+    .stat-card.kt-tonase { background: #1d4ed8 !important; border-color: #1d4ed8 !important; border-left-color: #1e3a8a !important; }
+    .stat-card.kt-uj     { background: #dc2626 !important; border-color: #dc2626 !important; border-left-color: #b91c1c !important; }
+    .stat-card.kt-pend   { background: #15803d !important; border-color: #15803d !important; border-left-color: #166534 !important; }
+    .stat-card.kt-servis { background: #d97706 !important; border-color: #d97706 !important; border-left-color: #b45309 !important; }
+    .stat-card.kt-bersih { background: #1e3a8a !important; border-color: #1e3a8a !important; border-left-color: #0f1f55 !important; }
+    .stat-card.kt-bersih.negatif { background: #9f1239 !important; border-color: #9f1239 !important; border-left-color: #881337 !important; }
+
+    .stat-card.kt-trip .stat-label { color: #475569 !important; }
+    .stat-card.kt-trip .stat-sub { color: #475569 !important; }
+    .stat-card.kt-trip .stat-value { color: #0f172a !important; }
+    .stat-card.kt-tonase .stat-label, .stat-card.kt-uj .stat-label, .stat-card.kt-pend .stat-label,
+    .stat-card.kt-servis .stat-label, .stat-card.kt-bersih .stat-label,
+    .stat-card.kt-tonase .stat-sub, .stat-card.kt-uj .stat-sub, .stat-card.kt-pend .stat-sub,
+    .stat-card.kt-servis .stat-sub, .stat-card.kt-bersih .stat-sub,
+    .stat-card.kt-tonase .stat-value, .stat-card.kt-uj .stat-value, .stat-card.kt-pend .stat-value,
+    .stat-card.kt-servis .stat-value, .stat-card.kt-bersih .stat-value { color: #fff !important; }
+    .stat-card.kt-trip .card-ico { background: #dbeafe !important; color: #1d4ed8 !important; }
+    .stat-card.kt-tonase .card-ico, .stat-card.kt-uj .card-ico, .stat-card.kt-pend .card-ico,
+    .stat-card.kt-servis .card-ico, .stat-card.kt-bersih .card-ico { background: rgba(255, 255, 255, 0.25) !important; color: #fff !important; }
+
+    /* Tabel */
+    .table-wrapper { border: 1.5px solid #60a5fa !important; }
+    .table-title { background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #3b82f6) !important; color: #fff !important; }
+    .history-table thead th { background: #dbeafe !important; color: #1e3a8a !important; }
+    .history-table th, .history-table td { border-color: #93c5fd !important; }
+    .table-rekap thead th:nth-child(6), .table-trip thead th:nth-child(8), .table-servis thead th:nth-child(7) { color: #1d4ed8 !important; }
+    .table-rekap thead th:nth-child(7), .table-trip thead th:nth-child(9), .table-servis thead th:nth-child(9) { color: #dc2626 !important; }
+    .table-rekap thead th:nth-child(8), .table-rekap thead th:nth-child(10), .table-trip thead th:nth-child(11) { color: #16a34a !important; }
+    .table-rekap thead th:nth-child(9), .table-servis thead th:nth-child(8) { color: #b45309 !important; }
+
+    .history-table tbody td { background: #ffffff !important; }
+    .history-table tbody tr:nth-child(even) td { background: #f5f9ff !important; }
+
+    .history-table tfoot td { background: #dbeafe !important; color: #1e3a8a !important; border-top: 2px solid #60a5fa !important; }
+    .history-table tfoot td.text-blue   { color: #1d4ed8 !important; }
+    .history-table tfoot td.text-orange { color: #dc2626 !important; }
+    .history-table tfoot td.text-red    { color: #dc2626 !important; }
+    .history-table tfoot td.text-jasa   { color: #b45309 !important; }
+    .history-table tfoot td.text-green  { color: #15803d !important; }
+
+    .link-blue { color: #1d4ed8 !important; }
+    .arrow { color: #2563eb !important; }
+    .chip { background: #ccfbf1 !important; color: #0f766e !important; border: 1px solid #99f6e4 !important; }
+    .badge-nopol { background: #dbeafe !important; color: #1e3a8a !important; border: 1px solid #93c5fd !important; }
+    .history-table tbody td.col-sumber { color: #3730a3 !important; }
+    .history-table tbody td.text-gray { color: #64748b !important; }
+
+    /* ================= PERAPIAN & KETERBACAAN CETAK ================= */
+
+    /* Tata letak halaman: semua jadi blok biasa supaya tabel bisa lanjut ke halaman berikutnya
+       (grid + overflow hidden membuat tabel pertama dipaksa pindah halaman dan halaman 1 jadi kosong) */
+    .page-container { overflow: visible !important; min-height: 0 !important; max-width: none !important; width: 100% !important; padding: 0 !important; }
+    .main-card { display: block !important; overflow: visible !important; padding: 0 !important; border: none !important; background: #fff !important; box-shadow: none !important; }
+    .table-wrapper { overflow: visible !important; margin: 0 0 14px !important; border-radius: 6px !important; }
+    .table-wrapper { break-inside: auto; }
+    .table-title { break-after: avoid; border-radius: 4px 4px 0 0; }
+    .table-responsive { overflow: visible !important; }
+    .history-table { width: 100% !important; min-width: 0 !important; }
+    .history-table thead { display: table-header-group; }
+    .history-table tfoot { display: table-row-group; }
+    .history-table tr { break-inside: avoid; }
+
+    /* Kop: warna polos (gradasi bisa rusak saat dicetak) dan teks putih terbaca */
+    .print-kop {
+        display: flex !important; justify-content: space-between !important; align-items: center !important;
+        background: #1e3a8a !important; color: #fff !important; padding: 10px 16px !important;
+        border-radius: 6px !important; border-bottom: 4px solid #f59e0b !important; margin-bottom: 10px !important;
+    }
+    /* Kotak putih di dalam kop (dari aturan global) dibuat transparan agar teks putih terbaca */
+    .print-kop > div, .print-kop h2, .print-kop p { background: transparent !important; }
+    .print-kop h2 { font-size: 16pt !important; line-height: 1.1; }
+    .print-kop p { font-size: 9pt !important; line-height: 1.4; }
+    .print-kop-right { text-align: right !important; }
+
+    /* Kartu ringkasan: satu baris enam kartu, tulisan lebih besar */
+    .stats-grid { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 14px !important; }
+    .stat-card { padding: 8px 10px !important; gap: 4px !important; border-radius: 8px !important; min-width: 0; }
+    .stat-label { font-size: 8pt !important; font-weight: 700; }
+    .stat-value { font-size: 12pt !important; line-height: 1.15; overflow-wrap: normal !important; }
+    .stat-sub { font-size: 7pt !important; }
+    .card-ico { width: 16px !important; height: 16px !important; }
+    .card-ico svg { width: 10px !important; height: 10px !important; }
+
+    /* Tabel: tulisan lebih besar dan jarak lega */
+    .history-table thead th { font-size: 8pt !important; padding: 5px 7px !important; }
+    .history-table td, .history-table tfoot td { font-size: 8.5pt !important; padding: 5px 7px !important; line-height: 1.35; }
+    .table-title { font-size: 10pt !important; padding: 6px 10px !important; }
+
+    /* Angka uang: rata kanan dan tidak terpotong ke baris baru supaya mudah dibandingkan */
+    .history-table th.num, .history-table td.num { text-align: right !important; white-space: nowrap !important; }
+    .history-table tfoot td.tfoot-label { text-align: right !important; }
+    .link-blue { white-space: nowrap; }
+
+    /* Nama armada di atas, plat nomor di bawahnya */
+    .history-table td > .font-bold { display: block; }
+    .history-table td > .badge-nopol.gap-left { display: inline-block; margin: 2px 0 0 !important; font-size: 7.5pt !important; padding: 1px 6px !important; }
+
+    /* Teks panjang rata kiri supaya enak dibaca */
+    .cell-desc { text-align: left !important; min-width: 0 !important; max-width: none !important; white-space: normal !important; }
+
+    /* Catatan cara membaca di bagian bawah */
+    .print-note {
+        display: block !important; margin: 6px 0 0 !important; padding: 6px 10px;
+        font-size: 8pt; line-height: 1.5; color: #1e3a8a !important;
+        background: #eff6ff !important; border: 1px solid #bfdbfe !important; border-radius: 6px;
+    }
 }
 </style>

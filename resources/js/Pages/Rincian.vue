@@ -564,6 +564,10 @@ onUnmounted(() => {
         margin-left: 0 !important;
         padding-left: 0 !important;
         float: none !important;
+        break-before: auto !important;
+        break-inside: auto !important;
+        page-break-before: auto !important;
+        page-break-inside: auto !important;
     }
 }
 </style>
@@ -960,5 +964,26 @@ onUnmounted(() => {
         font-size: 8pt; line-height: 1.5; color: #1e3a8a !important;
         background: #eff6ff !important; border: 1px solid #bfdbfe !important; border-radius: 6px;
     }
+
+    /* ---- Tabel naik ke halaman 1 (tidak dipaksa pindah halaman) ---- */
+    /* Batalkan semua aturan "jangan dipecah" / "mulai halaman baru" dari aturan global aplikasi */
+    .page-container, .stats-grid, .main-card, .table-wrapper, .table-responsive, .history-table, .history-table tbody, .print-kop {
+        break-before: auto !important; page-break-before: auto !important;
+        break-after: auto !important; page-break-after: auto !important;
+    }
+    .main-card, .table-wrapper, .table-responsive, .history-table, .history-table tbody {
+        break-inside: auto !important; page-break-inside: auto !important;
+    }
+    .table-title { break-after: avoid !important; page-break-after: avoid !important; }
+    .history-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+
+    /* Kop dan kartu dipadatkan supaya muat lebih banyak tabel di halaman 1 */
+    .print-kop { padding: 7px 14px !important; margin-bottom: 8px !important; }
+    .print-kop h2 { font-size: 14pt !important; }
+    .print-kop p { font-size: 8pt !important; }
+    .stats-grid { margin-bottom: 10px !important; }
+    .stat-card { padding: 6px 9px !important; }
+    .stat-value { font-size: 11pt !important; }
+    .table-wrapper { margin-bottom: 10px !important; }
 }
 </style>

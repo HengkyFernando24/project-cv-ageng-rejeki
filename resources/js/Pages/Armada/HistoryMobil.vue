@@ -86,7 +86,7 @@
             <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2-7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
                     </span>
                     <span class="stat-label">Total perjalanan</span>
                 </div>
@@ -235,7 +235,7 @@
                                 <td class="sticky-col">
                                     <div class="action-buttons">
                                         <button class="btn-edit-sm" @click="bukaModalEdit(item)">Edit</button>
-                                        <button class="btn-delete-sm" @click="hapusData(item.id)">Hapus</button>
+                                        <button class="btn-delete-sm" @click="konfirmasiHapus(item.id)">Hapus</button>
                                     </div>
                                 </td>
                             </tr>
@@ -273,6 +273,49 @@
             <div class="footer-note">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
                 <span>Plat nomor terkunci sesuai armada ini. Nama sopir terisi otomatis dan hanya diubah jika ada sopir pengganti.</span>
+            </div>
+        </div>
+
+        <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
+        <transition name="toast-anim">
+            <div v-if="toast.show" class="custom-toast" :class="toast.type">
+                <div class="toast-icon">
+                    <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="toast-content">
+                    <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
+                    <span class="toast-message">{{ toast.message }}</span>
+                </div>
+                <button class="toast-close" @click="toast.show = false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+        </transition>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS HISTORY ===== -->
+        <div v-if="showConfirmModal" class="modal-overlay" @click.self="batalHapus">
+            <div class="modal-content confirm-modal">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="title-confirm">Konfirmasi Hapus</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <p class="text-confirm">Yakin ingin menghapus perjalanan ini dari sistem<br>secara permanen?</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapus">Batal</button>
+                    <button class="btn-danger" @click="prosesHapus">Ya, Hapus Data</button>
+                </div>
             </div>
         </div>
 
@@ -631,6 +674,57 @@ import axios from 'axios';
 const route = useRoute();
 const router = useRouter();
 
+// --- STATE & FUNGSI NOTIFIKASI TOAST ---
+const toast = ref({
+    show: false,
+    message: '',
+    type: 'success'
+});
+let toastTimeout = null;
+
+const tampilkanNotifikasi = (pesan, tipe = 'success') => {
+    toast.value.message = pesan;
+    toast.value.type = tipe;
+    toast.value.show = true;
+
+    if (toastTimeout) clearTimeout(toastTimeout);
+    
+    toastTimeout = setTimeout(() => {
+        toast.value.show = false;
+    }, 3500);
+};
+
+// --- LOGIKA MODAL KONFIRMASI HAPUS HISTORY ---
+const showConfirmModal = ref(false);
+const historyToDelete = ref(null);
+
+const konfirmasiHapus = (id) => {
+    historyToDelete.value = id;
+    showConfirmModal.value = true;
+};
+
+const batalHapus = () => {
+    showConfirmModal.value = false;
+    historyToDelete.value = null;
+};
+
+const prosesHapus = async () => {
+    if (!historyToDelete.value) return;
+    
+    try {
+        await axios.delete(`/api/history-mobil/${historyToDelete.value}`);
+        fetchData(true);
+        tampilkanNotifikasi('Data perjalanan berhasil dihapus!', 'success');
+    } catch (error) {
+        tampilkanNotifikasi('Gagal menghapus history perjalanan karena suatu kesalahan.', 'error');
+        console.error(error);
+    } finally {
+        showConfirmModal.value = false;
+        historyToDelete.value = null;
+    }
+};
+// ----------------------------------------
+
 // Fungsi SINKRON untuk ambil plat dari URL
 const getNopolFromRoute = () => {
     let nopol = route.params.nopol || route.query.plat || '';
@@ -745,16 +839,17 @@ const tambahTahun = async (nilai) => {
     const teks = String(nilai ?? tahunBaru.value).trim();
     const y = parseInt(teks, 10);
     if (!/^\d{4}$/.test(teks) || y < 2000 || y > 2100) {
-        alert('Masukkan tahun 4 angka, misalnya 2027.'); return;
+        tampilkanNotifikasi('Masukkan tahun 4 angka, misalnya 2027.', 'error'); return;
     }
     if ((listTahun.value || []).some(t => parseInt(t.nama, 10) === y)) {
-        alert(`Tahun ${y} sudah ada di daftar.`); return;
+        tampilkanNotifikasi(`Tahun ${y} sudah ada di daftar.`, 'error'); return;
     }
     try {
         await axios.post('/api/tahun', { nama: String(y) });
         tahunBaru.value = '';
         await fetchTahun();
-    } catch (e) { alert('Gagal menambah tahun. Pastikan fitur tahun sudah dipasang di server.'); }
+        tampilkanNotifikasi(`Tahun ${y} berhasil ditambahkan!`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menambah tahun. Pastikan API tersedia.', 'error'); }
 };
 
 const hapusTahun = async (t) => {
@@ -764,7 +859,8 @@ const hapusTahun = async (t) => {
         await axios.delete(`/api/tahun/${t.id}`);
         if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI; // kembali ke tahun berjalan
         await fetchTahun();
-    } catch (e) { alert('Gagal menghapus tahun.'); }
+        tampilkanNotifikasi(`Tahun ${t.nama} berhasil dihapus.`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menghapus tahun.', 'error'); }
 };
 
 // Jumlah perjalanan per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
@@ -863,7 +959,8 @@ const tambahPilihan = async () => {
         await axios.post(cfg.value.endpoint, { nama });
         namaBaru.value = '';
         await muatUlang(kelolaAktif.value);
-    } catch (e) { alert('Gagal menambah, mungkin nama sudah ada!'); }
+        tampilkanNotifikasi(`Berhasil menambah pilihan ${cfg.value.label}!`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menambah, mungkin nama sudah ada!', 'error'); }
 };
 
 const mulaiEdit = (item) => { editId.value = item.id; editNama.value = item.nama; };
@@ -877,7 +974,8 @@ const simpanEdit = async (item) => {
         if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = nama;
         editId.value = null;
         await muatUlang(kelolaAktif.value);
-    } catch (e) { alert('Gagal mengedit data'); }
+        tampilkanNotifikasi(`Pilihan ${cfg.value.label} berhasil diubah.`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal mengedit data.', 'error'); }
 };
 
 const hapusPilihan = async (item) => {
@@ -886,7 +984,8 @@ const hapusPilihan = async (item) => {
         await axios.delete(`${cfg.value.endpoint}/${item.id}`);
         if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = '';
         await muatUlang(kelolaAktif.value);
-    } catch (e) { alert('Gagal menghapus data.'); }
+        tampilkanNotifikasi('Pilihan berhasil dihapus.', 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menghapus data pilihan.', 'error'); }
 };
 
 // TARIK DATA BACKGROUND
@@ -942,14 +1041,14 @@ watch([() => form.value.ongkos, () => form.value.uang_jalan], ([ongkosBaru, ujBa
 
 // ===== Kolom wajib isi (satu sumber untuk validasi, pesan error, dan pop up) =====
 const aturanWajib = [
-    { key: 'tanggal',           label: 'Tanggal',             pesan: 'Tanggal belum diisi.',                      ok: f => !!f.tanggal },
-    { key: 'asal',              label: 'Asal barang',         pesan: 'Pilih asal barang.',                        ok: f => !!f.asal },
-    { key: 'tujuan',            label: 'Tujuan barang',       pesan: 'Pilih tujuan barang.',                      ok: f => !!f.tujuan },
-    { key: 'muatan',            label: 'Jenis muatan',        pesan: 'Pilih jenis muatan.',                       ok: f => !!f.muatan },
-    { key: 'tonase',            label: 'Berat muatan (Kg)',   pesan: 'Isi berat muatan, harus lebih dari 0.',     ok: f => Number(f.tonase) > 0 },
-    { key: 'ongkos',            label: 'Ongkos mobil',        pesan: 'Isi ongkos mobil (isi 0 jika tidak ada).',  ok: f => f.ongkos !== '' && f.ongkos != null },
-    { key: 'uang_jalan',        label: 'Uang jalan',          pesan: 'Isi uang jalan (isi 0 jika tidak ada).',    ok: f => f.uang_jalan !== '' && f.uang_jalan != null },
-    { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                  ok: f => !!f.sumber_uang_jalan }
+    { key: 'tanggal',           label: 'Tanggal',             pesan: 'Tanggal belum diisi.',                       ok: f => !!f.tanggal },
+    { key: 'asal',              label: 'Asal barang',         pesan: 'Pilih asal barang.',                         ok: f => !!f.asal },
+    { key: 'tujuan',            label: 'Tujuan barang',       pesan: 'Pilih tujuan barang.',                       ok: f => !!f.tujuan },
+    { key: 'muatan',            label: 'Jenis muatan',        pesan: 'Pilih jenis muatan.',                        ok: f => !!f.muatan },
+    { key: 'tonase',            label: 'Berat muatan (Kg)',   pesan: 'Isi berat muatan, harus lebih dari 0.',      ok: f => Number(f.tonase) > 0 },
+    { key: 'ongkos',            label: 'Ongkos mobil',        pesan: 'Isi ongkos mobil (isi 0 jika tidak ada).',   ok: f => f.ongkos !== '' && f.ongkos != null },
+    { key: 'uang_jalan',        label: 'Uang jalan',          pesan: 'Isi uang jalan (isi 0 jika tidak ada).',     ok: f => f.uang_jalan !== '' && f.uang_jalan != null },
+    { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                   ok: f => !!f.sumber_uang_jalan }
 ];
 
 // Hapus pesan error begitu kolomnya sudah diisi
@@ -1017,8 +1116,13 @@ const simpanData = async () => {
     form.value.pendapatan = form.value.ongkos - form.value.uang_jalan;
 
     try {
-        if (isEdit.value) await axios.put(`/api/history-mobil/${form.value.id}`, form.value);
-        else await axios.post('/api/history-mobil', form.value);
+        if (isEdit.value) {
+            await axios.put(`/api/history-mobil/${form.value.id}`, form.value);
+            tampilkanNotifikasi('Data perjalanan berhasil diperbarui!', 'success');
+        } else {
+            await axios.post('/api/history-mobil', form.value);
+            tampilkanNotifikasi('Data perjalanan baru berhasil ditambahkan!', 'success');
+        }
 
         const baruDitambah = !isEdit.value;
         const idEdit = form.value.id;
@@ -1035,13 +1139,9 @@ const simpanData = async () => {
             ? dataPeriode.value.reduce((mx, h) => Math.max(mx, Number(h.id) || 0), 0)
             : idEdit;
         if (idSorot) sorotBaris(idSorot);
-    } catch (error) { alert('Terjadi kesalahan saat menyimpan data.'); }
-};
-
-const hapusData = async (id) => {
-    if (confirm('Yakin ingin menghapus history ini?')) {
-        try { await axios.delete(`/api/history-mobil/${id}`); fetchData(true); }
-        catch (error) { alert('Gagal menghapus data.'); }
+    } catch (error) { 
+        tampilkanNotifikasi('Terjadi kesalahan saat menyimpan data perjalanan.', 'error');
+        console.error(error); 
     }
 };
 
@@ -1205,6 +1305,7 @@ const pintasanKeyboard = (e) => {
         else if (kelolaAktif.value) tutupKelola();
         else if (showKelolaTahun.value) showKelolaTahun.value = false;
         else if (showModal.value) tutupModal();
+        else if (showConfirmModal.value) batalHapus();
     }
 };
 
@@ -1320,9 +1421,10 @@ onUnmounted(() => {
 .btn-secondary:hover { background-color: var(--surface-alt); }
 .btn-primary:focus-visible, .btn-secondary:focus-visible,
 .btn-edit-sm:focus-visible, .btn-delete-sm:focus-visible, .btn-plain-sm:focus-visible,
-.btn-manage:focus-visible, .link-btn:focus-visible, .close-btn:focus-visible {
+.btn-manage:focus-visible, .link-btn:focus-visible, .close-btn:focus-visible, .btn-danger:focus-visible {
     outline: 2px solid var(--brand); outline-offset: 2px;
 }
+.btn-danger:focus-visible { outline: 2px solid #EF4444; }
 
 /* ===== Filter periode ===== */
 .filter-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
@@ -1458,7 +1560,68 @@ onUnmounted(() => {
 }
 .footer-note .ico { color: var(--brand); }
 
-/* ===== Modal ===== */
+/* ===== NOTIFIKASI TOAST CUSTOM ===== */
+.custom-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff;
+    padding: 16px 20px;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+    min-width: 280px;
+    max-width: 380px;
+    border-left: 5px solid;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.custom-toast.success { border-left-color: #10B981; }
+.custom-toast.error { border-left-color: #EF4444; }
+
+.toast-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.custom-toast.success .toast-icon { background: #D1FAE5; color: #10B981; }
+.custom-toast.error .toast-icon { background: #FEE2E2; color: #EF4444; }
+.toast-icon svg { width: 16px; height: 16px; }
+
+.toast-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.toast-title { font-weight: 800; font-size: 0.9rem; color: #0F1C35; margin-bottom: 2px; }
+.toast-message { font-size: 0.82rem; color: #64748B; line-height: 1.4; }
+
+.toast-close {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    transition: background 0.2s;
+}
+.toast-close:hover { background: #F1F5F9; color: #0F1C35; }
+.toast-close svg { width: 16px; height: 16px; }
+
+/* Animasi Masuk/Keluar Toast */
+.toast-anim-enter-active, .toast-anim-leave-active { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.toast-anim-enter-from { opacity: 0; transform: translateX(50px) scale(0.9); }
+.toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+
+/* ===== Modal Umum & Overlay ===== */
 .modal-overlay {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(3px);
     display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 16px; box-sizing: border-box;
@@ -1489,6 +1652,46 @@ onUnmounted(() => {
 .close-btn:hover { background: var(--line-soft); color: var(--ink); }
 
 .modal-body { padding: 22px 26px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* ===== Modal Hapus (Desain Baru) ===== */
+.confirm-modal { width: 420px; border-radius: 14px; overflow: hidden; background: #fff; }
+
+.header-confirm {
+    display: flex; align-items: center; gap: 16px;
+    padding: 24px 28px; background: #f5f9ff; border-bottom: 1px solid #bfdbfe;
+}
+.icon-confirm {
+    width: 48px; height: 48px; border-radius: 12px; background: #2563eb; color: #fff;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.4);
+    flex-shrink: 0;
+}
+.icon-confirm svg { width: 24px; height: 24px; }
+.title-confirm { margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; }
+.sub-confirm { margin: 0; font-size: 0.85rem; color: #ef4444; }
+
+.body-confirm { padding: 32px 28px; text-align: center; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.text-confirm { font-size: 0.95rem; color: #475569; line-height: 1.6; margin: 0; font-weight: 500; }
+
+.actions-confirm {
+    padding: 18px 28px; display: flex; justify-content: center; gap: 14px; background: #fff;
+}
+.btn-cancel {
+    background-color: #fff; color: #334155; border: 1px solid #cbd5e1;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.92rem;
+    transition: background-color 0.15s ease;
+}
+.btn-cancel:hover { background-color: #f1f5f9; }
+.btn-cancel:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.btn-danger {
+    background-color: #ef4444; color: white; border: none;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit; font-size: 0.92rem;
+    box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease;
+}
+.btn-danger:hover { background-color: #dc2626; }
+.btn-danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+/* ==================================== */
 
 .form-section {
     display: flex; flex-direction: column; gap: 14px;
@@ -1775,7 +1978,7 @@ onUnmounted(() => {
     border-right: 1px solid #bfdbfe;
 }
 .history-table thead th:last-child { border-right: none; }
-.history-table thead th:nth-child(9) { color: #1d4ed8; }          /* Ongkos mobil */
+.history-table thead th:nth-child(9) { color: #1d4ed8; }         /* Ongkos mobil */
 .history-table thead th:nth-child(10) { color: #dc2626; }         /* Uang jalan */
 .history-table thead th:nth-child(12) { color: #16a34a; }         /* Pendapatan */
 

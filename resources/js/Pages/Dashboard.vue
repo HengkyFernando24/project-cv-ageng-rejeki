@@ -159,18 +159,18 @@ const komposisi = computed(() => {
     ada: true,
     lebih: t.bersih < 0,
     seg: [
-      buat('Uang jalan', t.uj, 'bg-[#f59e0b]'),
-      buat('Biaya servis', t.servis, 'bg-[#f43f5e]'),
-      buat('Pendapatan bersih', bersih, 'bg-[#22a55b]')
+      buat('Uang jalan', t.uj, 'bg-[linear-gradient(90deg,#d97706,#fbbf24)]'),
+      buat('Biaya servis', t.servis, 'bg-[linear-gradient(90deg,#e11d48,#fb7185)]'),
+      buat('Pendapatan bersih', bersih, 'bg-[linear-gradient(90deg,#15803d,#4ade80)]')
     ]
   };
 });
 
-// ===== Badge peringkat =====
+// ===== Badge peringkat (gradasi) =====
 const getRankBadgeClass = (index) => {
-  if (index === 0) return 'bg-green-50 text-green-500 border-green-200 hover:bg-green-100';
-  if (index === tableData.value.length - 1) return 'bg-red-50 text-red-500 border-red-200 hover:bg-red-100';
-  return 'bg-orange-50/50 text-[#f59e0b] border-orange-200 hover:bg-orange-100';
+  if (index === 0) return 'bg-[linear-gradient(135deg,#dcfce7,#bbf7d0)] text-green-600 border-green-300 hover:brightness-95';
+  if (index === tableData.value.length - 1) return 'bg-[linear-gradient(135deg,#fee2e2,#fecaca)] text-red-600 border-red-300 hover:brightness-95';
+  return 'bg-[linear-gradient(135deg,#ffedd5,#fed7aa)] text-[#d97706] border-orange-300 hover:brightness-95';
 };
 
 // ===== Klik rank: buka rincian armada itu di bawah barisnya =====
@@ -213,10 +213,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f4f7fb] p-6 font-sans pb-20">
+  <div class="min-h-screen bg-[linear-gradient(180deg,#f4f7fb,#e3edfb)] p-6 font-sans pb-20">
 
     <!-- 1. HEADER BANNER -->
-    <div class="bg-[#1e3a8a] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center text-white shadow-md">
+    <div class="bg-[linear-gradient(135deg,#1e3a8a,#1d4ed8_55%,#3b82f6)] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center text-white shadow-lg">
       <div class="space-y-3">
         <span class="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">
           Desa Sidomulyo | BK 9, Belitang (Ogan Komering Ulu Timur, Sumatra Selatan)
@@ -224,12 +224,12 @@ onUnmounted(() => {
         <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide">
           Ringkasan Operasional CV Ageng Rejeki
         </h1>
-        <p class="text-blue-200 text-sm md:text-base">
+        <p class="text-blue-100 text-sm md:text-base">
           Disiplin Hari Ini Adalah Keberhasilan di Masa Depan. Lakukan yang Terbaik, Meski Tak Ada yang Melihat.
         </p>
       </div>
-      <div class="mt-4 md:mt-0 bg-white/10 rounded-xl p-3 min-w-[210px]">
-        <label for="dash-periode" class="block text-[11px] font-bold text-blue-200 mb-1">Periode data</label>
+      <div class="mt-4 md:mt-0 bg-white/15 rounded-xl p-3 min-w-[210px]">
+        <label for="dash-periode" class="block text-[11px] font-bold text-blue-100 mb-1">Periode data</label>
         <select id="dash-periode" v-model="periode" class="w-full bg-white text-[#1e3a8a] font-bold text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer">
           <option value="semua">Semua waktu</option>
           <option v-for="p in daftarPeriode" :key="p.key" :value="p.key">{{ p.label }}</option>
@@ -239,80 +239,85 @@ onUnmounted(() => {
 
     <p v-if="galat" class="mt-4 text-sm font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2">{{ galat }}</p>
 
-    <!-- 2. KARTU STATISTIK -->
+    <!-- 2. KARTU STATISTIK (gradasi) -->
     <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
       <!-- Perjalanan -->
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#6d28d9,#a78bfa)] p-5 rounded-2xl shadow-lg shadow-purple-500/30 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">PERJALANAN</h3>
-          <div class="bg-purple-50 p-1.5 rounded-lg text-purple-600">
+          <h3 class="text-xs font-bold text-white/90 truncate mr-2">PERJALANAN</h3>
+          <div class="bg-white/20 p-1.5 rounded-lg text-white">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-gray-800">{{ total.trip }} Trip</h2>
-        <p class="text-[11px] font-semibold text-purple-600 mt-2">Seluruh pemberangkatan, {{ labelPeriode }}</p>
+        <h2 class="text-2xl font-extrabold text-white">{{ total.trip }} Trip</h2>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Seluruh pemberangkatan, {{ labelPeriode }}</p>
       </div>
 
       <!-- Uang jalan -->
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#15803d,#4ade80)] p-5 rounded-2xl shadow-lg shadow-green-500/30 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">UANG JALAN</h3>
-          <div class="bg-green-50 p-1.5 rounded-lg text-green-600">
+          <h3 class="text-xs font-bold text-white/90 truncate mr-2">UANG JALAN</h3>
+          <div class="bg-white/20 p-1.5 rounded-lg text-white">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-gray-800">{{ formatRupiah(total.uj) }}</h2>
-        <p class="text-[11px] font-semibold text-green-500 mt-2">Total uang jalan</p>
+        <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.uj) }}</h2>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Total uang jalan</p>
       </div>
 
       <!-- Ongkos mobil -->
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#b45309,#fbbf24)] p-5 rounded-2xl shadow-lg shadow-amber-500/30 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">ONGKOS MOBIL</h3>
-          <div class="bg-yellow-50 p-1.5 rounded-lg text-yellow-600">
+          <h3 class="text-xs font-bold text-white/90 truncate mr-2">ONGKOS MOBIL</h3>
+          <div class="bg-white/20 p-1.5 rounded-lg text-white">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-gray-800">{{ formatRupiah(total.ongkos) }}</h2>
-        <p class="text-[11px] font-semibold text-yellow-600 mt-2">Total ongkos mobil</p>
+        <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.ongkos) }}</h2>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Total ongkos mobil</p>
       </div>
 
       <!-- Pendapatan bersih -->
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+      <div
+        class="p-5 rounded-2xl shadow-lg flex flex-col justify-between"
+        :class="total.bersih < 0
+          ? 'bg-[linear-gradient(135deg,#9f1239,#fb7185)] shadow-rose-500/30'
+          : 'bg-[linear-gradient(135deg,#1e3a8a,#3b82f6)] shadow-blue-500/30'"
+      >
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">PENDAPATAN</h3>
-          <div class="bg-blue-50 p-1.5 rounded-lg text-blue-600">
+          <h3 class="text-xs font-bold text-white/90 truncate mr-2">PENDAPATAN</h3>
+          <div class="bg-white/20 p-1.5 rounded-lg text-white">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold" :class="total.bersih < 0 ? 'text-red-600' : 'text-[#1e3a8a]'">{{ formatRupiah(total.bersih) }}</h2>
-        <p class="text-[11px] font-semibold text-[#1e3a8a] mt-2">Keuntungan setelah dikurangi servis</p>
+        <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.bersih) }}</h2>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Keuntungan setelah dikurangi servis</p>
       </div>
 
       <!-- Tonase -->
-      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#0369a1,#38bdf8)] p-5 rounded-2xl shadow-lg shadow-sky-500/30 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-xs font-bold text-gray-500 truncate mr-2">TOTAL TONASE</h3>
-          <div class="bg-blue-50 p-1.5 rounded-lg text-blue-500">
+          <h3 class="text-xs font-bold text-white/90 truncate mr-2">TOTAL TONASE</h3>
+          <div class="bg-white/20 p-1.5 rounded-lg text-white">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-gray-800">{{ formatTon(total.tonase) }} Ton</h2>
-        <p class="text-[11px] font-semibold text-blue-500 mt-2">{{ formatAngka(total.tonase) }} Kg muatan terangkut</p>
+        <h2 class="text-2xl font-extrabold text-white">{{ formatTon(total.tonase) }} Ton</h2>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">{{ formatAngka(total.tonase) }} Kg muatan terangkut</p>
       </div>
     </div>
 
     <!-- 3. GRAFIK -->
     <div class="mt-6">
-      <div class="w-full bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+      <div class="w-full bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] p-6 rounded-2xl shadow-sm border border-blue-100 flex flex-col">
         <div class="mb-6">
           <h2 class="text-lg font-bold text-gray-800">Perbandingan Keuangan Per Armada</h2>
           <p class="text-sm text-gray-500">Berdasarkan data operasional armada dan sopir tetap, {{ labelPeriode }}</p>
         </div>
 
         <div class="flex items-center space-x-6 mb-8 text-xs font-bold text-gray-600 justify-center">
-          <div class="flex items-center"><div class="w-10 h-3 bg-[#2563eb] rounded mr-2"></div> Uang Jalan (Rp)</div>
-          <div class="flex items-center"><div class="w-10 h-3 bg-[#f59e0b] rounded mr-2"></div> Ongkos Mobil (Rp)</div>
+          <div class="flex items-center"><div class="w-10 h-3 bg-[linear-gradient(90deg,#1d4ed8,#60a5fa)] rounded mr-2"></div> Uang Jalan (Rp)</div>
+          <div class="flex items-center"><div class="w-10 h-3 bg-[linear-gradient(90deg,#d97706,#fbbf24)] rounded mr-2"></div> Ongkos Mobil (Rp)</div>
         </div>
 
         <p v-if="siap && chartData.length === 0" class="text-center text-sm text-gray-400 py-16">Belum ada armada terdaftar.</p>
@@ -329,16 +334,16 @@ onUnmounted(() => {
           </div>
           <div class="absolute left-[60px] right-0 top-0 bottom-[80px] border-l border-b border-gray-400 z-0 pointer-events-none"></div>
 
-          <!-- Batang -->
+          <!-- Batang (gradasi vertikal: terang di atas, tua di bawah) -->
           <div class="w-full h-full flex items-end justify-around relative z-10 px-2">
             <div v-for="(item, index) in chartData" :key="index" class="flex items-end h-full space-x-2 relative w-full justify-center group">
-              <div class="w-6 md:w-10 bg-[#2563eb] rounded-t-sm cursor-pointer hover:bg-blue-700 transition-colors"
+              <div class="w-6 md:w-10 bg-[linear-gradient(180deg,#60a5fa,#1d4ed8)] rounded-t-md cursor-pointer hover:brightness-90 transition"
                    :style="{ height: tinggi(item.uj) }"
                    @mouseenter="showTooltip($event, item, 'Uang Jalan (Rp)', item.uj, '#2563eb')"
                    @mousemove="moveTooltip"
                    @mouseleave="hideTooltip"></div>
 
-              <div class="w-6 md:w-10 bg-[#f59e0b] rounded-t-sm cursor-pointer hover:bg-yellow-600 transition-colors"
+              <div class="w-6 md:w-10 bg-[linear-gradient(180deg,#fbbf24,#d97706)] rounded-t-md cursor-pointer hover:brightness-90 transition"
                    :style="{ height: tinggi(item.ongkos) }"
                    @mouseenter="showTooltip($event, item, 'Ongkos Mobil (Rp)', item.ongkos, '#f59e0b')"
                    @mousemove="moveTooltip"
@@ -357,7 +362,7 @@ onUnmounted(() => {
     <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
 
       <!-- Pendapatan bersih per armada -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div class="bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] p-6 rounded-2xl shadow-sm border border-blue-100">
         <h2 class="text-base font-bold text-[#1e3a8a] pl-3 border-l-[3px] border-[#2563eb]">Pendapatan bersih per armada</h2>
         <p class="text-xs text-gray-500 mt-1.5 mb-5 ml-[15px]">{{ labelJudul }}</p>
 
@@ -367,8 +372,10 @@ onUnmounted(() => {
               <span class="font-bold text-gray-800">{{ r.armada }} <small class="text-gray-400 font-medium text-xs">· {{ r.trip }} trip</small></span>
               <span class="font-bold whitespace-nowrap tabular-nums" :class="r.bersih < 0 ? 'text-[#be123c]' : 'text-[#1d4ed8]'">{{ formatRupiah(r.bersih) }}</span>
             </div>
-            <div class="h-[9px] bg-[#eff6ff] rounded-full overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-300" :class="r.bersih < 0 ? 'bg-[#f43f5e]' : 'bg-[#2563eb]'" :style="{ width: r.persen + '%' }"></div>
+            <div class="h-[9px] bg-[#dbeafe] rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300"
+                   :class="r.bersih < 0 ? 'bg-[linear-gradient(90deg,#e11d48,#fb7185)]' : 'bg-[linear-gradient(90deg,#1d4ed8,#60a5fa)]'"
+                   :style="{ width: r.persen + '%' }"></div>
             </div>
           </div>
         </div>
@@ -376,12 +383,12 @@ onUnmounted(() => {
       </div>
 
       <!-- Ke mana ongkos mobil terpakai -->
-      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+      <div class="bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] p-6 rounded-2xl shadow-sm border border-blue-100">
         <h2 class="text-base font-bold text-[#1e3a8a] pl-3 border-l-[3px] border-[#2563eb]">Ke mana ongkos mobil terpakai</h2>
         <p class="text-xs text-gray-500 mt-1.5 mb-5 ml-[15px]">{{ labelJudul }}</p>
 
         <template v-if="komposisi.ada">
-          <div class="flex h-4 rounded-full overflow-hidden bg-[#eff6ff]" role="img" aria-label="Pembagian ongkos mobil: uang jalan, biaya servis, pendapatan bersih">
+          <div class="flex h-4 rounded-full overflow-hidden bg-[#dbeafe]" role="img" aria-label="Pembagian ongkos mobil: uang jalan, biaya servis, pendapatan bersih">
             <span
               v-for="g in komposisi.seg"
               v-show="g.nilai > 0"
@@ -411,14 +418,14 @@ onUnmounted(() => {
     </div>
 
     <!-- 4. TABEL PERFORMA & PERINGKAT -->
-    <div class="mt-6 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div class="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="mt-6 bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
+      <div class="p-6 border-b border-blue-100 bg-[linear-gradient(90deg,#eaf2ff,#ffffff)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 class="text-lg font-bold text-[#1e3a8a]">Performa & Peringkat Seluruh Mobil / Sopir</h2>
           <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan setelah dikurangi servis. Klik nomor rank untuk melihat perjalanan terakhir.</p>
         </div>
-        <div class="bg-blue-50/50 text-blue-600 border border-blue-100 px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
-          <svg class="w-4 h-4 mr-1.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
+        <div class="bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
+          <svg class="w-4 h-4 mr-1.5 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
           CV. Ageng Rejeki
         </div>
       </div>
@@ -426,7 +433,7 @@ onUnmounted(() => {
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[900px]">
           <thead>
-            <tr class="bg-white border-b border-gray-100 text-[11px] text-gray-500 uppercase tracking-wider font-bold">
+            <tr class="bg-[linear-gradient(180deg,#eaf2ff,#cfe0ff)] border-b border-blue-200 text-[11px] text-[#1e3a8a] uppercase tracking-wider font-bold">
               <th class="py-4 px-4 pl-6 w-20">Rank</th>
               <th class="py-4 px-4">Armada</th>
               <th class="py-4 px-4">Sopir</th>
@@ -444,12 +451,12 @@ onUnmounted(() => {
             </tr>
 
             <template v-for="(row, index) in tableData" :key="row.plat">
-              <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition">
+              <tr class="border-b border-blue-50 hover:bg-[linear-gradient(90deg,#eff6ff,#ffffff)] transition">
                 <td class="py-4 px-4 pl-6">
                   <button
                     @click="handleRankClick(row)"
                     :aria-expanded="barisTerbuka === row.plat"
-                    :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px] cursor-pointer transition-colors duration-200', getRankBadgeClass(index)]"
+                    :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px] cursor-pointer transition', getRankBadgeClass(index)]"
                     title="Klik untuk melihat perjalanan terakhir armada ini"
                   >
                     #{{ index + 1 }}
@@ -476,7 +483,7 @@ onUnmounted(() => {
               </tr>
 
               <!-- Rincian singkat saat rank diklik -->
-              <tr v-if="barisTerbuka === row.plat" class="bg-blue-50/40 border-b border-gray-100">
+              <tr v-if="barisTerbuka === row.plat" class="bg-[linear-gradient(90deg,#e8f1ff,#f8fbff)] border-b border-blue-100">
                 <td colspan="9" class="px-6 py-4">
                   <p class="text-xs font-bold text-[#1e3a8a] mb-2">
                     Perjalanan terakhir {{ row.armada }} · {{ labelPeriode }}

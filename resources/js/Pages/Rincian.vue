@@ -83,7 +83,12 @@
         <!-- Ringkasan -->
         <section class="stats-grid">
             <div v-for="k in kartu" :key="k.label" class="stat-card" :class="k.kelas">
-                <span class="stat-label">{{ k.label }}</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="k.ikon"/></svg>
+                    </span>
+                    <span class="stat-label">{{ k.label }}</span>
+                </div>
                 <strong class="stat-value" :class="k.warna">{{ k.nilai }}</strong>
                 <span v-if="k.catatan" class="stat-sub">{{ k.catatan }}</span>
             </div>
@@ -118,11 +123,11 @@
                                 </td>
                                 <td>{{ r.sopir || '-' }}</td>
                                 <td class="num">{{ r.trip }}</td>
-                                <td class="num">{{ angka(r.tonase) }} Kg</td>
-                                <td class="font-bold num">{{ rupiah(r.ongkos) }}</td>
+                                <td class="num"><span class="link-blue">{{ angka(r.tonase) }} Kg</span></td>
+                                <td class="font-bold text-blue num">{{ rupiah(r.ongkos) }}</td>
                                 <td class="font-bold text-orange num">{{ rupiah(r.uj) }}</td>
-                                <td class="font-bold num">{{ rupiah(r.pend) }}</td>
-                                <td class="font-bold text-red num">{{ rupiah(r.servis) }}</td>
+                                <td class="font-bold text-green num">{{ rupiah(r.pend) }}</td>
+                                <td class="font-bold text-jasa num">{{ rupiah(r.servis) }}</td>
                                 <td class="font-bold num" :class="r.bersih < 0 ? 'text-red' : 'text-green'">{{ rupiah(r.bersih) }}</td>
                             </tr>
                             <tr v-if="rekapArmada.length === 0">
@@ -134,10 +139,10 @@
                                 <td colspan="3" class="tfoot-label">Total {{ labelPeriode }}</td>
                                 <td class="num">{{ ringkas.trip }}</td>
                                 <td class="num">{{ angka(ringkas.tonase) }} Kg</td>
-                                <td class="num">{{ rupiah(ringkas.ongkos) }}</td>
+                                <td class="num text-blue">{{ rupiah(ringkas.ongkos) }}</td>
                                 <td class="num text-orange">{{ rupiah(ringkas.uj) }}</td>
-                                <td class="num">{{ rupiah(ringkas.pend) }}</td>
-                                <td class="num text-red">{{ rupiah(ringkas.servis) }}</td>
+                                <td class="num text-green">{{ rupiah(ringkas.pend) }}</td>
+                                <td class="num text-jasa">{{ rupiah(ringkas.servis) }}</td>
                                 <td class="num" :class="ringkas.bersih < 0 ? 'text-red' : 'text-green'">{{ rupiah(ringkas.bersih) }}</td>
                             </tr>
                         </tfoot>
@@ -177,10 +182,10 @@
                                 <td class="font-bold">{{ r.nama_sopir || '-' }}</td>
                                 <td class="font-bold">{{ r.asal }} <span class="arrow">→</span> {{ r.tujuan }}</td>
                                 <td><span class="chip">{{ r.muatan }}</span></td>
-                                <td class="num">{{ angka(r.tonase) }} Kg</td>
-                                <td class="font-bold num">{{ rupiah(r.ongkos) }}</td>
+                                <td class="num"><span class="link-blue">{{ angka(r.tonase) }} Kg</span></td>
+                                <td class="font-bold text-blue num">{{ rupiah(r.ongkos) }}</td>
                                 <td class="font-bold text-orange num">{{ rupiah(r.uang_jalan) }}</td>
-                                <td class="text-gray">{{ r.sumber_uang_jalan }}</td>
+                                <td class="col-sumber">{{ r.sumber_uang_jalan }}</td>
                                 <td class="font-bold text-green num">{{ rupiah(r.pendapatan) }}</td>
                                 <td>{{ r.keterangan || '-' }}</td>
                             </tr>
@@ -192,7 +197,7 @@
                             <tr>
                                 <td colspan="6" class="tfoot-label">Total {{ labelPeriode }}</td>
                                 <td class="num">{{ angka(ringkas.tonase) }} Kg</td>
-                                <td class="num">{{ rupiah(ringkas.ongkos) }}</td>
+                                <td class="num text-blue">{{ rupiah(ringkas.ongkos) }}</td>
                                 <td class="num text-orange">{{ rupiah(ringkas.uj) }}</td>
                                 <td></td>
                                 <td class="num text-green">{{ rupiah(ringkas.pend) }}</td>
@@ -233,8 +238,8 @@
                                 <td class="font-bold">{{ sopirServis(r) }}</td>
                                 <td><span class="chip">{{ r.kategori }}</span></td>
                                 <td class="cell-desc">{{ r.deskripsi }}</td>
-                                <td class="font-bold num">{{ rupiah(r.harga_barang) }}</td>
-                                <td class="font-bold text-orange num">{{ rupiah(r.tarif_jasa) }}</td>
+                                <td class="font-bold text-blue num">{{ rupiah(r.harga_barang) }}</td>
+                                <td class="font-bold text-jasa num">{{ rupiah(r.tarif_jasa) }}</td>
                                 <td class="font-bold text-red num">{{ rupiah(totalServis(r)) }}</td>
                                 <td>{{ r.keterangan || '-' }}</td>
                             </tr>
@@ -245,8 +250,8 @@
                         <tfoot v-if="servisTampil.length">
                             <tr>
                                 <td colspan="6" class="tfoot-label">Total {{ labelPeriode }}</td>
-                                <td class="num">{{ rupiah(ringkas.barang) }}</td>
-                                <td class="num text-orange">{{ rupiah(ringkas.jasa) }}</td>
+                                <td class="num text-blue">{{ rupiah(ringkas.barang) }}</td>
+                                <td class="num text-jasa">{{ rupiah(ringkas.jasa) }}</td>
                                 <td class="num text-red">{{ rupiah(ringkas.servis) }}</td>
                                 <td></td>
                             </tr>
@@ -327,7 +332,8 @@ const peta = computed(() => {
     return m;
 });
 const namaArmada = (nopol) => peta.value[norm(nopol)]?.nama_armada || 'Tidak terdaftar';
-const sopirServis = (r) => r.nama_supir || peta.value[norm(r.nopol)]?.nama_sopir || '-';
+// Nama field di data servis adalah nama_sopir (nama_supir dipertahankan sebagai cadangan)
+const sopirServis = (r) => r.nama_sopir || r.nama_supir || peta.value[norm(r.nopol)]?.nama_sopir || '-';
 
 // ===== Filter tahun, bulan, armada =====
 const sekarang = new Date();
@@ -406,15 +412,25 @@ const ringkas = computed(() => {
     };
 });
 
+// Ikon kartu (satu path per ikon) dan kelas warna kartu (lihat bagian CSS berwarna)
+const IKON = {
+    trip: 'M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+    tonase: 'M21 8l-9-5-9 5 9 5z M3 8v8l9 5 9-5V8 M12 13v8',
+    uj: 'M7 17L17 7 M8 7h9v9',
+    pend: 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+    servis: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z',
+    bersih: 'M3 17l6-6 4 4 8-8 M15 7h6v6'
+};
+
 const kartu = computed(() => {
     const r = ringkas.value;
     return [
-        { label: 'Total perjalanan', nilai: `${r.trip} trip`, catatan: '', warna: '', kelas: '' },
-        { label: 'Total tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: '' },
-        { label: 'Uang jalan', nilai: rupiah(r.uj), catatan: '', warna: 'text-orange', kelas: '' },
-        { label: 'Pendapatan perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: '' },
-        { label: 'Biaya servis', nilai: rupiah(r.servis), catatan: `${r.jumlahServis} servis`, warna: 'text-red', kelas: '' },
-        { label: 'Pendapatan bersih', nilai: rupiah(r.bersih), catatan: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', warna: '', kelas: r.bersih < 0 ? 'stat-highlight negatif' : 'stat-highlight' }
+        { label: 'Total perjalanan', nilai: `${r.trip} trip`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
+        { label: 'Total tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: 'kt-tonase', ikon: IKON.tonase },
+        { label: 'Uang jalan', nilai: rupiah(r.uj), catatan: '', warna: '', kelas: 'kt-uj', ikon: IKON.uj },
+        { label: 'Pendapatan perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: 'kt-pend', ikon: IKON.pend },
+        { label: 'Biaya servis', nilai: rupiah(r.servis), catatan: `${r.jumlahServis} servis`, warna: '', kelas: 'kt-servis', ikon: IKON.servis },
+        { label: 'Pendapatan bersih', nilai: rupiah(r.bersih), catatan: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', warna: '', kelas: r.bersih < 0 ? 'kt-bersih negatif' : 'kt-bersih', ikon: IKON.bersih }
     ];
 });
 
@@ -610,15 +626,11 @@ onUnmounted(() => {
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; }
 .stat-card {
     background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px;
-    padding: 15px 18px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
+    padding: 15px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
 }
 .stat-label { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
 .stat-value { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .stat-sub { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
-.stat-highlight { background: var(--brand-soft); border-color: var(--brand-line); border-left-color: var(--brand-dark); }
-.stat-highlight .stat-value { color: var(--brand-dark); }
-.stat-highlight.negatif { background: #fff1f2; border-color: #fecdd3; border-left-color: var(--danger); }
-.stat-highlight.negatif .stat-value, .stat-highlight.negatif .stat-sub { color: var(--danger); }
 
 /* Kartu tabel */
 .main-card {
@@ -649,9 +661,6 @@ onUnmounted(() => {
     padding: 14px 20px; background: var(--brand-soft); border-top: 2px solid var(--brand-line);
     font-size: 0.88rem; font-weight: 800; color: var(--brand-deep); white-space: nowrap;
 }
-.history-table tfoot td.text-orange { color: var(--amber); }
-.history-table tfoot td.text-green { color: var(--green); }
-.history-table tfoot td.text-red { color: var(--danger); }
 .tfoot-label { text-align: right; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .cell-desc { white-space: normal !important; min-width: 260px; max-width: 360px; line-height: 1.45; }
@@ -660,9 +669,6 @@ onUnmounted(() => {
 .font-bold { font-weight: 700; color: var(--ink); }
 .text-gray { color: #94a3b8; font-weight: 600; }
 .link-blue { color: var(--brand); font-weight: 600; }
-.text-orange { color: var(--amber); }
-.text-green { color: var(--green); }
-.text-red { color: var(--danger); }
 .badge-nopol { border: 1px solid var(--brand-line); padding: 3px 9px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-deep); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
 .gap-left { margin-left: 8px; }
 .chip { background: var(--brand-soft); color: var(--brand-dark); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
@@ -683,30 +689,129 @@ onUnmounted(() => {
     .filter-field, .filter-field select, .filter-field select.select-armada { width: 100%; box-sizing: border-box; }
 }
 
-/* Cetak */
+/* ===== TAMPILAN BERWARNA (disamakan dengan halaman History dan Rekap Servis) ===== */
+
+/* Warna teks angka: biru = uang masuk/barang, merah = uang jalan & total servis,
+   oranye = tarif jasa, hijau = pendapatan. Ubah di sini kalau mau ganti. */
+.text-blue   { color: #1d4ed8 !important; font-weight: 800; }
+.text-orange { color: #dc2626 !important; font-weight: 800; }
+.text-jasa   { color: #b45309 !important; font-weight: 800; }
+.text-red    { color: #dc2626 !important; font-weight: 800; }
+.text-green  { color: #16a34a !important; font-weight: 800; }
+.history-table tfoot td.text-green { color: #15803d !important; }
+.history-table tbody td.text-gray { color: #64748b; }
+.history-table tbody td.col-sumber { color: #3730a3; font-weight: 700; }
+.link-blue { color: #1d4ed8; }
+.chip { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
+.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: #1e3a8a; }
+
+/* Kartu ringkasan: ikon + latar warna */
+.card-head { display: flex; align-items: center; gap: 10px; }
+.card-ico { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.card-ico svg { width: 18px; height: 18px; }
+
+.stat-card.kt-trip { background: #eef4ff; border-color: #93c5fd; border-left-color: var(--brand); }
+.stat-card.kt-trip .card-ico { background: #dbeafe; color: var(--brand-dark); }
+
+.stat-card.kt-tonase  { background: var(--brand-dark); border-color: var(--brand-dark); border-left-color: var(--brand-deep); box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6); }
+.stat-card.kt-uj      { background: #dc2626; border-color: #dc2626; border-left-color: #b91c1c; box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6); }
+.stat-card.kt-pend    { background: #15803d; border-color: #15803d; border-left-color: #166534; box-shadow: 0 8px 24px -12px rgba(21, 128, 61, 0.6); }
+.stat-card.kt-servis  { background: #d97706; border-color: #d97706; border-left-color: #b45309; box-shadow: 0 8px 24px -12px rgba(217, 119, 6, 0.6); }
+.stat-card.kt-bersih  { background: var(--brand-deep); border-color: var(--brand-deep); border-left-color: #0f1f55; box-shadow: 0 8px 24px -12px rgba(30, 58, 138, 0.7); }
+.stat-card.kt-bersih.negatif { background: #9f1239; border-color: #9f1239; border-left-color: #881337; box-shadow: 0 8px 24px -12px rgba(159, 18, 57, 0.7); }
+
+.stat-card.kt-tonase .stat-label, .stat-card.kt-uj .stat-label, .stat-card.kt-pend .stat-label,
+.stat-card.kt-servis .stat-label, .stat-card.kt-bersih .stat-label,
+.stat-card.kt-tonase .stat-sub, .stat-card.kt-uj .stat-sub, .stat-card.kt-pend .stat-sub,
+.stat-card.kt-servis .stat-sub, .stat-card.kt-bersih .stat-sub { color: rgba(255, 255, 255, 0.88); }
+.stat-card.kt-tonase .stat-value, .stat-card.kt-uj .stat-value, .stat-card.kt-pend .stat-value,
+.stat-card.kt-servis .stat-value, .stat-card.kt-bersih .stat-value { color: #fff !important; }
+.stat-card.kt-tonase .card-ico, .stat-card.kt-uj .card-ico, .stat-card.kt-pend .card-ico,
+.stat-card.kt-servis .card-ico, .stat-card.kt-bersih .card-ico { background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+/* Kartu utama dan filter */
+.main-card { background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%); border: 1.5px solid #bfdbfe; }
+.filter-card { background: #eaf2ff; border: 1.5px solid #93c5fd; }
+.filter-field label { color: #1e40af; }
+.month-chip { background: #fff; border-color: #bfdbfe; color: #1e40af; }
+.month-chip:hover { background: #dbeafe; border-color: #60a5fa; }
+.month-chip.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: #1d4ed8; color: #fff; }
+.month-chip.empty { color: #94a3b8; background: #f8fafc; }
+.month-chip.empty .chip-count { background: #e2e8f0; color: #64748b; }
+.month-chip.active .chip-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+/* Pembungkus dan judul tabel */
+.table-wrapper { border: 1.5px solid #60a5fa; border-radius: 12px; background: #fff; box-shadow: 0 2px 10px -4px rgba(37, 99, 235, 0.25); }
+.table-title { background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #3b82f6); color: #fff; }
+
+/* Judul kolom */
+.history-table thead th { background: #dbeafe; color: #1e3a8a; border-bottom: 2px solid #60a5fa; border-right: 1px solid #bfdbfe; }
+.history-table thead th:last-child { border-right: none; }
+.table-rekap thead th:nth-child(6), .table-trip thead th:nth-child(8), .table-servis thead th:nth-child(7) { color: #1d4ed8; }
+.table-rekap thead th:nth-child(7), .table-trip thead th:nth-child(9), .table-servis thead th:nth-child(9) { color: #dc2626; }
+.table-rekap thead th:nth-child(8), .table-rekap thead th:nth-child(10), .table-trip thead th:nth-child(11) { color: #16a34a; }
+.table-rekap thead th:nth-child(9), .table-servis thead th:nth-child(8) { color: #b45309; }
+
+/* Garis pembatas sel */
+.history-table th, .history-table td { border-right: 1px solid #d6e4f7; border-bottom: 1px solid #d6e4f7; }
+.history-table th:last-child, .history-table td:last-child { border-right: none; }
+.history-table tbody tr:last-child td { border-bottom: 1px solid #d6e4f7; }
+
+/* Isi tabel: zebra biru muda, tanpa latar merah/hijau */
+.history-table tbody td { background: transparent !important; }
+.history-table tbody tr { background: #ffffff !important; }
+.history-table tbody tr:nth-child(even) { background: #f5f9ff !important; }
+.history-table tbody tr:hover { background: #e8f1ff !important; }
+
+/* Baris total */
+.history-table tfoot td { background: #dbeafe !important; border-top: 2px solid #60a5fa; color: #1e3a8a; }
+
+/* Catatan bawah */
+.footer-note { background: #e0edff; border: 1.5px solid #93c5fd; }
+
+/* Semua kolom rata tengah */
+.history-table th, .history-table td, .history-table thead th.num { text-align: center !important; }
+.tfoot-label { text-align: right !important; }
+.cell-desc { text-align: center !important; }
+
+/* ===== CETAK (BERWARNA) ===== */
 @media print {
     .no-print { display: none !important; }
+
+    /* Paksa warna latar ikut tercetak */
+    .page-container, .page-container * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
     .page-container { max-width: none !important; width: 100% !important; padding: 0 !important; background: #fff !important; min-height: 0; }
+
+    /* Kop berwarna */
     .print-kop {
         display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
-        border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 10px;
+        background: linear-gradient(90deg, #1e3a8a, #1d4ed8 60%, #3b82f6); color: #fff;
+        border-bottom: 3px solid #f59e0b; border-radius: 6px 6px 0 0;
+        padding: 10px 14px; margin-bottom: 10px;
     }
-    .print-kop h2 { margin: 0; font-size: 14pt; font-weight: 800; letter-spacing: 0.04em; }
-    .print-kop p { margin: 2px 0 0; font-size: 8pt; color: #334155; }
+    .print-kop h2 { margin: 0; font-size: 14pt; font-weight: 800; letter-spacing: 0.04em; color: #fff; }
+    .print-kop p { margin: 2px 0 0; font-size: 8pt; color: #dbeafe; }
+    .print-kop p strong { color: #fff; }
     .print-kop-right { text-align: right; }
+
+    /* Kartu ringkasan berwarna */
     .stats-grid { grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px; }
-    .stat-card { padding: 6px 8px; box-shadow: none; break-inside: avoid; }
+    .stat-card { padding: 6px 8px; box-shadow: none !important; break-inside: avoid; border-left-width: 3px; gap: 3px; }
+    .card-head { gap: 5px; }
+    .card-ico { width: 14px; height: 14px; border-radius: 4px; }
+    .card-ico svg { width: 9px; height: 9px; }
     .stat-value { font-size: 9pt; }
     .stat-label, .stat-sub { font-size: 6.5pt; }
-    .main-card { box-shadow: none; border: none; padding: 0; gap: 12px; }
-    .table-wrapper { break-inside: auto; }
+
+    /* Tabel berwarna */
+    .main-card { box-shadow: none; border: none; background: #fff; padding: 0; gap: 12px; }
+    .table-wrapper { break-inside: auto; box-shadow: none; }
     .table-responsive { overflow: visible; }
     .history-table, .table-rekap, .table-trip, .table-servis { min-width: 0; }
     .history-table thead th, .history-table td, .history-table tfoot td { padding: 4px 6px; font-size: 7pt; white-space: normal; }
     .history-table thead { display: table-header-group; }
     .history-table tr { break-inside: avoid; }
-    .table-title, .history-table thead th, .history-table tfoot td, .stat-highlight, .badge-nopol, .chip {
-        -webkit-print-color-adjust: exact; print-color-adjust: exact;
-    }
+    .table-title { padding: 6px 10px; font-size: 8.5pt; }
 }
 </style>

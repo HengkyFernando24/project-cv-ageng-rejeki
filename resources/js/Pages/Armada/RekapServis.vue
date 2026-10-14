@@ -201,7 +201,7 @@
                                 <td class="sticky-col">
                                     <div class="action-buttons">
                                         <button class="btn-edit-sm" @click="bukaModalEdit(item)">Edit</button>
-                                        <button class="btn-delete-sm" @click="hapusData(item.id)">Hapus</button>
+                                        <button class="btn-delete-sm" @click="konfirmasiHapus(item.id)">Hapus</button>
                                     </div>
                                 </td>
                             </tr>
@@ -236,6 +236,49 @@
             <div class="footer-note">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
                 <span>Plat nomor terkunci sesuai armada ini. Nama sopir terisi otomatis dan hanya diubah jika ada sopir pengganti.</span>
+            </div>
+        </div>
+
+        <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
+        <transition name="toast-anim">
+            <div v-if="toast.show" class="custom-toast" :class="toast.type">
+                <div class="toast-icon">
+                    <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="toast-content">
+                    <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
+                    <span class="toast-message">{{ toast.message }}</span>
+                </div>
+                <button class="toast-close" @click="toast.show = false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+        </transition>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS SERVIS ===== -->
+        <div v-if="showConfirmModal" class="modal-overlay" @click.self="batalHapus">
+            <div class="modal-content confirm-modal">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="title-confirm">Konfirmasi Hapus</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <p class="text-confirm">Yakin ingin menghapus catatan servis ini dari sistem<br>secara permanen?</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapus">Batal</button>
+                    <button class="btn-danger" @click="prosesHapus">Ya, Hapus Data</button>
+                </div>
             </div>
         </div>
 
@@ -532,6 +575,55 @@ import axios from 'axios';
 const route = useRoute();
 const router = useRouter();
 
+// --- STATE & FUNGSI NOTIFIKASI TOAST ---
+const toast = ref({
+    show: false,
+    message: '',
+    type: 'success'
+});
+let toastTimeout = null;
+
+const tampilkanNotifikasi = (pesan, tipe = 'success') => {
+    toast.value.message = pesan;
+    toast.value.type = tipe;
+    toast.value.show = true;
+
+    if (toastTimeout) clearTimeout(toastTimeout);
+    
+    toastTimeout = setTimeout(() => {
+        toast.value.show = false;
+    }, 3500);
+};
+
+// --- LOGIKA MODAL KONFIRMASI HAPUS SERVIS ---
+const showConfirmModal = ref(false);
+const itemToDelete = ref(null);
+
+const konfirmasiHapus = (id) => {
+    itemToDelete.value = id;
+    showConfirmModal.value = true;
+};
+
+const batalHapus = () => {
+    showConfirmModal.value = false;
+    itemToDelete.value = null;
+};
+
+const prosesHapus = async () => {
+    if (!itemToDelete.value) return;
+    try {
+        await axios.delete(`/api/rekap-servis/${itemToDelete.value}`);
+        fetchData(true);
+        tampilkanNotifikasi('Data servis berhasil dihapus!', 'success');
+    } catch (error) {
+        tampilkanNotifikasi(pesanServer(error, 'Gagal menghapus data servis.'), 'error');
+    } finally {
+        showConfirmModal.value = false;
+        itemToDelete.value = null;
+    }
+};
+// ----------------------------------------
+
 // Plat diambil dari URL (?plat=...) -> penghubung armada, sopir, dan data servis
 const getNopolFromRoute = () => {
     let nopol = route.params.nopol || route.query.plat || '';
@@ -642,16 +734,17 @@ const tambahTahun = async (nilai) => {
     const teks = String(nilai ?? tahunBaru.value).trim();
     const y = parseInt(teks, 10);
     if (!/^\d{4}$/.test(teks) || y < 2000 || y > 2100) {
-        alert('Masukkan tahun 4 angka, misalnya 2027.'); return;
+        tampilkanNotifikasi('Masukkan tahun 4 angka, misalnya 2027.', 'error'); return;
     }
     if ((listTahun.value || []).some(t => parseInt(t.nama, 10) === y)) {
-        alert(`Tahun ${y} sudah ada di daftar.`); return;
+        tampilkanNotifikasi(`Tahun ${y} sudah ada di daftar.`, 'error'); return;
     }
     try {
         await axios.post('/api/tahun', { nama: String(y) });
         tahunBaru.value = '';
         await fetchTahun();
-    } catch (e) { alert('Gagal menambah tahun. Pastikan fitur tahun sudah dipasang di server.'); }
+        tampilkanNotifikasi(`Tahun ${y} berhasil ditambahkan!`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menambah tahun. Pastikan API tersedia di server.', 'error'); }
 };
 
 const hapusTahun = async (t) => {
@@ -661,7 +754,8 @@ const hapusTahun = async (t) => {
         await axios.delete(`/api/tahun/${t.id}`);
         if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI;
         await fetchTahun();
-    } catch (e) { alert('Gagal menghapus tahun.'); }
+        tampilkanNotifikasi(`Tahun ${t.nama} berhasil dihapus.`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menghapus tahun.', 'error'); }
 };
 
 // Jumlah servis per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
@@ -746,7 +840,8 @@ const tambahKategori = async () => {
         await axios.post(KATEGORI_API, { nama });
         namaBaru.value = '';
         await muatKategori();
-    } catch (e) { alert('Gagal menambah, mungkin nama sudah ada!'); }
+        tampilkanNotifikasi('Kategori berhasil ditambahkan!', 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menambah, mungkin nama sudah ada!', 'error'); }
 };
 
 const mulaiEdit = (item) => { editId.value = item.id; editNama.value = item.nama; };
@@ -760,7 +855,8 @@ const simpanEdit = async (item) => {
         editId.value = null;
         await muatKategori();
         await fetchData(true); // server ikut mengganti nama kategori di catatan servis
-    } catch (e) { alert('Gagal mengedit data, mungkin nama sudah ada!'); }
+        tampilkanNotifikasi('Nama kategori berhasil diperbarui.', 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal mengedit data, mungkin nama sudah ada!', 'error'); }
 };
 
 const hapusKategori = async (item) => {
@@ -769,7 +865,8 @@ const hapusKategori = async (item) => {
         await axios.delete(`${KATEGORI_API}/${item.id}`);
         if (form.value.kategori === item.nama) form.value.kategori = '';
         await muatKategori();
-    } catch (e) { alert('Gagal menghapus data.'); }
+        tampilkanNotifikasi('Kategori berhasil dihapus.', 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menghapus data kategori.', 'error'); }
 };
 
 // ===== Tarik data di background =====
@@ -820,9 +917,9 @@ watch([() => form.value.harga_barang, () => form.value.tarif_jasa], ([h, j]) => 
 // ===== Kolom wajib isi (satu sumber untuk validasi, pesan error, dan pop up) =====
 const adaIsi = (v) => v !== '' && v != null;
 const aturanWajib = [
-    { key: 'tanggal',      label: 'Tanggal',                              pesan: 'Tanggal belum diisi.',                            ok: f => !!f.tanggal },
-    { key: 'kategori',     label: 'Kategori servis',                      pesan: 'Pilih kategori servis.',                          ok: f => !!f.kategori },
-    { key: 'deskripsi',    label: 'Deskripsi / perbaikan',                pesan: 'Isi deskripsi perbaikan.',                        ok: f => !!(f.deskripsi || '').trim() },
+    { key: 'tanggal',      label: 'Tanggal',                               pesan: 'Tanggal belum diisi.',                            ok: f => !!f.tanggal },
+    { key: 'kategori',     label: 'Kategori servis',                       pesan: 'Pilih kategori servis.',                          ok: f => !!f.kategori },
+    { key: 'deskripsi',    label: 'Deskripsi / perbaikan',                 pesan: 'Isi deskripsi perbaikan.',                        ok: f => !!(f.deskripsi || '').trim() },
     { key: 'harga_barang', label: 'Harga barang (isi 0 jika tidak ada)',  pesan: 'Isi harga barang (isi 0 jika tidak ada).',        ok: f => adaIsi(f.harga_barang) },
     { key: 'tarif_jasa',   label: 'Tarif jasa (isi 0 jika tidak ada)',    pesan: 'Isi tarif jasa (isi 0 jika tidak ada).',          ok: f => adaIsi(f.tarif_jasa) },
     { key: 'total',        label: 'Total biaya harus lebih dari 0',       pesan: 'Harga barang atau tarif jasa harus lebih dari 0.',
@@ -911,8 +1008,13 @@ const simpanData = async () => {
 
     menyimpan.value = true;
     try {
-        if (isEdit.value) await axios.put(`/api/rekap-servis/${form.value.id}`, form.value);
-        else await axios.post('/api/rekap-servis', form.value);
+        if (isEdit.value) {
+            await axios.put(`/api/rekap-servis/${form.value.id}`, form.value);
+            tampilkanNotifikasi('Data servis berhasil diperbarui!', 'success');
+        } else {
+            await axios.post('/api/rekap-servis', form.value);
+            tampilkanNotifikasi('Data servis baru berhasil ditambahkan!', 'success');
+        }
 
         const baruDitambah = !isEdit.value;
         const idEdit = form.value.id;
@@ -931,16 +1033,9 @@ const simpanData = async () => {
             : idEdit;
         if (idSorot) sorotBaris(idSorot);
     } catch (error) {
-        alert(pesanServer(error, 'Terjadi kesalahan saat menyimpan data.'));
+        tampilkanNotifikasi(pesanServer(error, 'Terjadi kesalahan saat menyimpan data.'), 'error');
     } finally {
         menyimpan.value = false;
-    }
-};
-
-const hapusData = async (id) => {
-    if (confirm('Yakin ingin menghapus catatan servis ini?')) {
-        try { await axios.delete(`/api/rekap-servis/${id}`); fetchData(true); }
-        catch (error) { alert(pesanServer(error, 'Gagal menghapus data.')); }
     }
 };
 
@@ -1033,6 +1128,7 @@ const pintasanKeyboard = (e) => {
         else if (kelolaAktif.value) tutupKelola();
         else if (showKelolaTahun.value) showKelolaTahun.value = false;
         else if (showModal.value) tutupModal();
+        else if (showConfirmModal.value) batalHapus();
     }
 };
 
@@ -1069,6 +1165,17 @@ onUnmounted(() => {
     --line: #e2e8f0;
     --bg: #f5f8fe;
 
+    /* Warna dikumpulkan di sini */
+    --jasa: #b45309;
+    --jasa-accent: #d97706;
+    --jasa-soft: #fffbeb;
+    --jasa-line: #fde68a;
+
+    --total: #dc2626;
+    --total-dark: #b91c1c;
+    --total-soft: #fef2f2;
+    --total-line: #fecaca;
+
     padding: 28px 32px 40px;
     background-color: var(--bg);
     min-height: 100vh;
@@ -1100,18 +1207,51 @@ onUnmounted(() => {
 .stat-value { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .stat-green .stat-value { color: var(--brand-dark); }
 
+/* ===== IKON + LATAR WARNA KARTU RINGKASAN ===== */
+.card-head { display: flex; align-items: center; gap: 10px; }
+.card-ico {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.card-ico svg { width: 18px; height: 18px; }
+
+/* Jumlah servis */
+.stats-grid .stat-card.stat-servis { background: #eef4ff; border-color: #93c5fd; border-left-color: var(--brand); }
+.stats-grid .stat-card.stat-servis .card-ico { background: #dbeafe; color: var(--brand-dark); }
+
+/* Total harga barang */
+.stats-grid .stat-card.stat-barang {
+    background: var(--brand-dark); border-color: var(--brand-dark); border-left-color: var(--brand-deep);
+    box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
+}
+.stats-grid .stat-card.stat-barang .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card.stat-barang .stat-value { color: #fff; }
+
+/* Total tarif jasa */
+.stats-grid .stat-card.stat-jasa {
+    background: var(--jasa-accent); border-color: var(--jasa-accent); border-left-color: var(--jasa);
+    box-shadow: 0 8px 24px -12px rgba(217, 119, 6, 0.6);
+}
+.stats-grid .stat-card.stat-jasa .stat-label { color: rgba(255, 255, 255, 0.9); }
+.stats-grid .stat-card.stat-jasa .stat-value { color: #fff; }
+
+/* Total biaya servis */
+.stats-grid .stat-card.stat-green {
+    background: var(--total); border-color: var(--total); border-left-color: var(--total-dark);
+    box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
+}
+.stats-grid .stat-card.stat-green .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card.stat-green .stat-value { color: #fff; }
+
+.stats-grid .stat-card.stat-barang .card-ico,
+.stats-grid .stat-card.stat-jasa .card-ico,
+.stats-grid .stat-card.stat-green .card-ico { background: rgba(255, 255, 255, 0.2); color: #fff; }
+
 /* Kartu utama */
 .main-card {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 24px;
+    background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px;
     box-shadow: 0 1px 2px rgba(30, 58, 138, 0.05), 0 8px 24px -12px rgba(37, 99, 235, 0.18);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; box-sizing: border-box; overflow: hidden;
 }
 
 .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
@@ -1137,9 +1277,10 @@ onUnmounted(() => {
 .btn-secondary:hover { background-color: #f1f5f9; }
 .btn-primary:focus-visible, .btn-secondary:focus-visible,
 .btn-edit-sm:focus-visible, .btn-delete-sm:focus-visible, .btn-plain-sm:focus-visible,
-.btn-manage:focus-visible, .link-btn:focus-visible, .close-btn:focus-visible {
+.btn-manage:focus-visible, .link-btn:focus-visible, .close-btn:focus-visible, .btn-danger:focus-visible {
     outline: 2px solid var(--brand); outline-offset: 2px;
 }
+.btn-danger:focus-visible { outline: 2px solid #EF4444; }
 
 /* Tabel */
 .table-wrapper { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 4px; width: 100%; max-width: 100%; overflow: hidden; }
@@ -1156,7 +1297,7 @@ onUnmounted(() => {
     background-color: var(--brand-soft); color: var(--brand-deep); font-size: 0.78rem; font-weight: 700;
     padding: 13px 20px; border-bottom: 1px solid var(--brand-line); white-space: nowrap;
 }
-.history-table td { padding: 14px 20px; border-bottom: 1px solid #eef2f9; font-size: 0.88rem; vertical-align: middle; white-space: nowrap; background: #fff; }
+.history-table td { padding: 14px 20px; border-bottom: 1px solid #e2e8f0; font-size: 0.88rem; vertical-align: middle; white-space: nowrap; background: #fff; }
 .history-table tbody tr:hover td { background-color: #f6f9ff; }
 .history-table tbody tr:last-child td { border-bottom: none; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1167,12 +1308,11 @@ onUnmounted(() => {
 .history-table tbody tr:hover td.sticky-col { background-color: #f6f9ff; }
 
 .font-bold { font-weight: 700; color: var(--ink); }
-.text-gray { color: #94a3b8; font-weight: 600; }
+.text-gray { color: #64748b; font-weight: 600; }
 .link-blue { color: var(--brand); font-weight: 600; }
-.text-orange { color: var(--amber); }
-.text-green { color: var(--green); }
-.badge-nopol { border: 1px solid var(--brand-line); padding: 3px 9px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-deep); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
-.chip { background: var(--brand-soft); color: var(--brand-dark); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+
+.badge-nopol { border: 1px solid #93c5fd; padding: 3px 9px; border-radius: 6px; background: #dbeafe; color: var(--brand-deep); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.chip { background: #dbeafe; color: var(--brand-deep); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
 .empty-state { text-align: center; padding: 36px 20px !important; color: var(--muted); font-weight: 500; white-space: normal !important; }
 
 .action-buttons { display: flex; gap: 6px; }
@@ -1193,13 +1333,26 @@ onUnmounted(() => {
     border: 1px solid var(--brand-line); margin-top: 16px;
 }
 
+/* Pewarnaan Harga, Jasa, Total pada tabel */
+.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+.history-table tbody td.text-orange { color: var(--jasa); font-weight: 800; background: var(--jasa-soft) !important; }
+.history-table tbody td.text-green { color: var(--total); font-weight: 800; background: var(--total-soft) !important; }
+
+.history-table tbody tr:hover td.text-orange { background: #fef3c7 !important; }
+.history-table tbody tr:hover td.text-green  { background: #fee2e2 !important; }
+
+/* Hilangkan latar merah/hijau/oranye fallback */
+.history-table tbody td.text-red, .history-table tbody td.cell-desc ~ td.text-orange { background: #fff !important; }
+.history-table tbody tr:hover td.text-red, .history-table tbody tr:hover td.cell-desc ~ td.text-orange { background: #f6f9ff !important; }
+
 /* Baris total di bawah tabel */
 .history-table tfoot td {
-    padding: 14px 20px; background: var(--brand-soft); border-top: 2px solid var(--brand-line);
+    padding: 14px 20px; background: var(--brand-soft) !important; border-top: 2px solid var(--brand-line);
     font-size: 0.88rem; font-weight: 800; color: var(--brand-deep); white-space: nowrap;
 }
-.history-table tfoot td.text-orange { color: var(--amber); }
-.history-table tfoot td.text-green { color: var(--green); }
+.history-table tfoot td.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+.history-table tfoot td.text-orange { color: var(--jasa); background: #fef3c7 !important; }
+.history-table tfoot td.text-green  { color: var(--total-dark); background: #fee2e2 !important; }
 .tfoot-label { text-align: right; }
 
 /* ===== Filter periode ===== */
@@ -1245,6 +1398,33 @@ onUnmounted(() => {
 .row-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 0.85rem; color: var(--ink); height: 100%; }
 .row-search input::placeholder { color: #94a3b8; }
 
+/* ===== NOTIFIKASI TOAST CUSTOM ===== */
+.custom-toast {
+    position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; align-items: center; gap: 14px;
+    background: #fff; padding: 16px 20px; border-radius: 14px; box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+    min-width: 280px; max-width: 380px; border-left: 5px solid; font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.custom-toast.success { border-left-color: #10B981; }
+.custom-toast.error { border-left-color: #EF4444; }
+
+.toast-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.custom-toast.success .toast-icon { background: #D1FAE5; color: #10B981; }
+.custom-toast.error .toast-icon { background: #FEE2E2; color: #EF4444; }
+.toast-icon svg { width: 16px; height: 16px; }
+
+.toast-content { flex: 1; display: flex; flex-direction: column; }
+.toast-title { font-weight: 800; font-size: 0.9rem; color: #0F1C35; margin-bottom: 2px; }
+.toast-message { font-size: 0.82rem; color: #64748B; line-height: 1.4; }
+
+.toast-close { background: transparent; border: none; color: #94A3B8; cursor: pointer; padding: 4px; border-radius: 6px; display: flex; align-items: center; transition: background 0.2s; }
+.toast-close:hover { background: #F1F5F9; color: #0F1C35; }
+.toast-close svg { width: 16px; height: 16px; }
+
+.toast-anim-enter-active, .toast-anim-leave-active { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.toast-anim-enter-from { opacity: 0; transform: translateX(50px) scale(0.9); }
+.toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+
+
 /* ===== Modal ===== */
 .modal-overlay {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(3px);
@@ -1278,6 +1458,41 @@ onUnmounted(() => {
 .close-btn:hover { background: #dbeafe; color: var(--brand-deep); }
 
 .modal-body { padding: 22px 26px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* ===== Modal Hapus (Desain Baru) ===== */
+.confirm-modal { width: 420px; border-radius: 14px; overflow: hidden; background: #fff; }
+.header-confirm {
+    display: flex; align-items: center; gap: 16px;
+    padding: 24px 28px; background: #f5f9ff; border-bottom: 1px solid #bfdbfe;
+}
+.icon-confirm {
+    width: 48px; height: 48px; border-radius: 12px; background: #2563eb; color: #fff;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.4);
+    flex-shrink: 0;
+}
+.icon-confirm svg { width: 24px; height: 24px; }
+.title-confirm { margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; }
+.sub-confirm { margin: 0; font-size: 0.85rem; color: #ef4444; }
+
+.body-confirm { padding: 32px 28px; text-align: center; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.text-confirm { font-size: 0.95rem; color: #475569; line-height: 1.6; margin: 0; font-weight: 500; }
+
+.actions-confirm { padding: 18px 28px; display: flex; justify-content: center; gap: 14px; background: #fff; }
+.btn-cancel {
+    background-color: #fff; color: #334155; border: 1px solid #cbd5e1;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.92rem;
+    transition: background-color 0.15s ease;
+}
+.btn-cancel:hover { background-color: #f1f5f9; }
+.btn-cancel:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.btn-danger {
+    background-color: #ef4444; color: white; border: none;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit; font-size: 0.92rem;
+    box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease;
+}
+.btn-danger:hover { background-color: #dc2626; }
+.btn-danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
 
 /* Bagian-bagian formulir */
 .form-section {
@@ -1334,16 +1549,17 @@ onUnmounted(() => {
 .rp-text { background-color: var(--brand-soft); padding: 10px 14px; color: var(--brand-dark); font-weight: 700; border-right: 1px solid var(--brand-line); font-size: 0.88rem; }
 .input-rp input { border: none !important; box-shadow: none !important; border-radius: 0 !important; width: 100%; padding: 10px 14px !important; outline: none; font-weight: 700; color: var(--ink); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 
-/* Kartu hasil total */
+/* Kartu hasil total di formulir */
 .result-card {
     display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 12px; padding: 14px 16px;
+    background: var(--total-soft); border: 1px solid var(--total-line); border-radius: 12px; padding: 14px 16px;
 }
-.result-label { display: block; font-weight: 800; font-size: 0.95rem; color: var(--brand-deep); }
-.result-hint { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-.input-readonly-wrapper { background-color: #fff; border-color: var(--brand-line); min-width: 220px; }
-.input-readonly-wrapper:hover { border-color: var(--brand-line); }
-.input-readonly { background-color: transparent !important; color: var(--brand-dark) !important; font-size: 1.1rem !important; }
+.result-card .result-label { display: block; font-weight: 800; font-size: 0.95rem; color: var(--total-dark); }
+.result-card .result-hint { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+.result-card .input-readonly-wrapper { background-color: #fff; border-color: var(--total-line); min-width: 220px; }
+.result-card .input-readonly-wrapper:hover { border-color: var(--total-line); }
+.result-card .rp-text { background: #fee2e2; color: var(--total-dark); border-right-color: var(--total-line); }
+.result-card .input-readonly { background-color: transparent !important; color: var(--total) !important; font-size: 1.1rem !important; }
 
 .modal-actions {
     display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px;
@@ -1459,149 +1675,5 @@ onUnmounted(() => {
 }
 @media (prefers-reduced-motion: reduce) {
     .modal-content { animation: none; }
-}
-
-/* WARNA LEBIH JELAS: harga barang = biru, tarif jasa = oranye, total biaya = merah */
-
-.page-container {
-    /* Warna dikumpulkan di sini. Mau ganti warna total biaya (misalnya jadi hijau)? Ubah baris --total di bawah. */
-    --jasa: #b45309;
-    --jasa-accent: #d97706;
-    --jasa-soft: #fffbeb;
-    --jasa-line: #fde68a;
-
-    --total: #dc2626;
-    --total-dark: #b91c1c;
-    --total-soft: #fef2f2;
-    --total-line: #fecaca;
-
-    --muted: #475569;   /* teks pendukung lebih gelap, lebih mudah dibaca */
-}
-
-/* ---------- Tabel ---------- */
-.history-table td { border-bottom-color: #e2e8f0; }
-.text-gray { color: #64748b; }                                                       /* nomor urut: lebih kontras */
-
-/* Harga barang = biru */
-.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
-
-/* Tarif jasa = oranye */
-.history-table tbody td.text-orange {
-    color: var(--jasa);
-    font-weight: 800;
-    background: var(--jasa-soft);
-}
-/* Total biaya = merah */
-.history-table tbody td.text-green {
-    color: var(--total);
-    font-weight: 800;
-    background: var(--total-soft);
-}
-.history-table tbody tr:hover td.text-orange { background: #fef3c7; }
-.history-table tbody tr:hover td.text-green  { background: #fee2e2; }
-
-/* Baris total */
-.history-table tfoot td.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
-.history-table tfoot td.text-orange { color: var(--jasa); background: #fef3c7; }
-.history-table tfoot td.text-green  { color: var(--total-dark); background: #fee2e2; }
-
-/* Label kecil (nopol, kategori) sedikit lebih tegas */
-.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: var(--brand-deep); }
-.chip { background: #dbeafe; color: var(--brand-deep); }
-
-/* ---------- Formulir: kartu total biaya servis ---------- */
-.result-card { background: var(--total-soft); border-color: var(--total-line); }
-.result-card .result-label { color: var(--total-dark); }
-.result-card .input-readonly-wrapper { border-color: var(--total-line); }
-.result-card .rp-text { background: #fee2e2; color: var(--total-dark); border-right-color: var(--total-line); }
-.result-card .input-readonly { color: var(--total) !important; }
-
-/* Hilangkan latar merah/hijau/oranye di tabel, warna teks tetap */
-.history-table tbody td.text-orange,
-.history-table tbody td.text-red,
-.history-table tbody td.text-green,
-.history-table tbody td.cell-desc ~ td.text-orange {
-    background: #fff !important;
-}
-
-.history-table tbody tr:hover td.text-orange,
-.history-table tbody tr:hover td.text-red,
-.history-table tbody tr:hover td.text-green,
-.history-table tbody tr:hover td.cell-desc ~ td.text-orange {
-    background: #f6f9ff !important;
-}
-
-/* Baris total kembali ke latar biru muda seperti kolom lainnya */
-.history-table tfoot td {
-    background: var(--brand-soft) !important;
-}
-
-/* ===== IKON + LATAR WARNA KARTU RINGKASAN ===== */
-.card-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.card-ico {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.card-ico svg {
-    width: 18px;
-    height: 18px;
-}
-
-/* Jumlah servis = latar biru muda, ikon biru */
-.stats-grid .stat-card.stat-servis {
-    background: #eef4ff;
-    border-color: #93c5fd;
-    border-left-color: var(--brand);
-}
-.stats-grid .stat-card.stat-servis .card-ico {
-    background: #dbeafe;
-    color: var(--brand-dark);
-}
-
-/* Total harga barang = latar biru tua, teks putih */
-.stats-grid .stat-card.stat-barang {
-    background: var(--brand-dark);
-    border-color: var(--brand-dark);
-    border-left-color: var(--brand-deep);
-    box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
-}
-.stats-grid .stat-card.stat-barang .stat-label { color: rgba(255, 255, 255, 0.85); }
-.stats-grid .stat-card.stat-barang .stat-value { color: #fff; }
-
-/* Total tarif jasa = latar oranye, teks putih */
-.stats-grid .stat-card.stat-jasa {
-    background: var(--jasa-accent);
-    border-color: var(--jasa-accent);
-    border-left-color: var(--jasa);
-    box-shadow: 0 8px 24px -12px rgba(217, 119, 6, 0.6);
-}
-.stats-grid .stat-card.stat-jasa .stat-label { color: rgba(255, 255, 255, 0.9); }
-.stats-grid .stat-card.stat-jasa .stat-value { color: #fff; }
-
-/* Total biaya servis = latar merah, teks putih */
-.stats-grid .stat-card.stat-green {
-    background: var(--total);
-    border-color: var(--total);
-    border-left-color: var(--total-dark);
-    box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
-}
-.stats-grid .stat-card.stat-green .stat-label { color: rgba(255, 255, 255, 0.85); }
-.stats-grid .stat-card.stat-green .stat-value { color: #fff; }
-
-/* Ikon pada kartu berlatar warna: putih di atas kotak transparan */
-.stats-grid .stat-card.stat-barang .card-ico,
-.stats-grid .stat-card.stat-jasa .card-ico,
-.stats-grid .stat-card.stat-green .card-ico {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
 }
 </style>

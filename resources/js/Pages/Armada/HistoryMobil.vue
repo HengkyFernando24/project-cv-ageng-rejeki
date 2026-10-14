@@ -60,19 +60,39 @@
         <p class="stats-caption">Ringkasan untuk <strong>{{ labelPeriode }}</strong></p>
         <section class="stats-grid">
             <div class="stat-card">
-                <span class="stat-label">Total perjalanan</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    </span>
+                    <span class="stat-label">Total perjalanan</span>
+                </div>
                 <strong class="stat-value">{{ ringkas.trip }}</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Total ongkos mobil</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/></svg>
+                    </span>
+                    <span class="stat-label">Total ongkos mobil</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.ongkos) }}</strong>
             </div>
             <div class="stat-card stat-amber">
-                <span class="stat-label">Total uang jalan</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+                    </span>
+                    <span class="stat-label">Total uang jalan</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.uj) }}</strong>
             </div>
             <div class="stat-card stat-green">
-                <span class="stat-label">Total pendapatan</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
+                    </span>
+                    <span class="stat-label">Total pendapatan</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.pend) }}</strong>
             </div>
         </section>
@@ -139,7 +159,11 @@
 
             <div class="table-wrapper">
                 <div class="table-title">
-                    Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelPeriode }}
+                    <span class="table-title-text">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                        Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelPeriode }}
+                    </span>
+                    <span class="table-count">{{ dataTampil.length }} data</span>
                 </div>
                 <div class="table-responsive" ref="tabelRef">
                     <table class="history-table">
@@ -198,7 +222,7 @@
                         <tfoot v-if="dataTampil.length > 0">
                             <tr>
                                 <td colspan="5" class="tfoot-label">Total {{ labelPeriode }}</td>
-                                <td>{{ formatNumber(ringkas.tonase) }} Kg</td>
+                                <td class="num">{{ formatNumber(ringkas.tonase) }} Kg</td>
                                 <td colspan="2"></td>
                                 <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
                                 <td class="num text-orange">{{ formatRupiah(ringkas.uj) }}</td>
@@ -1094,17 +1118,22 @@ onUnmounted(() => {
 
 .page-container {
     --ink: #0f172a;
+    --ink-soft: #334155;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --line-soft: #f1f5f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
     --brand: #2563eb;
     --brand-dark: #1d4ed8;
     --brand-deep: #1e3a8a;
     --brand-soft: #eff6ff;
     --brand-line: #bfdbfe;
-    --amber: #b45309;
-    --green: #15803d;
-    --danger: #be123c;
-    --muted: #64748b;
-    --line: #e2e8f0;
     --bg: #f5f8fe;
+
+    /* Warna angka di tabel: hanya teks, tanpa latar */
+    --money-out: #be123c;   /* uang jalan */
+    --money-in: #15803d;    /* pendapatan */
 
     padding: 28px 32px 40px;
     background-color: var(--bg);
@@ -1124,108 +1153,197 @@ onUnmounted(() => {
 .header-text h1 { font-size: 1.6rem; color: var(--ink); margin: 0 0 4px; font-weight: 800; letter-spacing: -0.02em; }
 .header-text p { margin: 0; color: var(--muted); font-size: 0.92rem; }
 
-/* Ringkasan */
+/* ===== Ringkasan (kartu atas) ===== */
+.stats-caption { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
+.stats-caption strong { color: var(--brand-deep); }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 .stat-card {
-    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
     padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;
     border-left: 4px solid var(--brand);
 }
-.stat-amber, .stat-green { border-left-color: var(--brand); }
 .stat-label { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
 .stat-value { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.stat-green .stat-value { color: var(--brand-dark); }
 
-/* Kartu utama */
+/* ===== Kartu utama (History) ===== */
 .main-card {
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 1px 2px rgba(30, 58, 138, 0.05), 0 8px 24px -12px rgba(37, 99, 235, 0.18);
+    border-radius: 16px;
+    padding: 26px 26px 22px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -18px rgba(30, 58, 138, 0.25);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
     width: 100%;
     box-sizing: border-box;
     overflow: hidden;
 }
 
-.card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+/* Judul & tombol */
+.card-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+    padding-bottom: 18px; border-bottom: 1px solid var(--line-soft);
+}
 .title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
-.title-row h2 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.title-row h2 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
 .badge-blue {
     display: inline-flex; align-items: center; gap: 6px;
-    background-color: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-line);
-    padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+    background: var(--surface-alt); color: var(--ink-soft); border: 1px solid var(--line);
+    padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
 }
-.subtitle { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.badge-blue .ico { color: var(--brand); }
+.subtitle { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
 
 /* Tombol */
 .btn-primary, .btn-secondary {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
+    border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.88rem;
     cursor: pointer; font-family: inherit; transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
-.btn-primary { background-color: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); }
+.btn-primary { background-color: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.3); }
 .btn-primary:hover { background-color: var(--brand-dark); }
-.btn-secondary { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; }
-.btn-secondary:hover { background-color: #f1f5f9; }
+.btn-secondary { background-color: #fff; color: var(--ink-soft); border: 1px solid #cbd5e1; }
+.btn-secondary:hover { background-color: var(--surface-alt); }
 .btn-primary:focus-visible, .btn-secondary:focus-visible,
 .btn-edit-sm:focus-visible, .btn-delete-sm:focus-visible, .btn-plain-sm:focus-visible,
 .btn-manage:focus-visible, .link-btn:focus-visible, .close-btn:focus-visible {
     outline: 2px solid var(--brand); outline-offset: 2px;
 }
 
-/* Tabel */
-.table-wrapper { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 4px; width: 100%; max-width: 100%; overflow: hidden; }
-.table-title { background: var(--brand-dark); color: #fff; padding: 13px 20px; font-size: 0.88rem; font-weight: 700; letter-spacing: 0.01em; }
+/* ===== Filter periode ===== */
+.filter-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.filter-year label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.78rem; color: var(--muted); }
+.filter-year select {
+    min-width: 110px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+    font-family: inherit; font-size: 0.9rem; font-weight: 700; color: var(--ink); cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.filter-year select:hover { border-color: #93c5fd; }
+.filter-year select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+
+.select-row { display: flex; gap: 8px; align-items: stretch; }
+.select-row select { flex: 1; min-width: 0; }
+.btn-manage {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; cursor: pointer;
+    background: #fff; color: var(--brand-dark); border: 1px solid var(--brand-line); font-family: inherit;
+    font-size: 0.8rem; font-weight: 700; white-space: nowrap; transition: background-color 0.15s ease;
+}
+.btn-manage:hover { background: var(--brand-soft); }
+
+/* Pilihan bulan berbentuk segmen */
+.month-chips {
+    display: flex; flex-wrap: wrap; gap: 4px; flex: 1; min-width: 0;
+    background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 4px;
+}
+.month-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 9px;
+    border: 1px solid transparent; background: transparent; color: var(--ink-soft); cursor: pointer;
+    font-family: inherit; font-size: 0.8rem; font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.month-chip:hover { background: #fff; border-color: var(--line); }
+.month-chip.empty { color: #94a3b8; }
+.month-chip.active { background: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.3); }
+.month-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.chip-count {
+    min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark);
+    font-size: 0.7rem; font-weight: 700; text-align: center; line-height: 18px;
+}
+.month-chip.active .chip-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+.filter-info { margin: -6px 0 0; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.filter-info strong { color: var(--ink); }
+
+/* ===== Tabel ===== */
+.table-wrapper { border: 1px solid var(--line); border-radius: 12px; width: 100%; max-width: 100%; overflow: hidden; background: #fff; }
+.table-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--surface-alt); color: var(--ink); padding: 12px 18px; border-bottom: 1px solid var(--line);
+    font-size: 0.86rem; font-weight: 700;
+}
+.table-title-text { display: inline-flex; align-items: center; gap: 8px; }
+.table-title-text .ico { color: var(--brand); }
+.table-count {
+    font-size: 0.75rem; font-weight: 600; color: var(--muted); background: #fff;
+    border: 1px solid var(--line); padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+}
 
 .table-responsive { width: 100%; max-width: 100%; display: block; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
-.table-responsive::-webkit-scrollbar { height: 10px; }
-.table-responsive::-webkit-scrollbar-track { background: #f8fafc; }
-.table-responsive::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 8px; }
-.table-responsive::-webkit-scrollbar-thumb:hover { background: #93c5fd; }
+.table-responsive::-webkit-scrollbar { height: 8px; }
+.table-responsive::-webkit-scrollbar-track { background: var(--surface-alt); }
+.table-responsive::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+.table-responsive::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 .history-table { width: 100%; min-width: 1800px; border-collapse: separate; border-spacing: 0; text-align: left; }
 .history-table thead th {
-    background-color: var(--brand-soft); color: var(--brand-deep); font-size: 0.78rem; font-weight: 700;
-    padding: 13px 20px; border-bottom: 1px solid var(--brand-line); white-space: nowrap;
+    background: #fff; color: var(--muted); font-size: 0.74rem; font-weight: 700;
+    padding: 11px 18px; border-bottom: 1px solid var(--line); white-space: nowrap;
 }
-.history-table td { padding: 14px 20px; border-bottom: 1px solid #eef2f9; font-size: 0.88rem; vertical-align: middle; white-space: nowrap; background: #fff; }
-.history-table tbody tr:hover td { background-color: #f6f9ff; }
+.history-table td {
+    padding: 13px 18px; border-bottom: 1px solid var(--line-soft); font-size: 0.87rem;
+    vertical-align: middle; white-space: nowrap; background: #fff; color: var(--ink-soft);
+}
+.history-table tbody tr:hover td { background-color: var(--surface-alt); }
 .history-table tbody tr:last-child td { border-bottom: none; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.history-table thead th.num { text-align: right; }
 
-.sticky-col { position: sticky; right: 0; box-shadow: -8px 0 8px -8px rgba(30, 58, 138, 0.18); }
-.history-table thead th.sticky-col { background-color: var(--brand-soft); }
-.history-table tbody tr:hover td.sticky-col { background-color: #f6f9ff; }
+.sticky-col { position: sticky; right: 0; box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.12); }
+.history-table thead th.sticky-col { background: #fff; }
+.history-table tbody tr:hover td.sticky-col { background-color: var(--surface-alt); }
 
 .font-bold { font-weight: 700; color: var(--ink); }
 .text-gray { color: #94a3b8; font-weight: 600; }
-.link-blue { color: var(--brand); font-weight: 600; }
-.text-orange { color: var(--amber); }
-.text-green { color: var(--green); }
-.badge-nopol { border: 1px solid var(--brand-line); padding: 3px 9px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-deep); font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
-.chip { background: var(--brand-soft); color: var(--brand-dark); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.link-blue { color: var(--brand-dark); font-weight: 600; }
+.col-sumber { color: var(--ink-soft); font-weight: 600; }
+
+/* Uang jalan & pendapatan: warna teks saja, tanpa latar */
+.text-orange, .history-table tbody td.text-orange, .history-table tfoot td.text-orange {
+    color: var(--money-out) !important; font-weight: 700; background: transparent !important;
+}
+.text-green, .history-table tbody td.text-green, .history-table tfoot td.text-green {
+    color: var(--money-in) !important; font-weight: 700; background: transparent !important;
+}
+.history-table tbody tr:hover td.text-orange,
+.history-table tbody tr:hover td.text-green { background: var(--surface-alt) !important; }
+
+.badge-nopol {
+    border: 1px solid var(--brand-line); padding: 3px 9px; border-radius: 6px; background: var(--brand-soft);
+    color: var(--brand-deep); font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+}
+.chip {
+    background: var(--surface-alt); color: var(--ink-soft); border: 1px solid var(--line);
+    padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+}
 .empty-state { text-align: center; padding: 36px 20px !important; color: var(--muted); font-weight: 500; }
 
 .action-buttons { display: flex; gap: 6px; }
 .btn-edit-sm, .btn-delete-sm, .btn-plain-sm {
-    border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.8rem; font-family: inherit;
+    border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.78rem; font-family: inherit;
     transition: background-color 0.15s ease; white-space: nowrap;
 }
 .btn-edit-sm { background: var(--brand-soft); color: var(--brand-dark); }
 .btn-edit-sm:hover { background: #dbeafe; }
-.btn-delete-sm { background: #fff1f2; color: var(--danger); }
+.btn-delete-sm { background: #fff1f2; color: var(--money-out); }
 .btn-delete-sm:hover { background: #ffe4e6; }
-.btn-plain-sm { background: #f1f5f9; color: #475569; }
-.btn-plain-sm:hover { background: #e2e8f0; }
+.btn-plain-sm { background: var(--line-soft); color: var(--ink-soft); }
+.btn-plain-sm:hover { background: var(--line); }
 
-.footer-note {
-    background-color: var(--brand-soft); padding: 12px 18px; border-radius: 10px;
-    display: flex; align-items: center; gap: 10px; font-size: 0.83rem; color: var(--brand-deep);
-    border: 1px solid var(--brand-line); margin-top: 16px;
+/* Baris total */
+.history-table tfoot td {
+    padding: 13px 18px; background: var(--surface-alt) !important; border-top: 1px solid #cbd5e1;
+    font-size: 0.87rem; font-weight: 800; color: var(--ink); white-space: nowrap;
 }
+.tfoot-label { text-align: right; }
+
+/* Catatan bawah */
+.footer-note {
+    background: var(--surface-alt); padding: 12px 16px; border-radius: 10px;
+    display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted);
+    border: 1px solid var(--line);
+}
+.footer-note .ico { color: var(--brand); }
 
 /* ===== Modal ===== */
 .modal-overlay {
@@ -1234,7 +1352,7 @@ onUnmounted(() => {
 }
 .overlay-top { z-index: 1100; }
 .modal-content {
-    background: #fff; border-radius: 18px; box-shadow: 0 28px 70px -14px rgba(30, 58, 138, 0.45);
+    background: #fff; border-radius: 18px; box-shadow: 0 28px 70px -14px rgba(15, 23, 42, 0.4);
     max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
     animation: modal-in 0.18s ease-out;
 }
@@ -1244,7 +1362,7 @@ onUnmounted(() => {
 
 .modal-header {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 20px 26px; background: var(--brand-soft); border-bottom: 1px solid var(--brand-line);
+    padding: 20px 26px; background: var(--surface-alt); border-bottom: 1px solid var(--line);
 }
 .modal-title-wrap { display: flex; align-items: center; gap: 14px; }
 .modal-icon {
@@ -1255,11 +1373,10 @@ onUnmounted(() => {
 .modal-header h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
 .modal-sub { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
 .close-btn { background: none; border: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--muted); border-radius: 8px; padding: 2px 10px; }
-.close-btn:hover { background: #dbeafe; color: var(--brand-deep); }
+.close-btn:hover { background: var(--line-soft); color: var(--ink); }
 
 .modal-body { padding: 22px 26px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 
-/* Bagian-bagian formulir */
 .form-section {
     display: flex; flex-direction: column; gap: 14px;
     border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 18px; background: #fff;
@@ -1275,8 +1392,8 @@ onUnmounted(() => {
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 .span-2 { grid-column: span 2; }
-.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.82rem; color: #334155; }
-.req { color: var(--danger); font-weight: 700; }
+.form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.82rem; color: var(--ink-soft); }
+.req { color: var(--money-out); font-weight: 700; }
 .opt { color: #94a3b8; font-weight: 500; }
 .form-group input, .form-group select {
     width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; box-sizing: border-box;
@@ -1285,13 +1402,16 @@ onUnmounted(() => {
 }
 .form-group input:hover, .form-group select:hover { border-color: #93c5fd; }
 .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
-.input-locked { background: #f1f5f9 !important; color: var(--muted) !important; cursor: not-allowed; }
+.input-locked { background: var(--line-soft) !important; color: var(--muted) !important; cursor: not-allowed; }
 
 .field-hint { margin: 6px 0 0; font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
-.hint-warn { color: var(--amber); }
-.field-error { margin: 6px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--danger); }
+.hint-warn { color: #b45309; }
+.field-error { margin: 6px 0 0; font-size: 0.78rem; font-weight: 600; color: var(--money-out); }
 .has-error input, .has-error select { border-color: #f43f5e; background: #fff8f9; }
 .has-error input:focus, .has-error select:focus { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18); border-color: #f43f5e; }
+.has-error .input-rp { border-color: #f43f5e; background: #fff8f9; }
+.has-error .input-rp:focus-within { border-color: #f43f5e; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18); }
+.has-error .rp-text, .has-error .suffix-text { background: #ffe4e6; color: var(--money-out); border-color: #fecdd3; }
 .link-btn { background: none; border: none; padding: 0; margin-left: 4px; font: inherit; font-weight: 700; color: var(--brand-dark); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Rute: asal -> tujuan */
@@ -1301,38 +1421,28 @@ onUnmounted(() => {
     border: 1px solid var(--brand-line); display: flex; align-items: center; justify-content: center;
 }
 
-/* Pilihan + tombol kelola */
-.select-row { display: flex; gap: 8px; align-items: stretch; }
-.select-row select { flex: 1; min-width: 0; }
-.btn-manage {
-    display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 10px; cursor: pointer;
-    background: #fff; color: var(--brand-dark); border: 1px solid var(--brand-line); font-family: inherit;
-    font-size: 0.8rem; font-weight: 700; white-space: nowrap; transition: background-color 0.15s ease;
-}
-.btn-manage:hover { background: var(--brand-soft); }
-
 /* Input dengan awalan Rp / akhiran Kg */
 .input-rp { display: flex; align-items: center; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .input-rp:hover { border-color: #93c5fd; }
 .input-rp:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
-.rp-text { background-color: var(--brand-soft); padding: 10px 14px; color: var(--brand-dark); font-weight: 700; border-right: 1px solid var(--brand-line); font-size: 0.88rem; }
-.suffix-text { background-color: var(--brand-soft); padding: 10px 14px; color: var(--brand-dark); font-weight: 700; border-left: 1px solid var(--brand-line); font-size: 0.88rem; }
+.rp-text { background-color: var(--surface-alt); padding: 10px 14px; color: var(--ink-soft); font-weight: 700; border-right: 1px solid var(--line); font-size: 0.88rem; }
+.suffix-text { background-color: var(--surface-alt); padding: 10px 14px; color: var(--ink-soft); font-weight: 700; border-left: 1px solid var(--line); font-size: 0.88rem; }
 .input-rp input { border: none !important; box-shadow: none !important; border-radius: 0 !important; width: 100%; padding: 10px 14px !important; outline: none; font-weight: 700; color: var(--ink); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 
 /* Kartu hasil pendapatan */
 .result-card {
     display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 12px; padding: 14px 16px;
+    background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
 }
-.result-label { display: block; font-weight: 800; font-size: 0.95rem; color: var(--brand-deep); }
+.result-label { display: block; font-weight: 800; font-size: 0.92rem; color: var(--ink); }
 .result-hint { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-.input-readonly-wrapper { background-color: #fff; border-color: var(--brand-line); min-width: 220px; }
-.input-readonly-wrapper:hover { border-color: var(--brand-line); }
-.input-readonly { background-color: transparent !important; color: var(--brand-dark) !important; font-size: 1.1rem !important; }
+.input-readonly-wrapper { background-color: #fff; border-color: var(--line); min-width: 220px; }
+.input-readonly-wrapper:hover { border-color: var(--line); }
+.input-readonly { background-color: transparent !important; color: var(--money-in) !important; font-size: 1.1rem !important; }
 .result-card.is-negative { background: #fff1f2; border-color: #fecdd3; }
-.result-card.is-negative .result-label { color: var(--danger); }
-.result-card.is-negative .result-hint { color: var(--danger); }
-.result-card.is-negative .input-readonly { color: var(--danger) !important; }
+.result-card.is-negative .result-label { color: var(--money-out); }
+.result-card.is-negative .result-hint { color: var(--money-out); }
+.result-card.is-negative .input-readonly { color: var(--money-out) !important; }
 .result-card.is-negative .input-readonly-wrapper { border-color: #fecdd3; }
 
 .modal-actions {
@@ -1350,7 +1460,7 @@ onUnmounted(() => {
 }
 .kelola-add input:focus, .kelola-edit-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
 .kelola-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; max-height: 280px; overflow-y: auto; }
-.kelola-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #eef2f9; }
+.kelola-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
 .kelola-item:last-child { border-bottom: none; }
 .kelola-name { font-weight: 600; font-size: 0.9rem; color: var(--ink); overflow-wrap: anywhere; }
 .kelola-actions { display: flex; gap: 6px; flex-shrink: 0; }
@@ -1361,7 +1471,7 @@ onUnmounted(() => {
 .search-field {
     display: flex; align-items: center; gap: 10px; background: #fff;
     border: 1px solid #cbd5e1; border-radius: 12px; padding: 0 12px; height: 44px;
-    box-shadow: 0 1px 2px rgba(30, 58, 138, 0.05);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .search-field:hover { border-color: #93c5fd; }
@@ -1374,19 +1484,19 @@ onUnmounted(() => {
 .search-field input::placeholder { color: #94a3b8; }
 .search-kbd {
     font-family: inherit; font-size: 0.7rem; font-weight: 600; color: var(--muted);
-    background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 6px; padding: 2px 7px; white-space: nowrap;
+    background: var(--surface-alt); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; white-space: nowrap;
 }
 .search-clear {
-    border: none; background: var(--brand-soft); color: var(--brand-dark); width: 22px; height: 22px; border-radius: 50%;
+    border: none; background: var(--line-soft); color: var(--ink-soft); width: 22px; height: 22px; border-radius: 50%;
     cursor: pointer; font-size: 1rem; line-height: 1; display: flex; align-items: center; justify-content: center;
 }
-.search-clear:hover { background: #dbeafe; }
+.search-clear:hover { background: var(--line); }
 .search-clear:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 .search-results {
     position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 50;
     background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px;
-    box-shadow: 0 18px 40px -12px rgba(30, 58, 138, 0.3);
+    box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.25);
     max-height: 340px; overflow-y: auto;
 }
 .search-item {
@@ -1404,61 +1514,13 @@ onUnmounted(() => {
 .search-item mark, .search-results mark { background: #dbeafe; color: var(--brand-deep); border-radius: 3px; padding: 0 1px; }
 .search-empty { padding: 18px 12px; text-align: center; font-size: 0.85rem; color: var(--muted); }
 
-/* ===== Filter periode ===== */
-.stats-caption { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
-.stats-caption strong { color: var(--brand-deep); }
-
-.filter-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.filter-year label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.8rem; color: #334155; }
-.filter-year select {
-    min-width: 110px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
-    font-family: inherit; font-size: 0.9rem; font-weight: 700; color: var(--ink); cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.filter-year select:hover { border-color: #93c5fd; }
-.filter-year select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
-
-.month-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
-.month-chip {
-    display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px;
-    border: 1px solid var(--line); background: #fff; color: #475569; cursor: pointer;
-    font-family: inherit; font-size: 0.82rem; font-weight: 600;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.month-chip:hover { border-color: #93c5fd; background: var(--brand-soft); }
-.month-chip.empty { color: #94a3b8; }
-.month-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); }
-.month-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.chip-count {
-    min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark);
-    font-size: 0.72rem; font-weight: 700; text-align: center; line-height: 18px;
-}
-.month-chip.active .chip-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
-
-.filter-info { margin: 12px 0 14px; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
-.filter-info strong { color: var(--ink); }
-
-/* Baris total di bawah tabel */
-.history-table tfoot td {
-    padding: 14px 20px; background: var(--brand-soft); border-top: 2px solid var(--brand-line);
-    font-size: 0.88rem; font-weight: 800; color: var(--brand-deep); white-space: nowrap;
-}
-.history-table tfoot td.text-orange { color: var(--amber); }
-.history-table tfoot td.text-green { color: var(--green); }
-.tfoot-label { text-align: right; }
-
-/* Kolom Rp / Kg yang belum diisi */
-.has-error .input-rp { border-color: #f43f5e; background: #fff8f9; }
-.has-error .input-rp:focus-within { border-color: #f43f5e; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18); }
-.has-error .rp-text, .has-error .suffix-text { background: #ffe4e6; color: var(--danger); border-color: #fecdd3; }
-
-/* Pop up data belum lengkap */
+/* ===== Pop up data belum lengkap ===== */
 .overlay-alert { z-index: 1200; }
 .alert-modal { width: 420px; max-width: 95vw; }
 .alert-body { padding: 28px 26px 8px; text-align: center; overflow-y: auto; }
 .alert-icon {
     width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 14px;
-    background: #fff1f2; color: var(--danger); border: 1px solid #fecdd3;
+    background: #fff1f2; color: var(--money-out); border: 1px solid #fecdd3;
     display: flex; align-items: center; justify-content: center;
 }
 .alert-icon .ico { width: 26px; height: 26px; }
@@ -1479,13 +1541,68 @@ onUnmounted(() => {
 /* Kelola tahun */
 .filter-year .select-row { align-items: stretch; }
 .tahun-alasan { font-size: 0.78rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.chip-aktif { margin-left: 8px; font-size: 0.72rem; }
+.chip-aktif { margin-left: 8px; font-size: 0.7rem; }
 .tahun-note { margin: 0; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
 
 /* Sorotan sebentar pada baris yang baru disimpan */
-@keyframes flash-row { from { background-color: #bfdbfe; } to { background-color: #fff; } }
+@keyframes flash-row { from { background-color: #dbeafe; } to { background-color: #fff; } }
 .row-flash td { animation: flash-row 2s ease-out; }
-@media (prefers-reduced-motion: reduce) { .row-flash td { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .row-flash td, .modal-content { animation: none; }
+}
+
+/* ===== Kartu ringkasan: ikon + latar ===== */
+.card-head { display: flex; align-items: center; gap: 10px; }
+.card-ico {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.card-ico svg { width: 18px; height: 18px; }
+
+/* Total perjalanan = biru muda */
+.stats-grid .stat-card:first-child {
+    background: #eef4ff;
+    border-color: #93c5fd;
+    border-left-color: var(--brand);
+}
+.stats-grid .stat-card:first-child .card-ico { background: #dbeafe; color: var(--brand-dark); }
+
+/* Total ongkos mobil = biru tua, teks putih */
+.stats-grid .stat-card:nth-child(2) {
+    background: var(--brand-dark);
+    border-color: var(--brand-dark);
+    border-left-color: var(--brand-deep);
+    box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
+}
+.stats-grid .stat-card:nth-child(2) .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card:nth-child(2) .stat-value { color: #fff; }
+
+/* Total uang jalan = merah, teks putih */
+.stats-grid .stat-card.stat-amber {
+    background: #dc2626;
+    border-color: #dc2626;
+    border-left-color: #b91c1c;
+    box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
+}
+.stats-grid .stat-card.stat-amber .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card.stat-amber .stat-value { color: #fff; }
+
+/* Total pendapatan = hijau, teks putih */
+.stats-grid .stat-card.stat-green {
+    background: #15803d;
+    border-color: #15803d;
+    border-left-color: #166534;
+    box-shadow: 0 8px 24px -12px rgba(21, 128, 61, 0.6);
+}
+.stats-grid .stat-card.stat-green .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card.stat-green .stat-value { color: #fff; }
+
+.stats-grid .stat-card:nth-child(2) .card-ico,
+.stats-grid .stat-card.stat-amber .card-ico,
+.stats-grid .stat-card.stat-green .card-ico {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
 
 /* Responsif */
 @media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1502,113 +1619,120 @@ onUnmounted(() => {
     .form-section { padding: 14px; }
     .input-readonly-wrapper { min-width: 0; width: 100%; }
     .actions-note { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .modal-content { animation: none; }
+    .main-card { padding: 18px 14px; }
 }
 
-.history-table tbody td.col-sumber {
-    color: #000;
-    font-weight: 700;
+/* ===== TAMPILAN BERWARNA + GARIS PEMBATAS TABEL ===== */
+
+/* Kartu utama dan filter */
+.main-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+    border: 1.5px solid #bfdbfe;
+}
+.filter-bar {
+    background: #eaf2ff;
+    border: 1.5px solid #93c5fd;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+.filter-year label { color: #1e40af; }
+.month-chip { background: #fff; border-color: #bfdbfe; color: #1e40af; }
+.month-chip:hover { background: #dbeafe; border-color: #60a5fa; }
+.month-chip.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: #1d4ed8; }
+.month-chip.empty { color: #94a3b8; background: #f8fafc; }
+.month-chip.empty .chip-count { background: #e2e8f0; color: #64748b; }
+
+/* Pembungkus tabel */
+.table-wrapper {
+    border: 1.5px solid #60a5fa;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 10px -4px rgba(37, 99, 235, 0.25);
+}
+.table-title {
+    background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #3b82f6);
+    color: #fff;
 }
 
-.page-container {
-    --red: #dc2626;
-    --red-dark: #b91c1c;
-    --red-soft: #fef2f2;
-    --red-line: #fecaca;
-
-    --green: #16a34a;
-    --green-dark: #15803d;
-    --green-soft: #f0fdf4;
-    --green-line: #bbf7d0;
-
-    --muted: #475569;   /* teks pendukung lebih gelap, lebih mudah dibaca */
+/* Judul kolom */
+.history-table thead th {
+    background: #dbeafe;
+    color: #1e3a8a;
+    border-bottom: 2px solid #60a5fa;
+    border-right: 1px solid #bfdbfe;
 }
+.history-table thead th:last-child { border-right: none; }
+.history-table thead th:nth-child(9) { color: #1d4ed8; }          /* Ongkos mobil */
+.history-table thead th:nth-child(10) { color: #dc2626; }         /* Uang jalan */
+.history-table thead th:nth-child(12) { color: #16a34a; }         /* Pendapatan */
 
-/* ---------- Kartu ringkasan ---------- */
-.stats-grid .stat-card:nth-child(2) .stat-value { color: var(--brand-dark); }      /* Total ongkos mobil */
-
-.stat-card.stat-amber {                                                             /* Total uang jalan */
-    background: var(--red-soft);
-    border-color: var(--red-line);
-    border-left-color: var(--red);
+/* Garis pembatas sel (kolom dan baris) */
+.history-table th,
+.history-table td {
+    border-right: 1px solid #d6e4f7;
+    border-bottom: 1px solid #d6e4f7;
 }
-.stat-card.stat-amber .stat-label { color: var(--red-dark); }
-.stat-card.stat-amber .stat-value { color: var(--red); }
+.history-table th:last-child,
+.history-table td:last-child { border-right: none; }
+.history-table tbody tr:last-child td { border-bottom: 1px solid #d6e4f7; }
 
-.stat-card.stat-green {                                                             /* Total pendapatan */
-    background: var(--green-soft);
-    border-color: var(--green-line);
-    border-left-color: var(--green);
-}
-.stat-card.stat-green .stat-label { color: var(--green-dark); }
-.stat-card.stat-green .stat-value { color: var(--green-dark); }
+/* Isi tabel: tanpa background merah/hijau, pakai zebra biru muda */
+.history-table tbody td { background: transparent !important; }
+.history-table tbody tr { background: #ffffff !important; }
+.history-table tbody tr:nth-child(even) { background: #f5f9ff !important; }
+.history-table tbody tr:hover { background: #e8f1ff !important; }
 
-/* ---------- Tabel ---------- */
-.history-table td { border-bottom-color: #e2e8f0; }
-.text-gray { color: #64748b; }                                                      /* No & sumber uang jalan: lebih kontras */
+.history-table tbody td.sticky-col { background: #ffffff !important; }
+.history-table tbody tr:nth-child(even) td.sticky-col { background: #f5f9ff !important; }
+.history-table tbody tr:hover td.sticky-col { background: #e8f1ff !important; }
 
-/* Ongkos mobil = biru */
-.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
+/* Warna teks tetap dipertahankan, hanya latarnya yang dihapus */
+.history-table tbody td.text-orange { color: #dc2626; font-weight: 800; }
+.history-table tbody td.text-green { color: #16a34a; font-weight: 800; }
 
-/* Uang jalan = merah */
-.history-table tbody td.text-orange {
-    color: var(--red);
-    font-weight: 800;
-    background: var(--red-soft);
-}
-/* Pendapatan = hijau */
-.history-table tbody td.text-green {
-    color: var(--green);
-    font-weight: 800;
-    background: var(--green-soft);
-}
-.history-table tbody tr:hover td.text-orange { background: #fee2e2; }
-.history-table tbody tr:hover td.text-green  { background: #dcfce7; }
+/* Warna isi kolom lain agar lebih berwarna */
+.link-blue { color: #1d4ed8; }
+.chip { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
+.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: #1e3a8a; }
+.history-table tbody td.col-sumber { color: #3730a3; font-weight: 700; }
+.history-table tbody td.font-bold.num:nth-child(9) { color: #1d4ed8; }
+.history-table tbody td.text-gray { color: #64748b; }
 
 /* Baris total */
-.history-table tfoot td.num:not(.text-orange):not(.text-green) { color: var(--brand-dark); }
-.history-table tfoot td.text-orange { color: var(--red-dark); background: #fee2e2; }
-.history-table tfoot td.text-green  { color: var(--green-dark); background: #dcfce7; }
-
-/* Label kecil (nopol, muatan) sedikit lebih tegas */
-.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: var(--brand-deep); }
-.chip { background: #dbeafe; color: var(--brand-deep); }
-
-/* ---------- Formulir: kartu pendapatan bersih ---------- */
-.result-card { background: var(--green-soft); border-color: var(--green-line); }
-.result-card .result-label { color: var(--green-dark); }
-.result-card .input-readonly-wrapper { border-color: var(--green-line); }
-.result-card .rp-text { background: #dcfce7; color: var(--green-dark); border-right-color: var(--green-line); }
-.result-card .input-readonly { color: var(--green-dark) !important; }
-
-/* Kalau uang jalan lebih besar dari ongkos -> kartu berubah merah */
-.result-card.is-negative { background: var(--red-soft); border-color: var(--red-line); }
-.result-card.is-negative .result-label,
-.result-card.is-negative .result-hint { color: var(--red-dark); }
-.result-card.is-negative .input-readonly-wrapper { border-color: var(--red-line); }
-.result-card.is-negative .rp-text { background: #fee2e2; color: var(--red-dark); border-right-color: var(--red-line); }
-.result-card.is-negative .input-readonly { color: var(--red) !important; }
-
-/* Hilangkan latar merah/hijau/oranye di tabel, warna teks tetap */
-.history-table tbody td.text-orange,
-.history-table tbody td.text-red,
-.history-table tbody td.text-green,
-.history-table tbody td.cell-desc ~ td.text-orange {
-    background: #fff !important;
-}
-
-.history-table tbody tr:hover td.text-orange,
-.history-table tbody tr:hover td.text-red,
-.history-table tbody tr:hover td.text-green,
-.history-table tbody tr:hover td.cell-desc ~ td.text-orange {
-    background: #f6f9ff !important;
-}
-
-/* Baris total kembali ke latar biru muda seperti kolom lainnya */
 .history-table tfoot td {
-    background: var(--brand-soft) !important;
+    background: #dbeafe !important;
+    border-top: 2px solid #60a5fa;
+    color: #1e3a8a;
+}
+.history-table tfoot td:nth-child(10) { color: #dc2626 !important; }
+.history-table tfoot td:nth-child(12) { color: #15803d !important; }
+
+/* Tombol aksi lebih berwarna */
+.btn-edit-sm { background: #dbeafe; color: #1d4ed8; }
+.btn-edit-sm:hover { background: #bfdbfe; }
+.btn-delete-sm { background: #fee2e2; color: #b91c1c; }
+.btn-delete-sm:hover { background: #fecaca; }
+
+/* Catatan bawah */
+.footer-note { background: #e0edff; border: 1.5px solid #93c5fd; }
+
+
+/* ===== RATA TENGAH SELURUH KOLOM TABEL + ASAL & TUJUAN TEBAL ===== */
+.history-table th,
+.history-table td {
+    text-align: center !important;
+}
+.history-table tbody td.action-cell,
+.history-table tbody td.sticky-col {
+    text-align: center !important;
+}
+.action-buttons { justify-content: center; }
+
+/* Asal (kolom ke-5) dan Tujuan (kolom ke-7) dibuat tebal */
+.history-table tbody td:nth-child(5),
+.history-table tbody td:nth-child(7) {
+    font-weight: 800;
+    color: var(--ink);
 }
 
 </style>

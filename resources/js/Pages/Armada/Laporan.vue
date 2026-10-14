@@ -29,12 +29,12 @@
                     <span class="badge-nopol">{{ armadaSekarang.plat_nomor }}</span>
                     <span class="identity-sopir">
                         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-                        Sopir tetap: <strong>{{ armadaSekarang.nama_sopir }}</strong>
+                        Sopir Tetap: <strong>{{ armadaSekarang.nama_sopir }}</strong>
                     </span>
                 </div>
             </div>
             <div class="identity-period">
-                <span class="identity-period-label">Periode laporan</span>
+                <span class="identity-period-label">Periode Laporan</span>
                 <strong>{{ labelPeriode }}</strong>
             </div>
         </section>
@@ -62,22 +62,37 @@
         <!-- Ringkasan keuangan: pemasukan - pengeluaran = pendapatan bersih -->
         <section class="money-grid">
             <div class="money-card">
-                <span class="stat-label">Pemasukan</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/></svg>
+                    </span>
+                    <span class="stat-label">Pemasukan</span>
+                </div>
                 <strong class="money-value">{{ formatRupiah(ringkas.ongkos) }}</strong>
                 <span class="stat-sub">Ongkos mobil dari {{ ringkas.trip }} perjalanan</span>
             </div>
 
             <div class="money-card money-out">
-                <span class="stat-label">Pengeluaran</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+                    </span>
+                    <span class="stat-label">Pengeluaran</span>
+                </div>
                 <strong class="money-value">{{ formatRupiah(ringkas.pengeluaran) }}</strong>
                 <div class="money-lines">
-                    <span>Uang jalan <b>{{ formatRupiah(ringkas.uj) }}</b></span>
-                    <span>Biaya servis <b>{{ formatRupiah(ringkas.servis) }}</b></span>
+                    <span>Uang Jalan <b>{{ formatRupiah(ringkas.uj) }}</b></span>
+                    <span>Biaya Servis <b>{{ formatRupiah(ringkas.servis) }}</b></span>
                 </div>
             </div>
 
             <div class="money-card money-net" :class="{ negatif: ringkas.bersih < 0 }">
-                <span class="stat-label">Pendapatan bersih</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
+                    </span>
+                    <span class="stat-label">Pendapatan Bersih</span>
+                </div>
                 <strong class="money-value">{{ formatRupiah(ringkas.bersih) }}</strong>
                 <span class="stat-sub">
                     <template v-if="ringkas.bersih < 0">Pengeluaran lebih besar dari pemasukan</template>
@@ -89,41 +104,61 @@
         <!-- Angka pendukung -->
         <section class="stats-grid">
             <div class="stat-card">
-                <span class="stat-label">Total perjalanan</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    </span>
+                    <span class="stat-label">Total Perjalanan</span>
+                </div>
                 <strong class="stat-value">{{ ringkas.trip }}</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Total tonase</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+                    </span>
+                    <span class="stat-label">Total Tonase</span>
+                </div>
                 <strong class="stat-value">{{ formatNumber(ringkas.tonase) || 0 }} Kg</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Jumlah servis</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>
+                    </span>
+                    <span class="stat-label">Jumlah Servis</span>
+                </div>
                 <strong class="stat-value">{{ ringkas.jumlahServis }}</strong>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Pendapatan sebelum servis</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+                    </span>
+                    <span class="stat-label">Pendapatan Sebelum Servis</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.pendTrip) }}</strong>
-                <span class="stat-sub">Ongkos dikurangi uang jalan</span>
+                <span class="stat-sub">Ongkos Dikurangi Uang Jalan</span>
             </div>
         </section>
 
         <!-- Rincian -->
         <section class="breakdown-grid">
             <div class="panel">
-                <h3 class="panel-title">Cara menghitung pendapatan bersih</h3>
+                <h3 class="panel-title">Cara Menghitung Pendapatan Bersih</h3>
                 <div class="flow">
                     <div class="flow-row">
                         <span class="flow-op plus">+</span>
                         <div class="flow-text">
-                            <span class="flow-name">Ongkos mobil</span>
-                            <small>{{ ringkas.trip }} perjalanan</small>
+                            <span class="flow-name">Ongkos Mobil</span>
+                            <small>{{ ringkas.trip }} Perjalanan</small>
                         </div>
                         <strong class="flow-val">{{ formatRupiah(ringkas.ongkos) }}</strong>
                     </div>
                     <div class="flow-row">
                         <span class="flow-op minus">−</span>
                         <div class="flow-text">
-                            <span class="flow-name">Uang jalan</span>
+                            <span class="flow-name">Uang Jalan</span>
                             <small>Diberikan ke sopir</small>
                         </div>
                         <strong class="flow-val">{{ formatRupiah(ringkas.uj) }}</strong>
@@ -131,7 +166,7 @@
                     <div class="flow-row subtotal">
                         <span class="flow-op equal">=</span>
                         <div class="flow-text">
-                            <span class="flow-name">Pendapatan perjalanan</span>
+                            <span class="flow-name">Pendapatan Perjalanan</span>
                             <small>Sama dengan total di History Mobil</small>
                         </div>
                         <strong class="flow-val">{{ formatRupiah(ringkas.pendTrip) }}</strong>
@@ -139,7 +174,7 @@
                     <div class="flow-row">
                         <span class="flow-op minus">−</span>
                         <div class="flow-text">
-                            <span class="flow-name">Biaya servis</span>
+                            <span class="flow-name">Biaya Servis</span>
                             <small>Barang {{ formatRupiah(ringkas.servisBarang) }} + jasa {{ formatRupiah(ringkas.servisJasa) }}</small>
                         </div>
                         <strong class="flow-val">{{ formatRupiah(ringkas.servis) }}</strong>
@@ -147,7 +182,7 @@
                     <div class="flow-row total" :class="{ negatif: ringkas.bersih < 0 }">
                         <span class="flow-op equal">=</span>
                         <div class="flow-text">
-                            <span class="flow-name">Pendapatan bersih</span>
+                            <span class="flow-name">Pendapatan Bersih</span>
                             <small>Setelah uang jalan dan servis</small>
                         </div>
                         <strong class="flow-val">{{ formatRupiah(ringkas.bersih) }}</strong>
@@ -156,11 +191,11 @@
             </div>
 
             <div class="panel">
-                <h3 class="panel-title">Pendapatan per muatan</h3>
+                <h3 class="panel-title">Pendapatan per Muatan</h3>
                 <div v-if="perMuatan.length" class="bar-list">
                     <div v-for="m in perMuatan" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} trip</small></span>
+                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} Trip</small></span>
                             <span class="bar-val" :class="{ 'text-red': m.nilai < 0 }">{{ formatRupiah(m.nilai) }}</span>
                         </div>
                         
@@ -190,7 +225,7 @@
                 <div v-if="perKategori.length" class="bar-list">
                     <div v-for="m in perKategori" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} servis</small></span>
+                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} Servis</small></span>
                             <span class="bar-val">{{ formatRupiah(m.nilai) }}</span>
                         </div>
                         <div class="bar-track"><div class="bar-fill bar-amber" :style="{ width: m.persen + '%' }"></div></div>
@@ -205,7 +240,7 @@
             <!-- Rekap per bulan: gabungan perjalanan + servis -->
             <div class="table-wrapper">
                 <div class="table-title">
-                    Rekap per bulan {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }}
+                    Rekap per Bulan {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }}
                 </div>
                 <div class="table-responsive">
                     <table class="history-table table-bulan">
@@ -215,9 +250,9 @@
                                 <th class="num">Perjalanan</th>
                                 <th class="num">Servis</th>
                                 <th class="num">Pemasukan</th>
-                                <th class="num">Uang jalan</th>
-                                <th class="num">Biaya servis</th>
-                                <th class="num">Pendapatan bersih</th>
+                                <th class="num">Uang Jalan</th>
+                                <th class="num">Biaya Servis</th>
+                                <th class="num">Pendapatan Bersih</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -252,7 +287,7 @@
             <!-- Rincian perjalanan -->
             <div class="table-wrapper">
                 <div class="table-title">
-                    Rincian perjalanan · {{ labelPeriode }}
+                    Rincian Perjalanan · {{ labelPeriode }}
                 </div>
                 <div class="table-responsive">
                     <table class="history-table">
@@ -264,9 +299,9 @@
                                 <th>Rute</th>
                                 <th>Muatan</th>
                                 <th class="num">Tonase</th>
-                                <th class="num">Ongkos mobil</th>
-                                <th class="num">Uang jalan</th>
-                                <th>Sumber uang jalan</th>
+                                <th class="num">Ongkos Mobil</th>
+                                <th class="num">Uang Jalan</th>
+                                <th>Sumber Uang Jalan</th>
                                 <th class="num">Pendapatan</th>
                                 <th>Keterangan</th>
                             </tr>
@@ -307,7 +342,7 @@
             <!-- Rincian servis -->
             <div class="table-wrapper">
                 <div class="table-title">
-                    Rincian servis · {{ labelPeriode }}
+                    Rincian Servis · {{ labelPeriode }}
                 </div>
                 <div class="table-responsive">
                     <table class="history-table">
@@ -317,10 +352,10 @@
                                 <th>Tanggal</th>
                                 <th>Sopir</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi / perbaikan</th>
-                                <th class="num">Harga barang</th>
-                                <th class="num">Tarif jasa</th>
-                                <th class="num">Total biaya</th>
+                                <th>Deskripsi & perbaikan</th>
+                                <th class="num">Harga Barang</th>
+                                <th class="num">Tarif Jasa</th>
+                                <th class="num">Total Biaya</th>
                                 <th>Keterangan</th>
                             </tr>
                         </thead>
@@ -793,6 +828,15 @@ const exportCsv = () => {
     .money-lines { display: flex !important; flex-direction: column !important; gap: 1px !important; font-size: 8pt !important; }
     .stat-label { font-size: 8pt !important; }
     .stat-sub { font-size: 7.5pt !important; }
+
+    /* Ikon pada kartu: kecil, garis hitam */
+    .card-head { display: flex !important; align-items: center !important; gap: 6px !important; }
+    .card-ico {
+        width: 18px !important; height: 18px !important; flex: none !important;
+        display: flex !important; align-items: center !important; justify-content: center !important;
+        border: 1px solid #000 !important; border-radius: 5px !important;
+    }
+    .card-ico svg { width: 11px !important; height: 11px !important; }
 
     /* Angka pendukung (Total perjalanan, Total tonase, Jumlah servis, dll) */
     .stats-grid {
@@ -1383,5 +1427,39 @@ const exportCsv = () => {
 }
 
 
+/* ===== IKON PADA KARTU RINGKASAN & ANGKA PENDUKUNG ===== */
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.card-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.card-ico svg {
+    width: 18px;
+    height: 18px;
+}
 
+/* Kartu berlatar warna (pemasukan, pengeluaran, pendapatan bersih): ikon putih di atas kotak transparan */
+.money-card .card-ico {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+}
+
+/* Kartu kecil: ikon biru; kartu ke-4 (pendapatan sebelum servis) hijau */
+.stat-card .card-ico {
+    background: #dbeafe;
+    color: var(--brand-dark);
+}
+.stats-grid .stat-card:nth-child(4) .card-ico {
+    background: #dcfce7;
+    color: var(--green-dark);
+}
 </style>

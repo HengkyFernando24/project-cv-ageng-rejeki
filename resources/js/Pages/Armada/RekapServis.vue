@@ -59,20 +59,40 @@
         <!-- Ringkasan -->
         <p class="stats-caption">Ringkasan untuk <strong>{{ labelPeriode }}</strong></p>
         <section class="stats-grid">
-            <div class="stat-card">
-                <span class="stat-label">Jumlah servis</span>
+            <div class="stat-card stat-servis">
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                    </span>
+                    <span class="stat-label">Jumlah servis</span>
+                </div>
                 <strong class="stat-value">{{ ringkas.jumlah }}</strong>
             </div>
-            <div class="stat-card">
-                <span class="stat-label">Total harga barang</span>
+            <div class="stat-card stat-barang">
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                    </span>
+                    <span class="stat-label">Total harga barang</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.barang) }}</strong>
             </div>
-            <div class="stat-card">
-                <span class="stat-label">Total tarif jasa</span>
+            <div class="stat-card stat-jasa">
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+                    </span>
+                    <span class="stat-label">Total tarif jasa</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.jasa) }}</strong>
             </div>
             <div class="stat-card stat-green">
-                <span class="stat-label">Total biaya servis</span>
+                <div class="card-head">
+                    <span class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
+                    </span>
+                    <span class="stat-label">Total biaya servis</span>
+                </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.total) }}</strong>
             </div>
         </section>
@@ -1444,7 +1464,7 @@ onUnmounted(() => {
 /* WARNA LEBIH JELAS: harga barang = biru, tarif jasa = oranye, total biaya = merah */
 
 .page-container {
-    /* Warna dikumpulkan di sini. Mau ganti warna total biaya (misalnya jadi hijau)? Ubah tiga baris --total di bawah. */
+    /* Warna dikumpulkan di sini. Mau ganti warna total biaya (misalnya jadi hijau)? Ubah baris --total di bawah. */
     --jasa: #b45309;
     --jasa-accent: #d97706;
     --jasa-soft: #fffbeb;
@@ -1457,25 +1477,6 @@ onUnmounted(() => {
 
     --muted: #475569;   /* teks pendukung lebih gelap, lebih mudah dibaca */
 }
-
-/* ---------- Kartu ringkasan ---------- */
-.stats-grid .stat-card:nth-child(2) .stat-value { color: var(--brand-dark); }       /* Total harga barang */
-
-.stats-grid .stat-card:nth-child(3) {                                                /* Total tarif jasa */
-    background: var(--jasa-soft);
-    border-color: var(--jasa-line);
-    border-left-color: var(--jasa-accent);
-}
-.stats-grid .stat-card:nth-child(3) .stat-label,
-.stats-grid .stat-card:nth-child(3) .stat-value { color: var(--jasa); }
-
-.stat-card.stat-green {                                                              /* Total biaya servis */
-    background: var(--total-soft);
-    border-color: var(--total-line);
-    border-left-color: var(--total);
-}
-.stat-card.stat-green .stat-label { color: var(--total-dark); }
-.stat-card.stat-green .stat-value { color: var(--total); }
 
 /* ---------- Tabel ---------- */
 .history-table td { border-bottom-color: #e2e8f0; }
@@ -1533,5 +1534,74 @@ onUnmounted(() => {
 /* Baris total kembali ke latar biru muda seperti kolom lainnya */
 .history-table tfoot td {
     background: var(--brand-soft) !important;
+}
+
+/* ===== IKON + LATAR WARNA KARTU RINGKASAN ===== */
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.card-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.card-ico svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Jumlah servis = latar biru muda, ikon biru */
+.stats-grid .stat-card.stat-servis {
+    background: #eef4ff;
+    border-color: #93c5fd;
+    border-left-color: var(--brand);
+}
+.stats-grid .stat-card.stat-servis .card-ico {
+    background: #dbeafe;
+    color: var(--brand-dark);
+}
+
+/* Total harga barang = latar biru tua, teks putih */
+.stats-grid .stat-card.stat-barang {
+    background: var(--brand-dark);
+    border-color: var(--brand-dark);
+    border-left-color: var(--brand-deep);
+    box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
+}
+.stats-grid .stat-card.stat-barang .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card.stat-barang .stat-value { color: #fff; }
+
+/* Total tarif jasa = latar oranye, teks putih */
+.stats-grid .stat-card.stat-jasa {
+    background: var(--jasa-accent);
+    border-color: var(--jasa-accent);
+    border-left-color: var(--jasa);
+    box-shadow: 0 8px 24px -12px rgba(217, 119, 6, 0.6);
+}
+.stats-grid .stat-card.stat-jasa .stat-label { color: rgba(255, 255, 255, 0.9); }
+.stats-grid .stat-card.stat-jasa .stat-value { color: #fff; }
+
+/* Total biaya servis = latar merah, teks putih */
+.stats-grid .stat-card.stat-green {
+    background: var(--total);
+    border-color: var(--total);
+    border-left-color: var(--total-dark);
+    box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
+}
+.stats-grid .stat-card.stat-green .stat-label { color: rgba(255, 255, 255, 0.85); }
+.stats-grid .stat-card.stat-green .stat-value { color: #fff; }
+
+/* Ikon pada kartu berlatar warna: putih di atas kotak transparan */
+.stats-grid .stat-card.stat-barang .card-ico,
+.stats-grid .stat-card.stat-jasa .card-ico,
+.stats-grid .stat-card.stat-green .card-ico {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
 }
 </style>

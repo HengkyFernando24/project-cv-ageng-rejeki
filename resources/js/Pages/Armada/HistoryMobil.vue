@@ -491,9 +491,9 @@
                                 <label>Sumber uang jalan <span class="req">*</span></label>
                                 <select v-model="form.sumber_uang_jalan">
                                     <option value="" disabled>Pilih sumber uang jalan</option>
-                                    <option value="KEU BESAR">KEU BESAR</option>
-                                    <option value="CV.Ageng Rejeki">CV.Ageng Rejeki</option>
                                     <option value="Keuangan Kendaraan">Keuangan Kendaraan</option>
+                                    <option value="CV.Ageng Rejeki">CV.Ageng Rejeki</option>
+                                    <option value="KEU BESAR">KEU BESAR</option>
                                 </select>
                                 <p v-if="errors.sumber_uang_jalan" class="field-error">{{ errors.sumber_uang_jalan }}</p>
                             </div>

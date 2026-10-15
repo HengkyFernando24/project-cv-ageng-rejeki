@@ -15,6 +15,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call([
+            AdminSeeder::class, // Tambahkan baris ini
+        ]);
         // User::factory(10)->create();
 
         User::factory()->create([

@@ -2815,4 +2815,14 @@ onUnmounted(() => {
 .kelola-item:hover {
     transform: none !important;
 }
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA BADGE SOPIR TETAP =====
+   ===================================================================== */
+.badge-blue {
+    transition: none !important;
+}
+.badge-blue:hover {
+    transform: none !important;
+    box-shadow: 0 4px 12px -6px rgba(79, 70, 229, 0.5) !important; /* kembali ke bayangan awal */
+}
 </style>

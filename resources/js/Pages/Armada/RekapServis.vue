@@ -206,7 +206,7 @@
                                 <th>Sopir</th>
                                 <th>Nopol</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi / perbaikan</th>
+                                <th>Deskripsi & perbaikan</th>
                                 <th class="num">Harga barang</th>
                                 <th class="num">Tarif jasa</th>
                                 <th class="num">Total biaya</th>
@@ -2549,5 +2549,21 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
     .stats-grid .stat-card, .btn-primary { transition: none; }
     .stats-grid .stat-card:hover, .btn-primary:hover { transform: none; }
+}
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA MENU KELOLA PILIHAN TAHUN =====
+   ===================================================================== */
+.kelola-list {
+    transition: none !important;
+}
+.kelola-list:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+.kelola-item {
+    transition: background 0.2s ease !important; /* Biarkan transisi warna latar saja */
+}
+.kelola-item:hover {
+    transform: none !important;
 }
 </style>

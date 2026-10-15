@@ -559,16 +559,12 @@ onUnmounted(() => {
     .sidebar { display: none !important; }
     @page { size: A4 landscape; margin: 0.8cm; }
 
-    /* Paksa warna latar tetap tercetak walau "Background graphics" di jendela cetak sedang mati.
-       Ditaruh di style global (tanpa scoped) supaya berlaku ke semua elemen halaman. */
     html, body, * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
     }
 
-    /* Semua pembungkus di atas halaman ini (layout, main-content, dll) dijadikan blok biasa tanpa tinggi tetap,
-       supaya isi bisa tersambung ke halaman berikutnya dan tidak ada halaman kosong. */
     html, body,
     *:has(.page-container) {
         display: block !important;
@@ -584,6 +580,56 @@ onUnmounted(() => {
         break-inside: auto !important;
         page-break-before: auto !important;
         page-break-inside: auto !important;
+    }
+
+    /* ===== HITAM PUTIH SAAT CETAK, KECUALI 6 KARTU RINGKASAN ===== */
+
+    /* 1. Paksa SEMUA elemen halaman jadi hitam putih */
+    .page-container *:not(.stats-grid):not(.stat-card):not(.stat-card *) {
+        color: #000 !important;
+        background: #fff !important;
+        background-image: none !important;
+        border-color: #999 !important;
+        box-shadow: none !important;
+        -webkit-text-fill-color: initial !important;
+        text-fill-color: initial !important;
+    }
+
+    /* 2. Kembalikan warna asli 6 kartu ringkasan */
+    .stats-grid,
+    .stat-card,
+    .stat-card * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+
+    /* ---- Warna solid untuk cetak (tanpa gradasi) ---- */
+.print-kop { background: #1e3a8a !important; }
+.stat-card.kt-trip   { background: #dbeafe !important; }
+.stat-card.kt-tonase { background: #1d4ed8 !important; }
+.stat-card.kt-uj     { background: #dc2626 !important; }
+.stat-card.kt-pend   { background: #15803d !important; }
+.stat-card.kt-servis { background: #d97706 !important; }
+.stat-card.kt-bersih { background: #1e3a8a !important; }
+.stat-card.kt-bersih.negatif { background: #9f1239 !important; }
+.history-table thead th { background: #dbeafe !important; }
+.history-table tfoot td { background: #dbeafe !important; }
+.print-note { background: #eff6ff !important; }
+
+    /* 4. Warna teks kartu gelap = putih, kartu trip = hitam */
+    .stat-card.kt-tonase *, .stat-card.kt-uj *, .stat-card.kt-pend *,
+    .stat-card.kt-servis *, .stat-card.kt-bersih * {
+        color: #fff !important;
+        background: transparent !important;
+        background-image: none !important;
+        border-color: transparent !important;
+    }
+    .stat-card.kt-trip * {
+        color: #0f172a !important;
+        background: transparent !important;
+        background-image: none !important;
+        border-color: transparent !important;
     }
 }
 </style>
@@ -1138,7 +1184,7 @@ onUnmounted(() => {
     /* Kop berwarna */
     .print-kop {
         display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
-        background: linear-gradient(90deg, #1e3a8a, #1d4ed8 60%, #3b82f6); color: #fff;
+        background: #1d4ed8; color: #fff;
         border-bottom: 3px solid #f59e0b; border-radius: 6px 6px 0 0;
         padding: 10px 14px; margin-bottom: 10px;
     }

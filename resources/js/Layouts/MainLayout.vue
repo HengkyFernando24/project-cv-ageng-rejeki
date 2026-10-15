@@ -11,7 +11,7 @@
             <header class="header no-print" :class="{ 'is-scrolled': isScrolled }">
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
-                    <h1 class="header-title">MANAJEMEN ARMADA CV. AGENG REJEKI</h1>
+                    <h1 class="header-title">MANAJEMEN ARMADA CV AGENG REJEKI</h1>
                     <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
                 </div>
 

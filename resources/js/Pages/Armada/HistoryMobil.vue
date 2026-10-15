@@ -2688,16 +2688,11 @@ onUnmounted(() => {
     transform: translateY(-3px);
     box-shadow: 0 12px 22px -14px rgba(225, 29, 72, 0.5);
 }
-.kelola-list:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 22px -14px rgba(79, 70, 229, 0.5);
-}
 
-/* ----- Baris pada daftar hasil pencarian & kelola ----- */
+/* ----- Baris pada daftar hasil pencarian ----- */
 .search-item { transition: transform 0.2s ease, background-color 0.2s ease; }
 .search-item:hover { transform: translateX(4px); }
-.kelola-item { transition: transform 0.2s ease, background 0.2s ease; }
-.kelola-item:hover { transform: translateX(3px); }
+
 
 /* ----- Baris tabel: sorotan bergradasi + bayangan tipis (tanpa menggeser tabel) ----- */
 .history-table tbody tr { transition: box-shadow 0.2s ease; }
@@ -2737,8 +2732,6 @@ onUnmounted(() => {
         transform: none !important;
     }
 }
-
-
 
 /* =====================================================================
    ===== HAPUS EFEK TIMBUL PADA TABEL HISTORY ARMADA =====
@@ -2804,5 +2797,22 @@ onUnmounted(() => {
 .history-table tbody tr:hover .chip {
     transform: scale(1.1);
     box-shadow: 0 6px 12px -6px rgba(79, 70, 229, 0.6);
+}
+
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA MENU KELOLA PILIHAN TAHUN =====
+   ===================================================================== */
+.kelola-list {
+    transition: none !important;
+}
+.kelola-list:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+.kelola-item {
+    transition: background 0.2s ease !important; /* Biarkan transisi warna latar saja */
+}
+.kelola-item:hover {
+    transform: none !important;
 }
 </style>

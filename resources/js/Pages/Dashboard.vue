@@ -12,8 +12,15 @@ const siap = ref(false);
 const memuat = ref(false);
 const galat = ref('');
 
+// Jika ada permintaan muat ulang saat data sedang dimuat (misal armada baru saja dihapus),
+// jangan dibuang: catat dulu, lalu muat ulang begitu pemuatan yang berjalan selesai.
+let perluMuatUlang = false;
+
 const muatData = async () => {
-  if (memuat.value) return;
+  if (memuat.value) {
+    perluMuatUlang = true;
+    return;
+  }
   memuat.value = true;
   try {
     const [a, h, s] = await Promise.all([
@@ -31,11 +38,16 @@ const muatData = async () => {
     galat.value = 'Gagal memuat data dari server.';
   } finally {
     memuat.value = false;
+    if (perluMuatUlang) {
+      perluMuatUlang = false;
+      muatData();
+    }
   }
 };
 
 // ===== Pembantu =====
-const norm = (v) => (v || '').toString().toLowerCase().replace(/\s+/g, '');
+// Pencocokan plat sama persis dengan halaman Laporan Armada (abaikan spasi di tepi & huruf besar/kecil)
+const kunciPlat = (v) => (v || '').toString().trim().toLowerCase();
 const num = (v) => Number(v) || 0;
 const kunciBulan = (t) => (t || '').toString().slice(0, 7);
 const tglPendek = (t) => {
@@ -50,13 +62,27 @@ const formatRupiah = (angka) => {
 const formatAngka = (v) => num(v).toLocaleString('id-ID');
 const formatTon = (kg) => (num(kg) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 });
 
+// ===== Rumus keuangan (SAMA dengan halaman Laporan Armada) =====
+// Pendapatan satu perjalanan = ongkos mobil - uang jalan (sama dengan History Mobil)
+const pendapatanTrip = (i) => num(i.ongkos) - num(i.uang_jalan);
+// Biaya satu servis = total dari server, atau harga barang + tarif jasa jika total kosong (sama dengan Rekap Servis)
+const totalServis = (s) => num(s.total) || (num(s.harga_barang) + num(s.tarif_jasa));
+
+// ===== Hanya data milik armada yang MASIH TERDAFTAR =====
+// Riwayat perjalanan & servis dari armada yang sudah dihapus tidak ikut dihitung,
+// sehingga kartu statistik, grafik, tabel, dan daftar periode selalu sinkron.
+const platAktif = computed(() => new Set(armadas.value.map(a => kunciPlat(a.plat_nomor))));
+const milikArmadaAktif = (item) => !!item.nopol && platAktif.value.has(kunciPlat(item.nopol));
+const perjalananAktif = computed(() => perjalanan.value.filter(milikArmadaAktif));
+const servisAktif = computed(() => servis.value.filter(milikArmadaAktif));
+
 // ===== Periode (default: bulan terbaru yang punya data) =====
 const periode = ref(null);
 
 const daftarPeriode = computed(() => {
   const s = new Set();
-  perjalanan.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
-  servis.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
+  perjalananAktif.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
+  servisAktif.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
   return [...s].sort().reverse().map(k => {
     const [y, m] = k.split('-');
     return { key: k, label: `${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}` };
@@ -64,7 +90,12 @@ const daftarPeriode = computed(() => {
 });
 
 watch(daftarPeriode, (list) => {
-  if (periode.value === null) periode.value = list.length ? list[0].key : 'semua';
+  if (periode.value === null) {
+    periode.value = list.length ? list[0].key : 'semua';
+  } else if (periode.value !== 'semua' && !list.some(p => p.key === periode.value)) {
+    // Bulan yang dipilih sudah tidak punya data (misal armadanya dihapus): kembali ke semua waktu
+    periode.value = 'semua';
+  }
 }, { immediate: true });
 
 const labelPeriode = computed(() => {
@@ -73,21 +104,25 @@ const labelPeriode = computed(() => {
 });
 
 const lolos = (item) => !periode.value || periode.value === 'semua' || kunciBulan(item.tanggal) === periode.value;
-const tripPeriode = computed(() => perjalanan.value.filter(lolos));
-const servisPeriode = computed(() => servis.value.filter(lolos));
+const tripPeriode = computed(() => perjalananAktif.value.filter(lolos));
+const servisPeriode = computed(() => servisAktif.value.filter(lolos));
 
 // ===== Kartu statistik =====
 const total = computed(() => {
-  const sum = (list, k) => list.reduce((a, i) => a + num(i[k]), 0);
-  const pend = sum(tripPeriode.value, 'pendapatan');
-  const biayaServis = sum(servisPeriode.value, 'total');
+  const t = tripPeriode.value;
+  const s = servisPeriode.value;
+  const jumlah = (list, fn) => list.reduce((a, i) => a + fn(i), 0);
+
+  const ongkos = jumlah(t, i => num(i.ongkos));
+  const uj = jumlah(t, i => num(i.uang_jalan));
+  const biayaServis = jumlah(s, totalServis);
   return {
-    trip: tripPeriode.value.length,
-    uj: sum(tripPeriode.value, 'uang_jalan'),
-    ongkos: sum(tripPeriode.value, 'ongkos'),
-    tonase: sum(tripPeriode.value, 'tonase'),
+    trip: t.length,
+    uj,
+    ongkos,
+    tonase: jumlah(t, i => num(i.tonase)),
     servis: biayaServis,
-    bersih: pend - biayaServis
+    bersih: ongkos - uj - biayaServis
   };
 });
 
@@ -95,19 +130,19 @@ const total = computed(() => {
 const rekap = computed(() => {
   const baris = {};
   armadas.value.forEach(a => {
-    baris[norm(a.plat_nomor)] = {
+    baris[kunciPlat(a.plat_nomor)] = {
       plat: a.plat_nomor, armada: a.nama_armada, sopir: a.nama_sopir || '-',
       trip: 0, tonase: 0, uj: 0, ongkos: 0, pend: 0, servis: 0
     };
   });
   tripPeriode.value.forEach(h => {
-    const r = baris[norm(h.nopol)];
+    const r = baris[kunciPlat(h.nopol)];
     if (!r) return;
-    r.trip += 1; r.tonase += num(h.tonase); r.uj += num(h.uang_jalan); r.ongkos += num(h.ongkos); r.pend += num(h.pendapatan);
+    r.trip += 1; r.tonase += num(h.tonase); r.uj += num(h.uang_jalan); r.ongkos += num(h.ongkos); r.pend += pendapatanTrip(h);
   });
   servisPeriode.value.forEach(s => {
-    const r = baris[norm(s.nopol)];
-    if (r) r.servis += num(s.total);
+    const r = baris[kunciPlat(s.nopol)];
+    if (r) r.servis += totalServis(s);
   });
   return Object.values(baris).map(r => ({ ...r, bersih: r.pend - r.servis }));
 });
@@ -180,7 +215,7 @@ const handleRankClick = (row) => {
 };
 const tripTerakhir = (plat) =>
   tripPeriode.value
-    .filter(h => norm(h.nopol) === norm(plat))
+    .filter(h => kunciPlat(h.nopol) === kunciPlat(plat))
     .sort((a, b) => (b.tanggal || '').toString().localeCompare((a.tanggal || '').toString()) || num(b.id) - num(a.id))
     .slice(0, 5);
 
@@ -295,7 +330,7 @@ onUnmounted(() => {
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.bersih) }}</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">Keuntungan setelah dikurangi servis</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Setelah uang jalan dan servis</p>
       </div>
 
       <!-- Tonase -->
@@ -426,7 +461,7 @@ onUnmounted(() => {
       <div class="p-6 border-b border-blue-100 bg-[linear-gradient(90deg,#eaf2ff,#ffffff)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 class="text-lg font-bold text-[#1e3a8a]">Performa & Peringkat Seluruh Mobil / Sopir</h2>
-          <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan setelah dikurangi servis. Klik nomor rank untuk melihat perjalanan terakhir.</p>
+          <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan bersih (ongkos − uang jalan − biaya servis). Klik nomor rank untuk melihat perjalanan terakhir.</p>
         </div>
         <div class="bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
           <svg class="w-4 h-4 mr-1.5 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
@@ -498,7 +533,7 @@ onUnmounted(() => {
                       <span class="font-semibold text-blue-600 w-20">{{ tglPendek(t.tanggal) }}</span>
                       <span class="font-bold">{{ t.asal }} &rarr; {{ t.tujuan }}</span>
                       <span>{{ t.muatan }}, {{ formatAngka(t.tonase) }} Kg</span>
-                      <span class="ml-auto font-bold text-green-600">{{ formatRupiah(t.pendapatan) }}</span>
+                      <span class="ml-auto font-bold text-green-600">{{ formatRupiah(pendapatanTrip(t)) }}</span>
                     </li>
                   </ul>
                 </td>

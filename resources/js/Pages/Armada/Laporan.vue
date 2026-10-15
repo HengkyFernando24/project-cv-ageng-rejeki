@@ -1589,7 +1589,11 @@ const exportCsv = () => {
 
 
 /* =====================================================================
-   TAMBAHAN BARU: WARNA GRADASI + ANIMASI TIMBUL SAAT KURSOR MENDEKAT
+   WARNA GRADASI (SEMUA BAGIAN) + EFEK TIMBUL (HANYA 7 KARTU RINGKASAN)
+   Efek timbul saat kursor mendekat HANYA berlaku pada:
+   - 3 kartu besar  : .money-card  (Pemasukan, Pengeluaran, Pendapatan Bersih)
+   - 4 kartu kecil  : .stat-card   (Total Perjalanan, Tonase, Servis, Pendapatan Sebelum Servis)
+   Bagian lain tetap bergradasi tetapi diam (tidak timbul).
    Semua aturan di bawah hanya berlaku di layar (@media screen),
    jadi hasil cetak tidak berubah sama sekali.
    ===================================================================== */
@@ -1615,26 +1619,17 @@ const exportCsv = () => {
         display: inline-block;
     }
 
-    /* ---------- Transisi dasar untuk semua kotak yang bisa timbul ---------- */
-    .identity-card,
-    .filter-bar,
+    /* ---------- Transisi timbul: HANYA 7 kartu ringkasan ---------- */
     .money-card,
-    .stat-card,
-    .panel,
-    .table-wrapper,
-    .footer-note,
-    .btn-primary,
-    .btn-secondary,
-    .chip-btn {
+    .stat-card {
         transition:
             transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
             box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-            border-color 0.2s ease,
-            filter 0.2s ease;
+            border-color 0.2s ease;
         will-change: transform;
     }
 
-    /* ---------- Tombol ---------- */
+    /* ---------- Tombol (gradasi saja, tanpa timbul) ---------- */
     .btn-primary {
         background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
         box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
@@ -1642,8 +1637,6 @@ const exportCsv = () => {
     .btn-primary:hover {
         background-color: transparent;
         background-image: linear-gradient(135deg, #60a5fa 0%, #2563eb 50%, #1e40af 100%);
-        transform: translateY(-3px);
-        box-shadow: 0 12px 22px -8px rgba(37, 99, 235, 0.6);
     }
     .btn-secondary {
         background-image: linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
@@ -1651,47 +1644,29 @@ const exportCsv = () => {
     .btn-secondary:hover:not(:disabled) {
         background-color: transparent;
         background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
-        transform: translateY(-3px);
-        box-shadow: 0 12px 22px -10px rgba(30, 58, 138, 0.35);
     }
-    .btn-primary:active,
-    .btn-secondary:active:not(:disabled) { transform: translateY(-1px); }
 
-    /* ---------- Filter periode ---------- */
+    /* ---------- Filter periode (diam) ---------- */
     .filter-bar {
         background-image: linear-gradient(120deg, #eaf2ff 0%, #f5f9ff 55%, #e3f0ff 100%);
-    }
-    .filter-bar:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 16px 28px -16px rgba(37, 99, 235, 0.4);
-    }
-    .chip-btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 14px -8px rgba(37, 99, 235, 0.5);
     }
     .chip-btn.active {
         background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
     }
 
-    /* ---------- Identitas armada ---------- */
+    /* ---------- Identitas armada (diam) ---------- */
     .identity-card {
         background-color: #1d4ed8;
         background-image: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 45%, #0ea5e9 100%);
     }
-    .identity-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 22px 36px -16px rgba(29, 78, 216, 0.7);
-    }
     .identity-tile {
         background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
-        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .identity-card:hover .identity-tile { transform: scale(1.08) rotate(-4deg); }
     .identity-period {
         background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%);
     }
 
-    /* ---------- Tiga kartu keuangan ---------- */
+    /* ---------- Tiga kartu keuangan (TIMBUL) ---------- */
     /* Pemasukan = biru */
     .money-grid .money-card:first-child {
         background-color: #1d4ed8;
@@ -1726,7 +1701,7 @@ const exportCsv = () => {
     }
     .money-card:hover .card-ico { transform: scale(1.1) rotate(-5deg); }
 
-    /* ---------- Angka pendukung ---------- */
+    /* ---------- Angka pendukung (TIMBUL) ---------- */
     .stats-grid .stat-card {
         background-image: linear-gradient(135deg, #ffffff 0%, #e8f0ff 100%);
     }
@@ -1751,7 +1726,7 @@ const exportCsv = () => {
     }
     .stat-card:hover .card-ico { transform: scale(1.1) rotate(-5deg); }
 
-    /* ---------- Panel rincian ---------- */
+    /* ---------- Panel rincian (gradasi saja, diam) ---------- */
     .breakdown-grid .panel {
         background-image: linear-gradient(145deg, #ffffff 0%, #e6f0ff 100%);
     }
@@ -1762,13 +1737,6 @@ const exportCsv = () => {
     .breakdown-grid .panel:nth-child(4) {
         background-image: linear-gradient(145deg, #ffffff 0%, #fee2e2 100%);
     }
-    .breakdown-grid .panel:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 20px 32px -18px rgba(37, 99, 235, 0.5);
-    }
-    .breakdown-grid .panel:nth-child(2):hover { box-shadow: 0 20px 32px -18px rgba(22, 163, 74, 0.5); }
-    .breakdown-grid .panel:nth-child(3):hover,
-    .breakdown-grid .panel:nth-child(4):hover { box-shadow: 0 20px 32px -18px rgba(220, 38, 38, 0.5); }
 
     /* Batang grafik bergradasi */
     .bar-fill { background-image: linear-gradient(90deg, #60a5fa 0%, #2563eb 100%); }
@@ -1776,13 +1744,7 @@ const exportCsv = () => {
     .breakdown-grid .panel:nth-child(3) .bar-fill { background-image: linear-gradient(90deg, #fca5a5 0%, #dc2626 100%); }
     .breakdown-grid .panel:nth-child(4) .bar-fill { background-image: linear-gradient(90deg, #f87171 0%, #991b1b 100%); }
 
-    /* Baris perhitungan ikut timbul tipis */
-    .flow-row {
-        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
-    }
-    .flow-row:hover {
-        transform: translateX(4px);
-    }
+    /* Baris perhitungan (gradasi saja, diam) */
     .flow-row.subtotal {
         background-image: linear-gradient(90deg, #dcfce7 0%, #f0fdf4 100%);
     }
@@ -1792,20 +1754,13 @@ const exportCsv = () => {
     .flow-row.total.negatif {
         background-image: linear-gradient(120deg, #fb7185 0%, #be123c 55%, #881337 100%);
     }
-    .flow-row.total:hover { box-shadow: 0 10px 20px -10px rgba(21, 128, 61, 0.7); }
-    .flow-row.total.negatif:hover { box-shadow: 0 10px 20px -10px rgba(190, 18, 60, 0.7); }
 
     /* ---------- Kartu pembungkus tabel ---------- */
     .main-card {
         background-image: linear-gradient(160deg, #f4f8ff 0%, #e3eeff 100%);
     }
 
-    /* ---------- Tabel ---------- */
-    .table-wrapper:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 18px 30px -16px rgba(30, 58, 138, 0.45);
-        border-color: #3b82f6;
-    }
+    /* ---------- Tabel (gradasi saja, diam) ---------- */
     .table-title {
         background-color: #1d4ed8;
         background-image: linear-gradient(100deg, #1e3a8a 0%, #1d4ed8 55%, #0ea5e9 100%);
@@ -1831,30 +1786,16 @@ const exportCsv = () => {
     .badge-nopol { background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
     .identity-card .badge-nopol { background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%); }
 
-    /* ---------- Catatan bawah ---------- */
+    /* ---------- Catatan bawah (gradasi saja, diam) ---------- */
     .footer-note {
         background-image: linear-gradient(120deg, #e0edff 0%, #f0f7ff 100%);
-    }
-    .footer-note:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 12px 22px -14px rgba(37, 99, 235, 0.5);
     }
 }
 
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
 @media (prefers-reduced-motion: reduce) {
-    .identity-card,
-    .filter-bar,
     .money-card,
     .stat-card,
-    .panel,
-    .table-wrapper,
-    .footer-note,
-    .btn-primary,
-    .btn-secondary,
-    .chip-btn,
-    .flow-row,
-    .identity-tile,
     .card-ico {
         transition: none !important;
         transform: none !important;
@@ -2271,6 +2212,92 @@ const exportCsv = () => {
     .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tfoot td:first-child {
         width: 34px !important;
         min-width: 34px !important;
+    }
+}
+/* =====================================================================
+   CARA MENGHITUNG PENDAPATAN BERSIH: EFEK TIMBUL + IKON TEPAT DI TENGAH
+   ===================================================================== */
+@media screen {
+
+    /* ---------- Efek timbul pada setiap baris ---------- */
+    .flow-row {
+        position: relative;
+        border-radius: 12px;
+        transition:
+            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 0.2s ease;
+        will-change: transform;
+    }
+    .flow-row:hover {
+        transform: translateY(-4px) scale(1.012);
+        z-index: 2;
+    }
+
+    /* Baris biasa (Ongkos Mobil, Uang Jalan, Biaya Servis): jadi kartu putih saat disorot */
+    .flow-row:not(.subtotal):not(.total):hover {
+        background-color: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 14px 24px -14px rgba(37, 99, 235, 0.55);
+    }
+    /* Baris biasa bergaris merah (pengurangan) */
+    .flow-row:has(.flow-op.minus):not(.subtotal):not(.total):hover {
+        box-shadow: 0 14px 24px -14px rgba(220, 38, 38, 0.5);
+    }
+
+    /* Subtotal (hijau muda) dan total (hijau tua) */
+    .flow-row.subtotal:hover {
+        box-shadow: 0 14px 24px -12px rgba(22, 163, 74, 0.55);
+    }
+    .flow-row.total:hover {
+        box-shadow: 0 18px 28px -12px rgba(21, 128, 61, 0.75);
+    }
+    .flow-row.total.negatif:hover {
+        box-shadow: 0 18px 28px -12px rgba(190, 18, 60, 0.75);
+    }
+
+    /* Lingkaran ikon ikut membesar sedikit */
+    .flow-op { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    .flow-row:hover .flow-op { transform: scale(1.12) rotate(-6deg); }
+
+    /* ---------- Ikon + − = digambar dengan CSS supaya tepat di tengah ---------- */
+    /* Huruf biasa sering turun/naik beberapa pixel karena ukuran fontnya, jadi
+       teksnya disembunyikan lalu diganti garis yang diposisikan di titik tengah. */
+    .flow-op {
+        position: relative;
+        font-size: 0 !important;
+        line-height: 0;
+        padding: 0;
+        display: block;
+    }
+    .flow-op::before,
+    .flow-op::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        background: currentColor;
+        border-radius: 2px;
+    }
+
+    /* + : garis datar + garis tegak */
+    .flow-op.plus::before  { width: 10px; height: 2.5px; transform: translate(-50%, -50%); }
+    .flow-op.plus::after   { width: 2.5px; height: 10px; transform: translate(-50%, -50%); }
+
+    /* − : satu garis datar */
+    .flow-op.minus::before { width: 10px; height: 2.5px; transform: translate(-50%, -50%); }
+    .flow-op.minus::after  { display: none; }
+
+    /* = : dua garis datar, masing-masing 3px di atas dan di bawah titik tengah */
+    .flow-op.equal::before { width: 10px; height: 2.5px; transform: translate(-50%, calc(-50% - 3px)); }
+    .flow-op.equal::after  { width: 10px; height: 2.5px; transform: translate(-50%, calc(-50% + 3px)); }
+}
+
+/* Hormati pengguna yang mematikan animasi di perangkatnya */
+@media (prefers-reduced-motion: reduce) {
+    .flow-row,
+    .flow-op {
+        transition: none !important;
+        transform: none !important;
     }
 }
 </style>

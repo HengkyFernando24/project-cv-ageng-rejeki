@@ -88,7 +88,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
                     </span>
-                    <span class="stat-label">Jumlah servis</span>
+                    <span class="stat-label">Jumlah Servis</span>
                 </div>
                 <strong class="stat-value">{{ ringkas.jumlah }}</strong>
             </div>
@@ -97,7 +97,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
                     </span>
-                    <span class="stat-label">Total harga barang</span>
+                    <span class="stat-label">Total Harga Barang</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.barang) }}</strong>
             </div>
@@ -106,7 +106,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
                     </span>
-                    <span class="stat-label">Total tarif jasa</span>
+                    <span class="stat-label">Total Tarif Jasa</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.jasa) }}</strong>
             </div>
@@ -115,7 +115,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
                     </span>
-                    <span class="stat-label">Total biaya servis</span>
+                    <span class="stat-label">Total Biaya Servis</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.total) }}</strong>
             </div>
@@ -128,14 +128,14 @@
                         <h2>Servis {{ armadaSekarang.nama_armada }}</h2>
                         <span class="badge-blue">
                             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-                            Servis {{ armadaSekarang.nama_armada }} - Sopir: {{ armadaSekarang.nama_sopir }} ({{ armadaSekarang.plat_nomor || '' }})
+                            Servis {{ armadaSekarang.nama_armada }} - Sopir: {{ armadaSekarang.nama_sopir }} - {{ armadaSekarang.plat_nomor || '' }}
                         </span>
                     </div>
                     <p class="subtitle">Riwayat servis dan perbaikan khusus mobil dan sopir penanggung jawab tetap ini.</p>
                 </div>
                 <button class="btn-primary" @click="bukaModalTambah">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                    Tambah servis
+                    Tambah Servis
                 </button>
             </div>
 
@@ -186,7 +186,7 @@
                 <div class="table-title">
                     <span class="table-title-text">
                         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                        Rekap servis {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelPeriode }}
+                        Rekap Servis {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelPeriode }}
                     </span>
                     <div class="table-title-right">
                         <div class="row-search">
@@ -206,10 +206,10 @@
                                 <th>Sopir</th>
                                 <th>Nopol</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi & perbaikan</th>
-                                <th class="num">Harga barang</th>
-                                <th class="num">Tarif jasa</th>
-                                <th class="num">Total biaya</th>
+                                <th>Deskripsi & Perbaikan</th>
+                                <th class="num">Harga Barang</th>
+                                <th class="num">Tarif Jasa</th>
+                                <th class="num">Total Biaya</th>
                                 <th>Keterangan</th>
                                 <th class="sticky-col">Aksi</th>
                             </tr>
@@ -291,7 +291,7 @@
                                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                             </span>
                             <div>
-                                <h4 class="section-title">Waktu dan sopir</h4>
+                                <h4 class="section-title">Waktu dan Sopir</h4>
                                 <p class="section-desc">Kapan servis dilakukan dan siapa sopir yang bertanggung jawab.</p>
                             </div>
                         </div>
@@ -302,12 +302,12 @@
                                 <p v-if="errors.tanggal" class="field-error">{{ errors.tanggal }}</p>
                             </div>
                             <div class="form-group">
-                                <label>Plat nomor</label>
+                                <label>Plat Nomor</label>
                                 <input type="text" v-model="form.nopol" readonly class="input-locked" />
                                 <p class="field-hint">Terkunci sesuai armada.</p>
                             </div>
                             <div class="form-group span-2">
-                                <label>Nama sopir</label>
+                                <label>Nama Sopir</label>
                                 <input type="text" v-model="form.nama_sopir" placeholder="Nama sopir yang bertanggung jawab" />
                                 <p v-if="sopirBerbeda" class="field-hint hint-warn">
                                     Berbeda dari sopir tetap ({{ armadaSekarang.nama_sopir }}).
@@ -325,16 +325,16 @@
                                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
                             </span>
                             <div>
-                                <h4 class="section-title">Detail servis</h4>
+                                <h4 class="section-title">Detail Servis</h4>
                                 <p class="section-desc">Jenis kategori dan apa yang diperbaiki atau diganti.</p>
                             </div>
                         </div>
                         <div class="form-grid">
                             <div class="form-group span-2" :class="{ 'has-error': errors.kategori }">
-                                <label>Kategori servis <span class="req">*</span></label>
+                                <label>Kategori Servis <span class="req">*</span></label>
                                 <div class="select-row">
                                     <select v-model="form.kategori">
-                                        <option value="" disabled>Pilih kategori</option>
+                                        <option value="" disabled>Pilih Kategori</option>
                                         <option v-for="k in listKategori" :key="k.id" :value="k.nama">{{ k.nama }}</option>
                                     </select>
                                     <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan kategori" @click="bukaKelola">
@@ -345,7 +345,7 @@
                                 <p v-if="errors.kategori" class="field-error">{{ errors.kategori }}</p>
                             </div>
                             <div class="form-group span-2" :class="{ 'has-error': errors.deskripsi }">
-                                <label>Deskripsi / perbaikan <span class="req">*</span></label>
+                                <label>Deskripsi & Perbaikan <span class="req">*</span></label>
                                 <input type="text" v-model="form.deskripsi" placeholder="Contoh: Ganti oli mesin dan filter oli" />
                                 <p v-if="errors.deskripsi" class="field-error">{{ errors.deskripsi }}</p>
                             </div>
@@ -365,7 +365,7 @@
                         </div>
                         <div class="form-grid">
                             <div class="form-group" :class="{ 'has-error': errors.harga_barang }">
-                                <label>Harga barang / sparepart <span class="req">*</span></label>
+                                <label>Harga barang & Sparepart <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
                                     <input type="text" inputmode="numeric" v-model="hargaDisplay" placeholder="0" />
@@ -374,7 +374,7 @@
                                 <p v-else class="field-hint">Isi 0 jika tidak ada penggantian barang.</p>
                             </div>
                             <div class="form-group" :class="{ 'has-error': errors.tarif_jasa }">
-                                <label>Tarif jasa <span class="req">*</span></label>
+                                <label>Tarif Jasa <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
                                     <input type="text" inputmode="numeric" v-model="jasaDisplay" placeholder="0" />
@@ -387,7 +387,7 @@
                         <div :class="{ 'has-error': errors.total }">
                             <div class="result-card">
                                 <div>
-                                    <span class="result-label">Total biaya servis</span>
+                                    <span class="result-label">Total Biaya Servis</span>
                                     <span class="result-hint">{{ formatRupiah(form.harga_barang) }} ditambah {{ formatRupiah(form.tarif_jasa) }}, dihitung otomatis.</span>
                                 </div>
                                 <div class="input-rp input-readonly-wrapper">
@@ -421,7 +421,7 @@
             <div class="modal-content small-modal" role="dialog" aria-modal="true">
                 <div class="modal-header">
                     <div>
-                        <h3>Kelola kategori servis</h3>
+                        <h3>Kelola Kategori Servis</h3>
                         <p class="modal-sub">Perubahan di sini langsung muncul di formulir.</p>
                     </div>
                     <button class="close-btn" @click="tutupKelola" aria-label="Tutup">&times;</button>

@@ -9,7 +9,7 @@
             <div class="print-kop-right">
                 <p><strong>Periode:</strong> {{ labelPeriode }}</p>
                 <p><strong>Armada:</strong> {{ labelArmada }}</p>
-                <p>Tanggal cetak: {{ tanggalCetak }}</p>
+                <p>Tanggal Cetak: {{ tanggalCetak }}</p>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
                 <div class="filter-field">
                     <label for="f-armada">Armada</label>
                     <select id="f-armada" v-model="armadaDipilih" class="select-armada">
-                        <option value="semua">Semua armada</option>
+                        <option value="semua">Semua Armada</option>
                         <option v-for="a in daftarArmada" :key="a.plat_nomor" :value="norm(a.plat_nomor)">{{ a.nama_armada }} · {{ a.plat_nomor }}</option>
                     </select>
                 </div>
@@ -97,21 +97,21 @@
         <div class="main-card">
             <!-- 1. Rekap per armada -->
             <div class="table-wrapper">
-                <div class="table-title">Rekap per armada · {{ labelPeriode }}</div>
+                <div class="table-title">Rekap Per Armada · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-rekap">
                         <thead>
                             <tr>
                                 <th>No</th>
                                 <th>Armada</th>
-                                <th>Sopir tetap</th>
+                                <th>Sopir Tetap</th>
                                 <th class="num">Ritase</th>
                                 <th class="num">Tonase</th>
-                                <th class="num">Ongkos mobil</th>
-                                <th class="num">Uang jalan</th>
+                                <th class="num">Ongkos Mobil</th>
+                                <th class="num">Uang Jalan</th>
                                 <th class="num">Pendapatan</th>
                                 <th class="num">Servis</th>
-                                <th class="num">Pendapatan bersih</th>
+                                <th class="num">Pendapatan Bersih</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -152,7 +152,7 @@
 
             <!-- 2. Semua perjalanan -->
             <div class="table-wrapper">
-                <div class="table-title">Semua perjalanan · {{ labelPeriode }}</div>
+                <div class="table-title">Semua Perjalanan · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-trip">
                         <thead>
@@ -164,9 +164,9 @@
                                 <th>Rute</th>
                                 <th>Muatan</th>
                                 <th class="num">Tonase</th>
-                                <th class="num">Ongkos mobil</th>
-                                <th class="num">Uang jalan</th>
-                                <th>Sumber uang jalan</th>
+                                <th class="num">Ongkos Mobil</th>
+                                <th class="num">Uang Jalan</th>
+                                <th>Sumber Uang Jalan</th>
                                 <th class="num">Pendapatan</th>
                                 <th>Keterangan</th>
                             </tr>
@@ -210,7 +210,7 @@
 
             <!-- 3. Semua servis -->
             <div class="table-wrapper">
-                <div class="table-title">Semua servis · {{ labelPeriode }}</div>
+                <div class="table-title">Semua Servis · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-servis">
                         <thead>
@@ -220,10 +220,10 @@
                                 <th>Armada</th>
                                 <th>Sopir</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi / perbaikan</th>
-                                <th class="num">Harga barang</th>
-                                <th class="num">Tarif jasa</th>
-                                <th class="num">Total biaya</th>
+                                <th>Deskripsi / Perbaikan</th>
+                                <th class="num">Harga Barang</th>
+                                <th class="num">Tarif Jasa</th>
+                                <th class="num">Total Biaya</th>
                                 <th>Keterangan</th>
                             </tr>
                         </thead>
@@ -346,7 +346,7 @@ const platTerdaftar = computed(() => new Set(Object.keys(peta.value)));
 const armadaTerdaftar = (item) => platTerdaftar.value.has(norm(item.nopol));
 
 
-const namaArmada = (nopol) => peta.value[norm(nopol)]?.nama_armada || 'Tidak terdaftar';
+const namaArmada = (nopol) => peta.value[norm(nopol)]?.nama_armada || 'Tidak Terdaftar';
 // Nama field di data servis adalah nama_sopir (nama_supir dipertahankan sebagai cadangan)
 const sopirServis = (r) => r.nama_sopir || r.nama_supir || peta.value[norm(r.nopol)]?.nama_sopir || '-';
 
@@ -396,10 +396,10 @@ const jumlahPerBulan = computed(() => {
 
 const labelPeriode = computed(() =>
     filterBulan.value === 0
-        ? `Semua bulan ${filterTahun.value}`
+        ? `Semua Bulan ${filterTahun.value}`
         : `${NAMA_BULAN[filterBulan.value - 1]} ${filterTahun.value}`
 );
-const labelArmada = computed(() => (armadaDipilih.value === 'semua' ? 'Semua armada' : namaArmada(armadaDipilih.value)));
+const labelArmada = computed(() => (armadaDipilih.value === 'semua' ? 'Semua Armada' : namaArmada(armadaDipilih.value)));
 
 const lolos = (item) => {
     const p = periodeDari(item.tanggal);
@@ -447,12 +447,12 @@ const IKON = {
 const kartu = computed(() => {
     const r = ringkas.value;
     return [
-        { label: 'Total perjalanan', nilai: `${r.trip} Ritase`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
-        { label: 'Total tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: 'kt-tonase', ikon: IKON.tonase },
-        { label: 'Uang jalan', nilai: rupiah(r.uj), catatan: '', warna: '', kelas: 'kt-uj', ikon: IKON.uj },
-        { label: 'Pendapatan perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: 'kt-pend', ikon: IKON.pend },
-        { label: 'Biaya servis', nilai: rupiah(r.servis), catatan: `${r.jumlahServis} servis`, warna: '', kelas: 'kt-servis', ikon: IKON.servis },
-        { label: 'Pendapatan bersih', nilai: rupiah(r.bersih), catatan: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', warna: '', kelas: r.bersih < 0 ? 'kt-bersih negatif' : 'kt-bersih', ikon: IKON.bersih }
+        { label: 'Total Perjalanan', nilai: `${r.trip} Ritase`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
+        { label: 'Total Tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: 'kt-tonase', ikon: IKON.tonase },
+        { label: 'Uang Jalan', nilai: rupiah(r.uj), catatan: '', warna: '', kelas: 'kt-uj', ikon: IKON.uj },
+        { label: 'Pendapatan Perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: 'kt-pend', ikon: IKON.pend },
+        { label: 'Biaya Servis', nilai: rupiah(r.servis), catatan: `${r.jumlahServis} servis`, warna: '', kelas: 'kt-servis', ikon: IKON.servis },
+        { label: 'Pendapatan Bersih', nilai: rupiah(r.bersih), catatan: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', warna: '', kelas: r.bersih < 0 ? 'kt-bersih negatif' : 'kt-bersih', ikon: IKON.bersih }
     ];
 });
 
@@ -492,17 +492,17 @@ const exportCsv = () => {
     baris.push([]);
 
     baris.push(['RINGKASAN']);
-    baris.push(['Total perjalanan', r.trip]);
-    baris.push(['Total tonase (Kg)', r.tonase]);
-    baris.push(['Ongkos mobil', r.ongkos]);
-    baris.push(['Uang jalan', r.uj]);
-    baris.push(['Pendapatan perjalanan', r.pend]);
-    baris.push(['Biaya servis', r.servis]);
-    baris.push(['Pendapatan bersih', r.bersih]);
+    baris.push(['Total Perjalanan', r.trip]);
+    baris.push(['Total Tonase (Kg)', r.tonase]);
+    baris.push(['Ongkos Mobil', r.ongkos]);
+    baris.push(['Uang Jalan', r.uj]);
+    baris.push(['Pendapatan Perjalanan', r.pend]);
+    baris.push(['Biaya Servis', r.servis]);
+    baris.push(['Pendapatan Bersih', r.bersih]);
     baris.push([]);
 
     baris.push(['REKAP PER ARMADA']);
-    baris.push(['Armada', 'Plat', 'Sopir tetap', 'Ritase', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
+    baris.push(['Armada', 'Plat', 'Sopir Tetap', 'Ritase', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
     rekapArmada.value.forEach(a => baris.push([a.nama, a.plat, a.sopir, a.trip, a.tonase, a.ongkos, a.uj, a.pend, a.servis, a.bersih]));
     baris.push([]);
 

@@ -97,7 +97,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/></svg>
                     </span>
-                    <span class="stat-label">Total ongkos mobil</span>
+                    <span class="stat-label">Total Ongkos Mobil</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.ongkos) }}</strong>
             </div>
@@ -106,7 +106,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
                     </span>
-                    <span class="stat-label">Total uang jalan</span>
+                    <span class="stat-label">Total Uang Jalan</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.uj) }}</strong>
             </div>
@@ -115,7 +115,7 @@
                     <span class="card-ico">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
                     </span>
-                    <span class="stat-label">Total pendapatan</span>
+                    <span class="stat-label">Total Pendapatan</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkas.pend) }}</strong>
             </div>
@@ -128,14 +128,14 @@
                         <h2>History {{ armadaSekarang.nama_armada }}</h2>
                         <span class="badge-blue">
                             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-                            Sopir tetap: {{ armadaSekarang.nama_sopir }} ({{ armadaSekarang.plat_nomor || '' }})
+                            Sopir tetap: {{ armadaSekarang.nama_sopir }} - {{ armadaSekarang.plat_nomor || '' }}
                         </span>
                     </div>
                     <p class="subtitle">Riwayat perjalanan khusus mobil dan sopir penanggung jawab tetap ini.</p>
                 </div>
                 <button class="btn-primary" @click="bukaModalTambah">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                    Tambah perjalanan
+                    Tambah Perjalanan
                 </button>
             </div>
 
@@ -185,7 +185,7 @@
                 <div class="table-title">
                     <span class="table-title-text">
                         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                        Histori mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelTampil }}
+                        History Mobil {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }} · {{ labelTampil }}
                     </span>
                     <div class="table-title-right">
                         <div class="row-search">
@@ -208,9 +208,9 @@
                                 <th>Tonase</th>
                                 <th>Tujuan</th>
                                 <th>Muatan</th>
-                                <th class="num">Ongkos mobil</th>
-                                <th class="num">Uang jalan</th>
-                                <th>Sumber uang jalan</th>
+                                <th class="num">Ongkos Mobil</th>
+                                <th class="num">Uang Jalan</th>
+                                <th>Sumber Uang Jalan</th>
                                 <th class="num">Pendapatan</th>
                                 <th>Keterangan</th>
                                 <th class="sticky-col">Aksi</th>
@@ -354,12 +354,12 @@
                                 <p v-if="errors.tanggal" class="field-error">{{ errors.tanggal }}</p>
                             </div>
                             <div class="form-group">
-                                <label>Plat nomor</label>
+                                <label>Plat Nomor</label>
                                 <input type="text" v-model="form.nopol" readonly class="input-locked" />
                                 <p class="field-hint">Terkunci sesuai armada.</p>
                             </div>
                             <div class="form-group span-2">
-                                <label>Nama sopir</label>
+                                <label>Nama Sopir</label>
                                 <input type="text" v-model="form.nama_sopir" placeholder="Nama sopir yang membawa mobil" />
                                 <p v-if="sopirBerbeda" class="field-hint hint-warn">
                                     Berbeda dari sopir tetap ({{ armadaSekarang.nama_sopir }}).
@@ -383,7 +383,7 @@
                         </div>
                         <div class="route-grid">
                             <div class="form-group" :class="{ 'has-error': errors.asal }">
-                                <label>Asal barang <span class="req">*</span></label>
+                                <label>Asal Barang <span class="req">*</span></label>
                                 <div class="select-row">
                                     <select v-model="form.asal">
                                         <option value="" disabled>Pilih asal</option>
@@ -402,10 +402,10 @@
                             </span>
 
                             <div class="form-group" :class="{ 'has-error': errors.tujuan }">
-                                <label>Tujuan barang <span class="req">*</span></label>
+                                <label>Tujuan Barang <span class="req">*</span></label>
                                 <div class="select-row">
                                     <select v-model="form.tujuan">
-                                        <option value="" disabled>Pilih tujuan</option>
+                                        <option value="" disabled>Pilih Tujuan</option>
                                         <option v-for="t in listTujuan" :key="t.id" :value="t.nama">{{ t.nama }}</option>
                                     </select>
                                     <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan tujuan" @click="bukaKelola('tujuan')">
@@ -431,10 +431,10 @@
                         </div>
                         <div class="form-grid">
                             <div class="form-group" :class="{ 'has-error': errors.muatan }">
-                                <label>Jenis muatan <span class="req">*</span></label>
+                                <label>Jenis Muatan <span class="req">*</span></label>
                                 <div class="select-row">
                                     <select v-model="form.muatan">
-                                        <option value="" disabled>Pilih muatan</option>
+                                        <option value="" disabled>Pilih Muatan</option>
                                         <option v-for="m in listMuatan" :key="m.id" :value="m.nama">{{ m.nama }}</option>
                                     </select>
                                     <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan muatan" @click="bukaKelola('muatan')">
@@ -445,7 +445,7 @@
                                 <p v-if="errors.muatan" class="field-error">{{ errors.muatan }}</p>
                             </div>
                             <div class="form-group" :class="{ 'has-error': errors.tonase }">
-                                <label>Berat muatan <span class="req">*</span></label>
+                                <label>Berat Muatan <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <input type="number" min="0" v-model="form.tonase" placeholder="0" />
                                     <span class="suffix-text">Kg</span>
@@ -469,7 +469,7 @@
                         <div class="form-grid">
 
                             <div class="form-group" :class="{ 'has-error': errors.ongkos }">
-                                <label>Ongkos mobil <span class="req">*</span></label>
+                                <label>Ongkos Mobil <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
                                     <input type="text" inputmode="numeric" v-model="ongkosDisplay" placeholder="0" />
@@ -478,7 +478,7 @@
                                 <p v-else class="field-hint">Uang yang diterima dari pengiriman.</p>
                             </div>
                             <div class="form-group" :class="{ 'has-error': errors.uang_jalan }">
-                                <label>Uang jalan <span class="req">*</span></label>
+                                <label>Uang Jalan <span class="req">*</span></label>
                                 <div class="input-rp">
                                     <span class="rp-text">Rp</span>
                                     <input type="text" inputmode="numeric" v-model="uangJalanDisplay" placeholder="0" />
@@ -488,7 +488,7 @@
                             </div>
 
                             <div class="form-group span-2" :class="{ 'has-error': errors.sumber_uang_jalan }">
-                                <label>Sumber uang jalan <span class="req">*</span></label>
+                                <label>Sumber Uang Jalan <span class="req">*</span></label>
                                 <select v-model="form.sumber_uang_jalan">
                                     <option value="" disabled>Pilih sumber uang jalan</option>
                                     <option value="Keuangan Kendaraan">Keuangan Kendaraan</option>
@@ -501,7 +501,7 @@
 
                         <div class="result-card" :class="{ 'is-negative': form.pendapatan < 0 }">
                             <div>
-                                <span class="result-label">Pendapatan bersih</span>
+                                <span class="result-label">Pendapatan Bersih</span>
                                 <span class="result-hint" v-if="form.pendapatan < 0">Uang jalan lebih besar dari ongkos mobil.</span>
                                 <span class="result-hint" v-else>{{ formatRupiah(form.ongkos) }} dikurangi {{ formatRupiah(form.uang_jalan) }}, dihitung otomatis.</span>
                             </div>
@@ -756,7 +756,7 @@ const isEdit = ref(false);
 const errors = ref({});
 const form = ref({
     id: null, tanggal: '', nama_sopir: '', nopol: '', asal: '', tonase: '', tujuan: '',
-    muatan: '', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
+    muatan: '', ongkos: 0, uang_jalan: 0, sumber_uang_jalan: 'Keuangan Kendaraan', pendapatan: 0, keterangan: ''
 });
 
 // ===== Urutan tanggal & filter periode (bulan / tahun) =====
@@ -1087,7 +1087,7 @@ const bukaModalTambah = () => {
     const today = new Date().toISOString().split('T')[0];
     form.value = {
         id: null, tanggal: today, nama_sopir: armadaSekarang.value.nama_sopir, nopol: armadaSekarang.value.plat_nomor,
-        asal: '', tonase: '', tujuan: '', muatan: '', ongkos: '', uang_jalan: '', sumber_uang_jalan: 'KEU BESAR', pendapatan: 0, keterangan: ''
+        asal: '', tonase: '', tujuan: '', muatan: '', ongkos: '', uang_jalan: '', sumber_uang_jalan: 'Keuangan Kendaraan', pendapatan: 0, keterangan: ''
     };
     showPeringatan.value = false;
     showModal.value = true;

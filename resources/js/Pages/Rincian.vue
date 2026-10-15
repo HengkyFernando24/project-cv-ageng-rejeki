@@ -1162,6 +1162,22 @@ onUnmounted(() => {
     }
 }
 
+/* ===== KARTU PERJALANAN (layar): disamakan dengan tampilan cetak ===== */
+@media screen {
+    .page-container .stats-grid .stat-card.kt-trip {
+        background: #dbeafe;
+        background-image: none;
+        border: 1px solid #93c5fd;
+        border-left: 4px solid #2563eb;
+        box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2), 0 4px 6px -4px rgba(37, 99, 235, 0.2);
+    }
+    .page-container .stats-grid .stat-card.kt-trip:hover { box-shadow: 0 22px 36px -14px rgba(37, 99, 235, 0.55); }
+    .page-container .stats-grid .stat-card.kt-trip .stat-label,
+    .page-container .stats-grid .stat-card.kt-trip .stat-sub { color: #475569; }
+    .page-container .stats-grid .stat-card.kt-trip .stat-value { color: #0f172a !important; }
+    .page-container .stats-grid .stat-card.kt-trip .card-ico { background: #dbeafe; color: #1d4ed8; box-shadow: none; }
+}
+
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
 @media (prefers-reduced-motion: reduce) {
     .btn-primary, .btn-secondary, .month-chip, .filter-card, .filter-field select,
@@ -1393,5 +1409,79 @@ onUnmounted(() => {
     .page-container.page-container.page-container .table-wrapper .chip {
         border: 1px solid #000 !important; border-radius: 4px !important; background: #fff !important;
     }
+
+    /* =====================================================================
+       REVISI CETAK
+       1) Armada / Muatan / Kategori servis: teks biasa tanpa kotak
+       2) Kartu ringkasan: warna solid, tanpa gradasi
+       3) Kop: warna permanen (tidak hilang saat cetak ulang)
+       ===================================================================== */
+
+    /* 1) Tanpa kotak: plat nomor (armada), muatan, dan kategori servis */
+    .page-container.page-container.page-container .table-wrapper .badge-nopol,
+    .page-container.page-container.page-container .table-wrapper .chip {
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        font-weight: 600 !important;
+    }
+    .page-container.page-container.page-container .table-wrapper td > .badge-nopol.gap-left {
+        display: block !important;
+        margin: 2px 0 0 !important;
+        font-size: 7.5pt !important;
+    }
+
+    /* 2) Kartu ringkasan: warna solid.
+       Trik box-shadow inset membuat warna tetap tercetak walau
+       opsi "Background graphics" di dialog cetak browser mati/ter-reset. */
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-trip {
+        background: #dbeafe !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #dbeafe !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-tonase {
+        background: #1d4ed8 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-uj {
+        background: #dc2626 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #dc2626 !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-pend {
+        background: #15803d !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #15803d !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-servis {
+        background: #d97706 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #d97706 !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-bersih {
+        background: #1e3a8a !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1e3a8a !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-bersih.negatif {
+        background: #9f1239 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #9f1239 !important;
+    }
+
+    /* 3) Kop: warna biru permanen */
+    .page-container.page-container.page-container .print-kop {
+        background: #1e3a8a !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1e3a8a !important;
+        color: #fff !important;
+        border-bottom: 4px solid #f59e0b !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .page-container.page-container.page-container .print-kop * {
+        background: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        color: #fff !important;
+    }
+    .page-container.page-container.page-container .print-kop p { color: #dbeafe !important; }
+    .page-container.page-container.page-container .print-kop p strong { color: #fff !important; }
 }
 </style>

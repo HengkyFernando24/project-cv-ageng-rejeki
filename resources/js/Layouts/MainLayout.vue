@@ -7,7 +7,8 @@
         <div class="main-content">
             
             <!-- ====== BAGIAN HEADER (Diberi class no-print agar hilang saat dicetak) ====== -->
-            <header class="header no-print">
+            <!-- Tambahkan class dinamis 'is-scrolled' berdasarkan nilai state -->
+            <header class="header no-print" :class="{ 'is-scrolled': isScrolled }">
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
                     <h1 class="header-title">MANAJEMEN ARMADA CV. AGENG REJEKI</h1>
@@ -53,7 +54,7 @@
             <!-- ====== AKHIR BAGIAN HEADER ====== -->
 
             <!-- Di sinilah Halaman (Pages) akan dimunculkan dan di-scroll -->
-            <div class="page-content">
+            <div class="page-content" @scroll="handleScroll">
                 <router-view></router-view>
             </div>
             
@@ -69,6 +70,19 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import Sidebar from '../Components/Sidebar.vue';
+
+// --- State untuk mendeteksi scroll ---
+const isScrolled = ref(false);
+
+// Fungsi yang dipanggil saat area konten di-scroll
+const handleScroll = (e) => {
+    // Jika scroll dari atas lebih dari 10px, set true (munculkan bayangan)
+    if (e.target.scrollTop > 10) {
+        isScrolled.value = true;
+    } else {
+        isScrolled.value = false;
+    }
+};
 
 // --- Tahun Dinamis untuk Footer ---
 const currentYear = new Date().getFullYear();
@@ -111,8 +125,8 @@ onUnmounted(() => {
 /* Pengaturan Layout Utama */
 .layout-container {
     display: flex;
-    height: 100vh; /* KUNCI: Ubah dari min-height jadi height statis selayar */
-    overflow: hidden; /* KUNCI: Kunci halaman luar agar tidak bisa di-scroll */
+    height: 100vh;
+    overflow: hidden; 
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: #F4F6F9;
 }
@@ -122,7 +136,7 @@ onUnmounted(() => {
     flex: 1;
     display: flex;
     flex-direction: column;
-    height: 100vh; /* KUNCI: Pastikan area kanan tingginya mengikuti layar */
+    height: 100vh;
 }
 
 /* ====== STYLING UNTUK HEADER ====== */
@@ -130,11 +144,20 @@ onUnmounted(() => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 30px;
+    
+    /* KUNCI PENGATURAN POSISI (PADDING) */
+    /* Urutan: Atas, Kanan, Bawah, Kiri. Jarak kiri diperbesar jadi 62px */
+    padding: 16px 30px 16px 62px; 
+    
     background-color: #F4F6F9;
     border-bottom: 1px solid #E2E8F0;
-    flex-shrink: 0; /* KUNCI: Cegah header menyusut tertekan konten */
+    flex-shrink: 0; 
     z-index: 10;
+    transition: box-shadow 0.3s ease;
+}
+
+.header.is-scrolled {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 /* Bagian Kiri */
@@ -156,7 +179,7 @@ onUnmounted(() => {
 .header-right {
     display: flex;
     align-items: center;
-    gap: 12px; /* Jarak antar elemen di kanan */
+    gap: 12px;
 }
 
 /* Widget Cuaca */
@@ -164,7 +187,7 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #FFFBEB; /* Warna kuning sangat pudar (hangat) */
+    background: #FFFBEB; 
     border: 1px solid #FEF3C7;
     padding: 8px 14px;
     border-radius: 10px;
@@ -173,7 +196,7 @@ onUnmounted(() => {
 .weather-icon {
     width: 22px;
     height: 22px;
-    color: #F59E0B; /* Oranye hangat untuk matahari */
+    color: #F59E0B;
 }
 .weather-text {
     display: flex;
@@ -205,7 +228,7 @@ onUnmounted(() => {
     padding: 8px 14px;
     border-radius: 10px;
     box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-    min-width: 140px; /* Diperlebar sedikit agar muat untuk nama hari */
+    min-width: 140px; 
 }
 .time-icon {
     width: 20px;
@@ -235,8 +258,8 @@ onUnmounted(() => {
 .page-content {
     padding: 30px;
     background-color: #ffffff;
-    flex: 1; /* Mengisi sisa ruang antara header dan footer */
-    overflow-y: auto; /* KUNCI: Tambahkan ini agar hanya area ini yang scroll-able */
+    flex: 1; 
+    overflow-y: auto; 
 }
 
 /* ====== STYLING FOOTER ====== */
@@ -248,7 +271,7 @@ onUnmounted(() => {
     color: #64748B;
     font-size: 13px;
     font-weight: 600;
-    flex-shrink: 0; /* KUNCI: Cegah footer ikut menyusut */
+    flex-shrink: 0; 
 }
 .app-footer p {
     margin: 0;
@@ -266,13 +289,13 @@ onUnmounted(() => {
     .main-content {
         margin-left: 0 !important;
         width: 100% !important;
-        height: auto !important; /* Biarkan panjang saat print */
+        height: auto !important; 
     }
 
     .page-content {
         padding: 0 !important;
         background-color: transparent !important;
-        overflow-y: visible !important; /* Tampilkan semua konten saat print */
+        overflow-y: visible !important; 
     }
 
     @page {

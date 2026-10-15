@@ -105,7 +105,7 @@
                                 <th>No</th>
                                 <th>Armada</th>
                                 <th>Sopir tetap</th>
-                                <th class="num">Trip</th>
+                                <th class="num">Ritase</th>
                                 <th class="num">Tonase</th>
                                 <th class="num">Ongkos mobil</th>
                                 <th class="num">Uang jalan</th>
@@ -447,7 +447,7 @@ const IKON = {
 const kartu = computed(() => {
     const r = ringkas.value;
     return [
-        { label: 'Total perjalanan', nilai: `${r.trip} trip`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
+        { label: 'Total perjalanan', nilai: `${r.trip} Ritase`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
         { label: 'Total tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: 'kt-tonase', ikon: IKON.tonase },
         { label: 'Uang jalan', nilai: rupiah(r.uj), catatan: '', warna: '', kelas: 'kt-uj', ikon: IKON.uj },
         { label: 'Pendapatan perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: 'kt-pend', ikon: IKON.pend },
@@ -502,7 +502,7 @@ const exportCsv = () => {
     baris.push([]);
 
     baris.push(['REKAP PER ARMADA']);
-    baris.push(['Armada', 'Plat', 'Sopir tetap', 'Trip', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
+    baris.push(['Armada', 'Plat', 'Sopir tetap', 'Ritase', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
     rekapArmada.value.forEach(a => baris.push([a.nama, a.plat, a.sopir, a.trip, a.tonase, a.ongkos, a.uj, a.pend, a.servis, a.bersih]));
     baris.push([]);
 

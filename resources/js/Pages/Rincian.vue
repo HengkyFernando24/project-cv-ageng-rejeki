@@ -1106,6 +1106,16 @@ onUnmounted(() => {
     .stats-grid .stat-card.kt-trip .card-ico { background: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: none; }
 }
 
+/* ===== BARIS TOTAL (layar): dibuat serupa dengan isi tabel, tidak terlalu biru ===== */
+@media screen {
+    .history-table tfoot td {
+        background: #eef4ff !important;
+        border-top: 2px solid #bfdbfe !important;
+        border-color: #d6e4f7;
+        color: #1e3a8a;
+    }
+}
+
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
 @media (prefers-reduced-motion: reduce) {
     .btn-primary, .btn-secondary, .month-chip, .filter-card, .filter-field select,

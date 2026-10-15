@@ -363,7 +363,7 @@
                             <tr v-for="(item, index) in servisFilter" :key="item.id">
                                 <td class="text-gray">{{ index + 1 }}</td>
                                 <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
-                                <td class="font-bold">{{ item.nama_supir || armadaSekarang.nama_sopir || '-' }}</td>
+                                <td class="font-bold">{{ item.nama_sopir || armadaSekarang.nama_sopir || '-' }}</td>
                                 <td><span class="chip">{{ item.kategori }}</span></td>
                                 <td class="cell-desc">{{ item.deskripsi }}</td>
                                 <td class="font-bold num">{{ formatRupiah(item.harga_barang) }}</td>
@@ -656,7 +656,7 @@ const exportCsv = () => {
     baris.push(['RINCIAN SERVIS']);
     baris.push(['No', 'Tanggal', 'Sopir', 'Nopol', 'Kategori', 'Deskripsi', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan']);
     servisFilter.value.forEach((s, idx) => baris.push([
-        idx + 1, formatTanggal(s.tanggal), s.nama_supir || armadaSekarang.value.nama_sopir, s.nopol, s.kategori, s.deskripsi,
+        idx + 1, formatTanggal(s.tanggal), s.nama_sopir || armadaSekarang.value.nama_sopir, s.nopol, s.kategori, s.deskripsi,
         num(s.harga_barang), num(s.tarif_jasa), totalServis(s), s.keterangan || ''
     ]));
 
@@ -911,19 +911,23 @@ const exportCsv = () => {
     }
     .flow-row.total .flow-val { font-size: 11pt !important; }
 
-    /* Grafik batang: garis tipis */
+    /* ===== GRAFIK BATANG: Garis panjang-pendek berdasarkan proporsi nilai ===== */
     .bar-list { display: flex !important; flex-direction: column !important; gap: 7px !important; }
     .bar-row { width: auto !important; }
-    .bar-head { display: flex !important; justify-content: space-between !important; gap: 8px !important; margin: 0 0 3px !important; font-size: 8.5pt !important; }
-    .bar-val { white-space: nowrap !important; }
+    .bar-head { 
+        display: flex !important; justify-content: space-between !important; gap: 8px !important; 
+        margin: 0 0 3px !important; font-size: 8.5pt !important; 
+    }
+    .bar-val { white-space: nowrap !important; font-weight: bold !important; }
     .bar-track {
-        display: block !important; width: 100% !important; height: 3px !important;
-        border: none !important; border-radius: 999px !important; overflow: hidden !important;
-        background: #ddd !important;
+        display: block !important; width: 100% !important; height: 4px !important;
+        border: 1px solid #000000 !important; border-radius: 2px !important; 
+        overflow: hidden !important; background: #f5f5f5 !important;
     }
     .bar-fill {
         display: block !important; height: 100% !important;
-        background: #555 !important; border: none !important; border-radius: 999px !important;
+        background: #1d4ed8 !important; border: none !important; border-radius: 1px !important;
+        transition: width 0.3s ease !important;
     }
 
     /* Catatan bawah */
@@ -936,6 +940,104 @@ const exportCsv = () => {
 
     /* Opsional: mulai tabel di halaman baru supaya ringkasan utuh dalam 1 halaman */
     .main-card { break-before: page !important; page-break-before: always !important; } 
+       
+    
+    /* ===== WARNA PADA KARTU PEMASUKAN, PENGELUARAN, PENDAPATAN BERSIH (SAAT CETAK) ===== */
+
+    /* Pemasukan = biru, teks putih */
+    .money-grid > .money-card:first-child,
+    .money-grid > .money-card:first-child * {
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .money-grid > .money-card:first-child {
+        background-color: #1d4ed8 !important;
+        border: 1px solid #1d4ed8 !important;
+    }
+
+    /* Pengeluaran = merah, teks putih */
+    .money-grid > .money-card.money-out,
+    .money-grid > .money-card.money-out * {
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .money-grid > .money-card.money-out {
+        background-color: #dc2626 !important;
+        border: 1px solid #dc2626 !important;
+    }
+
+    /* Pendapatan Bersih = hijau, teks putih (merah jika minus) */
+    .money-grid > .money-card.money-net,
+    .money-grid > .money-card.money-net * {
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .money-grid > .money-card.money-net {
+        background-color: #15803d !important;
+        border: 2px solid #15803d !important;
+    }
+    .money-grid > .money-card.money-net.negatif {
+        background-color: #be123c !important;
+        border: 2px solid #be123c !important;
+    }
+
+    /* Kotak ikon di dalam kartu: transparan putih, garis putih */
+    .money-grid > .money-card .card-ico {
+        background-color: rgba(255, 255, 255, 0.2) !important;
+        border: 1px solid #ffffff !important;
+    }
+    .money-grid > .money-card .card-ico svg {
+        stroke: #ffffff !important;
+    }
+    
+    /* ===== PENGELUARAN: rincian Uang Jalan & Biaya Servis (SAAT CETAK) ===== */
+    .money-grid > .money-card.money-out .money-lines {
+        background: transparent !important;
+        background-color: transparent !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        font-size: 8pt !important;
+    }
+    .money-grid > .money-card.money-out .money-lines span,
+    .money-grid > .money-card.money-out .money-lines b {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #ffffff !important;
+    }
+    .money-grid > .money-card.money-out .money-lines b {
+        font-weight: bold !important;
+        margin-left: 4px !important;
+    }
+
+    /* ===== JUDUL TABEL 3 TABEL BAWAH: WARNA BIRU DENGAN TEKS PUTIH ===== */
+    /* Target thead dari tabel Pendapatan per Muatan, Uang jalan per sumber, Biaya servis */
+    .table-wrapper .history-table thead tr th {
+        background: #1d4ed8 !important;
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: bold !important;
+        border: 1px solid #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* ===== BARIS TOTAL TABEL: latar biru, teks putih (SAAT CETAK) ===== */
+    .table-wrapper .history-table tfoot tr td {
+        background: #1d4ed8 !important;
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: bold !important;
+        border: 1px solid #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
 }
 </style>
 
@@ -1427,30 +1529,41 @@ const exportCsv = () => {
 }
 
 
-/* ===== IKON PADA KARTU RINGKASAN & ANGKA PENDUKUNG ===== */
+/* ===== IKON PADA KARTU RINGKASAN & ANGKA PENDUKUNG (DIPERBESAR) ===== */
+/* Ukuran ikon bisa diatur di sini: ubah angka width/height pada .card-ico dan .card-ico svg */
 .card-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 }
 .card-ico {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 .card-ico svg {
-    width: 18px;
-    height: 18px;
+    width: 26px;
+    height: 26px;
 }
 
-/* Kartu berlatar warna (pemasukan, pengeluaran, pendapatan bersih): ikon putih di atas kotak transparan */
+/* Tiga kartu besar (pemasukan, pengeluaran, pendapatan bersih): ikon lebih besar lagi, putih di atas kotak transparan */
+.money-card .card-head {
+    gap: 14px;
+}
 .money-card .card-ico {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
     background: rgba(255, 255, 255, 0.2);
     color: #fff;
+}
+.money-card .card-ico svg {
+    width: 32px;
+    height: 32px;
 }
 
 /* Kartu kecil: ikon biru; kartu ke-4 (pendapatan sebelum servis) hijau */
@@ -1461,5 +1574,287 @@ const exportCsv = () => {
 .stats-grid .stat-card:nth-child(4) .card-ico {
     background: #dcfce7;
     color: var(--green-dark);
+}
+
+/* Layar kecil: ikon sedikit dikecilkan supaya kartu tidak terlalu tinggi */
+@media (max-width: 700px) {
+    .card-ico { width: 40px; height: 40px; border-radius: 11px; }
+    .card-ico svg { width: 22px; height: 22px; }
+    .money-card .card-ico { width: 48px; height: 48px; border-radius: 14px; }
+    .money-card .card-ico svg { width: 27px; height: 27px; }
+}
+
+
+/* =====================================================================
+   TAMBAHAN BARU: WARNA GRADASI + ANIMASI TIMBUL SAAT KURSOR MENDEKAT
+   Semua aturan di bawah hanya berlaku di layar (@media screen),
+   jadi hasil cetak tidak berubah sama sekali.
+   ===================================================================== */
+@media screen {
+
+    /* ---------- Latar halaman: gradasi lembut ---------- */
+    .page-container {
+        background-color: #f5f8fe;
+        background-image:
+            radial-gradient(900px 420px at 0% 0%, rgba(96, 165, 250, 0.22), transparent 60%),
+            radial-gradient(800px 380px at 100% 12%, rgba(52, 211, 153, 0.16), transparent 60%),
+            linear-gradient(180deg, #eef4ff 0%, #f5f8fe 45%, #f1f7ff 100%);
+        background-attachment: local;
+    }
+
+    /* Judul halaman bergradasi */
+    .header-text h1 {
+        background-image: linear-gradient(90deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        display: inline-block;
+    }
+
+    /* ---------- Transisi dasar untuk semua kotak yang bisa timbul ---------- */
+    .identity-card,
+    .filter-bar,
+    .money-card,
+    .stat-card,
+    .panel,
+    .table-wrapper,
+    .footer-note,
+    .btn-primary,
+    .btn-secondary,
+    .chip-btn {
+        transition:
+            transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 0.2s ease,
+            filter 0.2s ease;
+        will-change: transform;
+    }
+
+    /* ---------- Tombol ---------- */
+    .btn-primary {
+        background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+        box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
+    }
+    .btn-primary:hover {
+        background-color: transparent;
+        background-image: linear-gradient(135deg, #60a5fa 0%, #2563eb 50%, #1e40af 100%);
+        transform: translateY(-3px);
+        box-shadow: 0 12px 22px -8px rgba(37, 99, 235, 0.6);
+    }
+    .btn-secondary {
+        background-image: linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
+    }
+    .btn-secondary:hover:not(:disabled) {
+        background-color: transparent;
+        background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
+        transform: translateY(-3px);
+        box-shadow: 0 12px 22px -10px rgba(30, 58, 138, 0.35);
+    }
+    .btn-primary:active,
+    .btn-secondary:active:not(:disabled) { transform: translateY(-1px); }
+
+    /* ---------- Filter periode ---------- */
+    .filter-bar {
+        background-image: linear-gradient(120deg, #eaf2ff 0%, #f5f9ff 55%, #e3f0ff 100%);
+    }
+    .filter-bar:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 28px -16px rgba(37, 99, 235, 0.4);
+    }
+    .chip-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 14px -8px rgba(37, 99, 235, 0.5);
+    }
+    .chip-btn.active {
+        background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+
+    /* ---------- Identitas armada ---------- */
+    .identity-card {
+        background-color: #1d4ed8;
+        background-image: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 45%, #0ea5e9 100%);
+    }
+    .identity-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 22px 36px -16px rgba(29, 78, 216, 0.7);
+    }
+    .identity-tile {
+        background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .identity-card:hover .identity-tile { transform: scale(1.08) rotate(-4deg); }
+    .identity-period {
+        background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%);
+    }
+
+    /* ---------- Tiga kartu keuangan ---------- */
+    /* Pemasukan = biru */
+    .money-grid .money-card:first-child {
+        background-color: #1d4ed8;
+        background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 55%, #1e3a8a 100%);
+    }
+    /* Pengeluaran = merah */
+    .money-card.money-out {
+        background-color: #dc2626;
+        background-image: linear-gradient(135deg, #f87171 0%, #dc2626 55%, #991b1b 100%);
+    }
+    /* Pendapatan bersih = hijau (merah jika minus) */
+    .money-card.money-net {
+        background-color: #15803d;
+        background-image: linear-gradient(135deg, #34d399 0%, #16a34a 50%, #14532d 100%);
+    }
+    .money-card.money-net.negatif {
+        background-color: #be123c;
+        background-image: linear-gradient(135deg, #fb7185 0%, #be123c 55%, #881337 100%);
+    }
+    .money-card:hover {
+        transform: translateY(-8px) scale(1.015);
+        box-shadow: 0 26px 40px -18px rgba(15, 23, 42, 0.55);
+    }
+    .money-grid .money-card:first-child:hover { box-shadow: 0 26px 40px -18px rgba(29, 78, 216, 0.75); }
+    .money-card.money-out:hover { box-shadow: 0 26px 40px -18px rgba(220, 38, 38, 0.75); }
+    .money-card.money-net:hover { box-shadow: 0 26px 40px -18px rgba(21, 128, 61, 0.75); }
+    .money-card.money-net.negatif:hover { box-shadow: 0 26px 40px -18px rgba(190, 18, 60, 0.75); }
+
+    .money-card .card-ico {
+        background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 100%);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .money-card:hover .card-ico { transform: scale(1.1) rotate(-5deg); }
+
+    /* ---------- Angka pendukung ---------- */
+    .stats-grid .stat-card {
+        background-image: linear-gradient(135deg, #ffffff 0%, #e8f0ff 100%);
+    }
+    .stats-grid .stat-card:nth-child(4) {
+        background-image: linear-gradient(135deg, #ffffff 0%, #dcfce7 100%);
+    }
+    .stat-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 30px -16px rgba(37, 99, 235, 0.55);
+        border-color: #60a5fa;
+    }
+    .stats-grid .stat-card:nth-child(4):hover {
+        box-shadow: 0 18px 30px -16px rgba(22, 163, 74, 0.55);
+        border-color: #4ade80;
+    }
+    .stat-card .card-ico {
+        background-image: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 100%);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stats-grid .stat-card:nth-child(4) .card-ico {
+        background-image: linear-gradient(135deg, #bbf7d0 0%, #86efac 100%);
+    }
+    .stat-card:hover .card-ico { transform: scale(1.1) rotate(-5deg); }
+
+    /* ---------- Panel rincian ---------- */
+    .breakdown-grid .panel {
+        background-image: linear-gradient(145deg, #ffffff 0%, #e6f0ff 100%);
+    }
+    .breakdown-grid .panel:nth-child(2) {
+        background-image: linear-gradient(145deg, #ffffff 0%, #dcfce7 100%);
+    }
+    .breakdown-grid .panel:nth-child(3),
+    .breakdown-grid .panel:nth-child(4) {
+        background-image: linear-gradient(145deg, #ffffff 0%, #fee2e2 100%);
+    }
+    .breakdown-grid .panel:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 32px -18px rgba(37, 99, 235, 0.5);
+    }
+    .breakdown-grid .panel:nth-child(2):hover { box-shadow: 0 20px 32px -18px rgba(22, 163, 74, 0.5); }
+    .breakdown-grid .panel:nth-child(3):hover,
+    .breakdown-grid .panel:nth-child(4):hover { box-shadow: 0 20px 32px -18px rgba(220, 38, 38, 0.5); }
+
+    /* Batang grafik bergradasi */
+    .bar-fill { background-image: linear-gradient(90deg, #60a5fa 0%, #2563eb 100%); }
+    .breakdown-grid .panel:nth-child(2) .bar-fill { background-image: linear-gradient(90deg, #4ade80 0%, #15803d 100%); }
+    .breakdown-grid .panel:nth-child(3) .bar-fill { background-image: linear-gradient(90deg, #fca5a5 0%, #dc2626 100%); }
+    .breakdown-grid .panel:nth-child(4) .bar-fill { background-image: linear-gradient(90deg, #f87171 0%, #991b1b 100%); }
+
+    /* Baris perhitungan ikut timbul tipis */
+    .flow-row {
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .flow-row:hover {
+        transform: translateX(4px);
+    }
+    .flow-row.subtotal {
+        background-image: linear-gradient(90deg, #dcfce7 0%, #f0fdf4 100%);
+    }
+    .flow-row.total {
+        background-image: linear-gradient(120deg, #34d399 0%, #16a34a 50%, #14532d 100%);
+    }
+    .flow-row.total.negatif {
+        background-image: linear-gradient(120deg, #fb7185 0%, #be123c 55%, #881337 100%);
+    }
+    .flow-row.total:hover { box-shadow: 0 10px 20px -10px rgba(21, 128, 61, 0.7); }
+    .flow-row.total.negatif:hover { box-shadow: 0 10px 20px -10px rgba(190, 18, 60, 0.7); }
+
+    /* ---------- Kartu pembungkus tabel ---------- */
+    .main-card {
+        background-image: linear-gradient(160deg, #f4f8ff 0%, #e3eeff 100%);
+    }
+
+    /* ---------- Tabel ---------- */
+    .table-wrapper:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 30px -16px rgba(30, 58, 138, 0.45);
+        border-color: #3b82f6;
+    }
+    .table-title {
+        background-color: #1d4ed8;
+        background-image: linear-gradient(100deg, #1e3a8a 0%, #1d4ed8 55%, #0ea5e9 100%);
+    }
+    .history-table thead th {
+        background-image: linear-gradient(180deg, #f5f9ff 0%, #dbeafe 100%);
+    }
+    .history-table tfoot td {
+        background-image: linear-gradient(180deg, #e0edff 0%, #bfdbfe 100%);
+    }
+
+    /* Baris tabel: sorot bergradasi saat kursor lewat */
+    .history-table tbody tr:hover td,
+    .history-table tbody tr:hover td.text-orange,
+    .history-table tbody tr:hover td.text-red,
+    .history-table tbody tr:hover td.text-green,
+    .history-table tbody tr:hover td.cell-desc ~ td.text-orange {
+        background-image: linear-gradient(90deg, #eaf2ff 0%, #f6f9ff 100%) !important;
+    }
+
+    /* Label kecil bergradasi */
+    .chip { background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
+    .badge-nopol { background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
+    .identity-card .badge-nopol { background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%); }
+
+    /* ---------- Catatan bawah ---------- */
+    .footer-note {
+        background-image: linear-gradient(120deg, #e0edff 0%, #f0f7ff 100%);
+    }
+    .footer-note:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 22px -14px rgba(37, 99, 235, 0.5);
+    }
+}
+
+/* Hormati pengguna yang mematikan animasi di perangkatnya */
+@media (prefers-reduced-motion: reduce) {
+    .identity-card,
+    .filter-bar,
+    .money-card,
+    .stat-card,
+    .panel,
+    .table-wrapper,
+    .footer-note,
+    .btn-primary,
+    .btn-secondary,
+    .chip-btn,
+    .flow-row,
+    .identity-tile,
+    .card-ico {
+        transition: none !important;
+        transform: none !important;
+    }
 }
 </style>

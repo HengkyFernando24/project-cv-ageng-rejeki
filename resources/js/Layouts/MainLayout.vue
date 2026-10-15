@@ -10,7 +10,7 @@
             <header class="header no-print">
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
-                    <h1 class="header-title">Manajemen Armada CV Ageng Rejeki</h1>
+                    <h1 class="header-title">MANAJEMEN ARMADA CV. AGENG REJEKI</h1>
                     <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
                 </div>
 
@@ -52,10 +52,16 @@
             </header>
             <!-- ====== AKHIR BAGIAN HEADER ====== -->
 
-            <!-- Di sinilah Halaman (Pages) akan dimunculkan -->
+            <!-- Di sinilah Halaman (Pages) akan dimunculkan dan di-scroll -->
             <div class="page-content">
                 <router-view></router-view>
             </div>
+            
+            <!-- ====== BAGIAN FOOTER ====== -->
+            <footer class="app-footer no-print">
+                <p>Copyright &copy; {{ currentYear }} CV AGENG REJEKI x INFORMATIKA ANGKATAN 2023 UNIVERSITAS NURUL HUDA</p>
+            </footer>
+
         </div>
     </div>
 </template>
@@ -63,6 +69,9 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import Sidebar from '../Components/Sidebar.vue';
+
+// --- Tahun Dinamis untuk Footer ---
+const currentYear = new Date().getFullYear();
 
 // --- Logika Tanggal & Jam Live ---
 const currentTime = ref('');
@@ -102,7 +111,8 @@ onUnmounted(() => {
 /* Pengaturan Layout Utama */
 .layout-container {
     display: flex;
-    min-height: 100vh;
+    height: 100vh; /* KUNCI: Ubah dari min-height jadi height statis selayar */
+    overflow: hidden; /* KUNCI: Kunci halaman luar agar tidak bisa di-scroll */
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: #F4F6F9;
 }
@@ -112,6 +122,7 @@ onUnmounted(() => {
     flex: 1;
     display: flex;
     flex-direction: column;
+    height: 100vh; /* KUNCI: Pastikan area kanan tingginya mengikuti layar */
 }
 
 /* ====== STYLING UNTUK HEADER ====== */
@@ -122,6 +133,8 @@ onUnmounted(() => {
     padding: 16px 30px;
     background-color: #F4F6F9;
     border-bottom: 1px solid #E2E8F0;
+    flex-shrink: 0; /* KUNCI: Cegah header menyusut tertekan konten */
+    z-index: 10;
 }
 
 /* Bagian Kiri */
@@ -218,11 +231,28 @@ onUnmounted(() => {
     line-height: 1.2;
 }
 
-/* Area Konten Bawah */
+/* Area Konten Bawah (YANG BISA DI-SCROLL) */
 .page-content {
     padding: 30px;
     background-color: #ffffff;
-    flex: 1;
+    flex: 1; /* Mengisi sisa ruang antara header dan footer */
+    overflow-y: auto; /* KUNCI: Tambahkan ini agar hanya area ini yang scroll-able */
+}
+
+/* ====== STYLING FOOTER ====== */
+.app-footer {
+    text-align: center;
+    padding: 12px 20px;
+    background-color: #F4F6F9;
+    border-top: 1px solid #E2E8F0;
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0; /* KUNCI: Cegah footer ikut menyusut */
+}
+.app-footer p {
+    margin: 0;
+    letter-spacing: 0.5px;
 }
 
 /* ====== TAMBAHAN KHUSUS MODE PRINT / CETAK ====== */
@@ -236,11 +266,13 @@ onUnmounted(() => {
     .main-content {
         margin-left: 0 !important;
         width: 100% !important;
+        height: auto !important; /* Biarkan panjang saat print */
     }
 
     .page-content {
         padding: 0 !important;
         background-color: transparent !important;
+        overflow-y: visible !important; /* Tampilkan semua konten saat print */
     }
 
     @page {

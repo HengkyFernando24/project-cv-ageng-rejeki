@@ -240,12 +240,16 @@ onUnmounted(() => {
     <p v-if="galat" class="mt-4 text-sm font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2">{{ galat }}</p>
 
     <!-- 2. KARTU STATISTIK (gradasi) -->
+    <!-- KUNCI: Tambahkan group hover efek pada pembungkus kartu -->
     <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
+      
       <!-- Perjalanan -->
-      <div class="bg-[linear-gradient(135deg,#6d28d9,#a78bfa)] p-5 rounded-2xl shadow-lg shadow-purple-500/30 flex flex-col justify-between">
+      <!-- class ditambahkan: group hover:-translate-y-1 transition-transform duration-300 cursor-pointer -->
+      <div class="bg-[linear-gradient(135deg,#6d28d9,#a78bfa)] p-5 rounded-2xl shadow-lg shadow-purple-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">PERJALANAN</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <!-- KUNCI: Efek animasi saat kotak di-hover -->
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
           </div>
         </div>
@@ -254,10 +258,10 @@ onUnmounted(() => {
       </div>
 
       <!-- Uang jalan -->
-      <div class="bg-[linear-gradient(135deg,#15803d,#4ade80)] p-5 rounded-2xl shadow-lg shadow-green-500/30 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#15803d,#4ade80)] p-5 rounded-2xl shadow-lg shadow-green-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">UANG JALAN</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </div>
         </div>
@@ -266,10 +270,10 @@ onUnmounted(() => {
       </div>
 
       <!-- Ongkos mobil -->
-      <div class="bg-[linear-gradient(135deg,#b45309,#fbbf24)] p-5 rounded-2xl shadow-lg shadow-amber-500/30 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#b45309,#fbbf24)] p-5 rounded-2xl shadow-lg shadow-amber-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">ONGKOS MOBIL</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
           </div>
         </div>
@@ -279,14 +283,14 @@ onUnmounted(() => {
 
       <!-- Pendapatan bersih -->
       <div
-        class="p-5 rounded-2xl shadow-lg flex flex-col justify-between"
+        class="p-5 rounded-2xl shadow-lg flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer"
         :class="total.bersih < 0
           ? 'bg-[linear-gradient(135deg,#9f1239,#fb7185)] shadow-rose-500/30'
           : 'bg-[linear-gradient(135deg,#1e3a8a,#3b82f6)] shadow-blue-500/30'"
       >
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">PENDAPATAN</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
           </div>
         </div>
@@ -295,10 +299,10 @@ onUnmounted(() => {
       </div>
 
       <!-- Tonase -->
-      <div class="bg-[linear-gradient(135deg,#0369a1,#38bdf8)] p-5 rounded-2xl shadow-lg shadow-sky-500/30 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#0369a1,#38bdf8)] p-5 rounded-2xl shadow-lg shadow-sky-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">TOTAL TONASE</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
           </div>
         </div>
@@ -451,7 +455,7 @@ onUnmounted(() => {
             </tr>
 
             <template v-for="(row, index) in tableData" :key="row.plat">
-              <tr class="border-b border-blue-50 hover:bg-[linear-gradient(90deg,#eff6ff,#ffffff)] transition">
+              <tr class="dashboard-table-row border-b border-blue-50 hover:bg-[linear-gradient(90deg,#eff6ff,#ffffff)] transition-all duration-300 ease-out">
                 <td class="py-4 px-4 pl-6">
                   <button
                     @click="handleRankClick(row)"
@@ -520,5 +524,28 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Murni memakai utility classes Tailwind */
+.dashboard-table-row {
+  position: relative;
+  transition:
+    transform 250ms ease,
+    box-shadow 250ms ease,
+    background-color 250ms ease;
+}
+
+.dashboard-table-row:hover {
+  position: relative;
+  z-index: 1;
+  transform: translateY(-3px) scale(1.002);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-table-row {
+    transition: none;
+  }
+
+  .dashboard-table-row:hover {
+    transform: none;
+  }
+}
 </style>

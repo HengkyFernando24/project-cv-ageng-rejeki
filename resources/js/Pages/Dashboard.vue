@@ -249,7 +249,7 @@ onUnmounted(() => {
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-white">{{ total.trip }} Trip</h2>
+        <h2 class="text-2xl font-extrabold text-white">{{ total.trip }} Ritase</h2>
         <p class="text-[11px] font-semibold text-white/90 mt-2">Seluruh pemberangkatan, {{ labelPeriode }}</p>
       </div>
 
@@ -369,7 +369,7 @@ onUnmounted(() => {
         <div v-if="rekapBar.length" class="space-y-4">
           <div v-for="r in rekapBar" :key="r.plat">
             <div class="flex justify-between gap-3 text-sm mb-1.5">
-              <span class="font-bold text-gray-800">{{ r.armada }} <small class="text-gray-400 font-medium text-xs">· {{ r.trip }} trip</small></span>
+              <span class="font-bold text-gray-800">{{ r.armada }} <small class="text-gray-400 font-medium text-xs">· {{ r.trip }} ritase</small></span>
               <span class="font-bold whitespace-nowrap tabular-nums" :class="r.bersih < 0 ? 'text-[#be123c]' : 'text-[#1d4ed8]'">{{ formatRupiah(r.bersih) }}</span>
             </div>
             <div class="h-[9px] bg-[#dbeafe] rounded-full overflow-hidden">
@@ -435,9 +435,9 @@ onUnmounted(() => {
           <thead>
             <tr class="bg-[linear-gradient(180deg,#eaf2ff,#cfe0ff)] border-b border-blue-200 text-[11px] text-[#1e3a8a] uppercase tracking-wider font-bold">
               <th class="py-4 px-4 pl-6 w-20">Rank</th>
-              <th class="py-4 px-4">Armada</th>
-              <th class="py-4 px-4">Sopir</th>
-              <th class="py-4 px-4 text-center">Jumlah Trip</th>
+              <th class="py-4 px-4 text-center">Armada</th>
+              <th class="py-4 px-4 text -center">Sopir</th>
+              <th class="py-4 px-4 text-center">Jumlah Ritase</th>
               <th class="py-4 px-4 text-center">Total Tonase</th>
               <th class="py-4 px-4">Uang Jalan</th>
               <th class="py-4 px-4">Ongkos Mobil</th>
@@ -474,7 +474,7 @@ onUnmounted(() => {
                 </td>
 
                 <td class="py-4 px-4 font-medium text-gray-700 whitespace-nowrap">{{ row.sopir }}</td>
-                <td class="py-4 px-4 text-center font-bold text-purple-600 whitespace-nowrap">{{ row.trip }} Trip</td>
+                <td class="py-4 px-4 text-center font-bold text-purple-600 whitespace-nowrap">{{ row.trip }} Ritase</td>
                 <td class="py-4 px-4 text-center font-bold text-blue-500 whitespace-nowrap">{{ formatTon(row.tonase) }} Ton</td>
                 <td class="py-4 px-4 font-extrabold text-gray-800 whitespace-nowrap">{{ formatRupiah(row.uj) }}</td>
                 <td class="py-4 px-4 font-extrabold text-[#d97706] whitespace-nowrap">{{ formatRupiah(row.ongkos) }}</td>

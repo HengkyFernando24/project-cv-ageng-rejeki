@@ -263,7 +263,6 @@
             <!-- Catatan cara membaca (hanya tampil saat dicetak) -->
             <p class="print-note">
                 Cara membaca: Pendapatan = ongkos mobil dikurangi uang jalan. Pendapatan bersih = pendapatan perjalanan dikurangi biaya servis.
-                Biru = ongkos/harga barang, merah = uang jalan dan total servis, oranye = tarif jasa, hijau = pendapatan.
             </p>
 
             <div class="footer-note no-print">
@@ -899,14 +898,14 @@ onUnmounted(() => {
         background-color: #f1f6ff;
         background-image:
             radial-gradient(900px 420px at 0% 0%, rgba(59, 130, 246, 0.16), transparent 60%),
-            radial-gradient(800px 380px at 100% 0%, rgba(124, 58, 237, 0.12), transparent 60%),
+            radial-gradient(800px 380px at 100% 0%, rgba(59, 130, 246, 0.12), transparent 60%),
             linear-gradient(180deg, #f1f6ff 0%, #eaf1ff 55%, #f6f8ff 100%);
         background-attachment: local;
     }
 
     /* ----- Judul halaman: teks gradasi ----- */
     .header-text h1 {
-        background-image: linear-gradient(90deg, #1e3a8a 0%, #2563eb 55%, #7c3aed 100%);
+        background-image: linear-gradient(90deg, #1e3a8a 0%, #2563eb 55%, #3b82f6 100%);
         -webkit-background-clip: text;
         background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -921,13 +920,13 @@ onUnmounted(() => {
         transition: transform var(--pop-dur) var(--pop-ease), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
     }
     .btn-primary {
-        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
-        box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.7);
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.7);
     }
     .btn-primary:hover {
-        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
         transform: translateY(-3px) scale(1.04);
-        box-shadow: 0 16px 26px -10px rgba(79, 70, 229, 0.85);
+        box-shadow: 0 16px 26px -10px rgba(37, 99, 235, 0.85);
     }
     .btn-secondary { background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%); }
     .btn-secondary:hover:not(:disabled) {
@@ -940,33 +939,33 @@ onUnmounted(() => {
 
     /* ----- Filter ----- */
     .filter-card {
-        background: linear-gradient(135deg, #e6f0ff 0%, #eae8ff 100%);
-        border-color: #a5b4fc;
+        background: linear-gradient(135deg, #e6f0ff 0%, #d3e4ff 100%);
+        border-color: #93c5fd;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
         transition: transform var(--pop-dur) var(--pop-ease), box-shadow var(--pop-dur) ease, border-color 0.2s ease;
     }
     .filter-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 16px 26px -16px rgba(79, 70, 229, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        box-shadow: 0 16px 26px -16px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
     }
-    .filter-field label { color: #3730a3; }
+    .filter-field label { color: #1e40af; }
     .filter-field select { transition: transform var(--pop-dur) var(--pop-ease), border-color 0.2s ease, box-shadow 0.2s ease; }
-    .filter-field select:hover { transform: translateY(-2px); box-shadow: 0 8px 14px -8px rgba(79, 70, 229, 0.5); }
+    .filter-field select:hover { transform: translateY(-2px); box-shadow: 0 8px 14px -8px rgba(37, 99, 235, 0.5); }
 
     .month-chip { background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%); }
     .month-chip:hover {
         background: linear-gradient(180deg, #eaf2ff 0%, #dbeafe 100%);
         transform: translateY(-3px) scale(1.07);
-        box-shadow: 0 10px 16px -8px rgba(79, 70, 229, 0.55);
+        box-shadow: 0 10px 16px -8px rgba(37, 99, 235, 0.55);
         position: relative;
         z-index: 2;
     }
     .month-chip.active {
-        background: linear-gradient(135deg, #2563eb 0%, #4f46e5 60%, #7c3aed 100%);
-        border-color: #4f46e5;
-        box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.7);
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        border-color: #2563eb;
+        box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.7);
     }
-    .month-chip.active:hover { box-shadow: 0 12px 20px -8px rgba(79, 70, 229, 0.85); }
+    .month-chip.active:hover { box-shadow: 0 12px 20px -8px rgba(37, 99, 235, 0.85); }
     .month-chip.empty { background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
     .month-chip:active { transform: scale(0.96); transition-duration: 0.08s; }
     .chip-count { background: linear-gradient(135deg, #dbeafe, #e0e7ff); }
@@ -1030,7 +1029,7 @@ onUnmounted(() => {
         position: absolute;
         left: 0; right: 0; top: 0;
         height: 5px;
-        background: linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #06b6d4 100%);
+        background: linear-gradient(90deg, #2563eb 0%, #3b82f6 50%, #38bdf8 100%);
     }
     .main-card:hover {
         box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 30px 60px -28px rgba(37, 99, 235, 0.55);
@@ -1038,23 +1037,23 @@ onUnmounted(() => {
 
     /* ----- Tabel ----- */
     .table-wrapper {
-        border-color: #6366f1;
-        box-shadow: 0 14px 34px -20px rgba(79, 70, 229, 0.55);
+        border-color: #3b82f6;
+        box-shadow: 0 14px 34px -20px rgba(37, 99, 235, 0.55);
         transition: box-shadow 0.3s ease, border-color 0.3s ease;
     }
-    .table-wrapper:hover { box-shadow: 0 22px 44px -22px rgba(79, 70, 229, 0.7); }
+    .table-wrapper:hover { box-shadow: 0 22px 44px -22px rgba(37, 99, 235, 0.7); }
     .table-title {
-        background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 45%, #4f46e5 75%, #7c3aed 100%);
+        background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 60%, #3b82f6 100%);
         letter-spacing: 0.01em;
     }
 
     .history-table thead th {
         background: linear-gradient(180deg, #e6efff 0%, #cfe0ff 100%);
-        border-bottom: 2px solid #6366f1;
+        border-bottom: 2px solid #3b82f6;
     }
     .history-table tfoot td {
-        background: linear-gradient(180deg, #dbe7ff 0%, #c7d6ff 100%) !important;
-        border-top: 2px solid #6366f1;
+        background: linear-gradient(180deg, #dbe7ff 0%, #c3d9fb 100%) !important;
+        border-top: 2px solid #3b82f6;
     }
 
     /* Zebra bergradasi + baris timbul saat kursor di atasnya */
@@ -1063,19 +1062,19 @@ onUnmounted(() => {
         background: linear-gradient(90deg, #ffffff 0%, #fafcff 100%) !important;
         transition: transform var(--pop-dur) var(--pop-ease), box-shadow var(--pop-dur) ease, background 0.2s ease;
     }
-    .history-table tbody tr:nth-child(even) { background: linear-gradient(90deg, #f3f8ff 0%, #eef0ff 100%) !important; }
+    .history-table tbody tr:nth-child(even) { background: linear-gradient(90deg, #f3f8ff 0%, #eaf2ff 100%) !important; }
     .history-table tbody tr:hover {
-        background: linear-gradient(90deg, #e4efff 0%, #e8e6ff 100%) !important;
+        background: linear-gradient(90deg, #e4efff 0%, #dbeafe 100%) !important;
         transform: translateY(-3px) scale(1.006);
-        box-shadow: 0 12px 22px -10px rgba(79, 70, 229, 0.55);
+        box-shadow: 0 12px 22px -10px rgba(37, 99, 235, 0.55);
         z-index: 3;
     }
 
     /* Label kecil ikut menonjol saat baris di-hover */
     .badge-nopol {
-        background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
-        border-color: #a5b4fc;
-        box-shadow: 0 2px 6px -3px rgba(79, 70, 229, 0.5);
+        background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        border-color: #93c5fd;
+        box-shadow: 0 2px 6px -3px rgba(37, 99, 235, 0.5);
     }
     .chip {
         background: linear-gradient(135deg, #ccfbf1 0%, #a7f3d0 100%);
@@ -1090,32 +1089,77 @@ onUnmounted(() => {
     .history-table tbody tr:hover .badge-nopol,
     .history-table tbody tr:hover .chip {
         transform: scale(1.1);
-        box-shadow: 0 6px 12px -6px rgba(79, 70, 229, 0.6);
+        box-shadow: 0 6px 12px -6px rgba(37, 99, 235, 0.6);
     }
 
     /* Scrollbar tabel */
     .table-responsive::-webkit-scrollbar-track { background: #e8f0ff; }
     .table-responsive::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #60a5fa, #818cf8); border-radius: 8px; }
-    .table-responsive::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+    .table-responsive::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #3b82f6, #3b82f6); }
 
     /* ----- Catatan bawah ----- */
     .footer-note {
-        background: linear-gradient(90deg, #e0edff 0%, #ebe7ff 100%);
-        border-color: #a5b4fc;
+        background: linear-gradient(90deg, #e0edff 0%, #d6e6ff 100%);
+        border-color: #93c5fd;
         transition: transform var(--pop-dur) var(--pop-ease), box-shadow var(--pop-dur) ease;
     }
     .footer-note:hover {
         transform: translateY(-3px);
-        box-shadow: 0 14px 24px -14px rgba(79, 70, 229, 0.5);
+        box-shadow: 0 14px 24px -14px rgba(37, 99, 235, 0.5);
     }
     .footer-note .ico {
         width: 30px; height: 30px; padding: 6px; box-sizing: border-box; border-radius: 9px;
-        background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+        background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
         color: #fff;
-        box-shadow: 0 4px 10px -3px rgba(79, 70, 229, 0.6);
+        box-shadow: 0 4px 10px -3px rgba(37, 99, 235, 0.6);
         transition: transform 0.3s ease;
     }
     .footer-note:hover .ico { transform: scale(1.1) rotate(-6deg); }
+}
+
+/* ===== KARTU RINGKASAN: gradasi seperti kartu di Dashboard (hanya layar) ===== */
+@media screen {
+    .stats-grid .stat-card {
+        border: none;
+        border-radius: 16px;
+        padding: 20px;
+        gap: 8px;
+    }
+    .stats-grid .stat-card::after { display: none; }
+    .stats-grid .stat-card:hover { filter: none; }
+
+    .stats-grid .stat-card.kt-trip   { background: linear-gradient(135deg, #6d28d9, #a78bfa); box-shadow: 0 10px 15px -3px rgba(168, 85, 247, 0.3), 0 4px 6px -4px rgba(168, 85, 247, 0.3); }
+    .stats-grid .stat-card.kt-tonase { background: linear-gradient(135deg, #0369a1, #38bdf8); box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.3), 0 4px 6px -4px rgba(14, 165, 233, 0.3); }
+    .stats-grid .stat-card.kt-uj     { background: linear-gradient(135deg, #b91c1c, #f87171); box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3), 0 4px 6px -4px rgba(239, 68, 68, 0.3); }
+    .stats-grid .stat-card.kt-pend   { background: linear-gradient(135deg, #15803d, #4ade80); box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.3), 0 4px 6px -4px rgba(34, 197, 94, 0.3); }
+    .stats-grid .stat-card.kt-servis { background: linear-gradient(135deg, #b45309, #fbbf24); box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.3), 0 4px 6px -4px rgba(245, 158, 11, 0.3); }
+    .stats-grid .stat-card.kt-bersih { background: linear-gradient(135deg, #1e3a8a, #3b82f6); box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3), 0 4px 6px -4px rgba(59, 130, 246, 0.3); }
+    .stats-grid .stat-card.kt-bersih.negatif { background: linear-gradient(135deg, #9f1239, #fb7185); box-shadow: 0 10px 15px -3px rgba(244, 63, 94, 0.3), 0 4px 6px -4px rgba(244, 63, 94, 0.3); }
+
+    .stats-grid .stat-card.kt-trip:hover   { box-shadow: 0 22px 36px -14px rgba(124, 58, 237, 0.65); }
+    .stats-grid .stat-card.kt-tonase:hover { box-shadow: 0 22px 36px -14px rgba(3, 105, 161, 0.7); }
+    .stats-grid .stat-card.kt-uj:hover     { box-shadow: 0 22px 36px -14px rgba(220, 38, 38, 0.7); }
+    .stats-grid .stat-card.kt-pend:hover   { box-shadow: 0 22px 36px -14px rgba(21, 128, 61, 0.7); }
+    .stats-grid .stat-card.kt-servis:hover { box-shadow: 0 22px 36px -14px rgba(217, 119, 6, 0.7); }
+    .stats-grid .stat-card.kt-bersih:hover { box-shadow: 0 22px 36px -14px rgba(30, 58, 138, 0.75); }
+    .stats-grid .stat-card.kt-bersih.negatif:hover { box-shadow: 0 22px 36px -14px rgba(159, 18, 57, 0.75); }
+
+    /* Teks dan ikon putih, ikon berlatar putih transparan (seperti Dashboard) */
+    .stats-grid .stat-card .stat-label,
+    .stats-grid .stat-card .stat-sub { color: rgba(255, 255, 255, 0.9); }
+    .stats-grid .stat-card .stat-value { color: #fff !important; }
+    .stats-grid .stat-card .card-ico,
+    .stats-grid .stat-card.kt-trip .card-ico { background: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: none; }
+}
+
+/* ===== BARIS TOTAL (layar): dibuat serupa dengan isi tabel, tidak terlalu biru ===== */
+@media screen {
+    .history-table tfoot td {
+        background: #eef4ff !important;
+        border-top: 2px solid #bfdbfe !important;
+        border-color: #d6e4f7;
+        color: #1e3a8a;
+    }
 }
 
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
@@ -1319,5 +1363,35 @@ onUnmounted(() => {
     .history-table thead th { background: linear-gradient(180deg, #eaf2ff, #cfe0ff) !important; }
     .history-table tfoot td { background: linear-gradient(180deg, #e3eeff, #c3d9fb) !important; }
     .print-note { background: linear-gradient(135deg, #eef5ff, #d6e6ff) !important; }
+
+    /* ---- Tabel hitam putih saat cetak (hemat tinta, jelas saat difotokopi); judul dan baris total tetap berwarna ----
+       Selector diulang tiga kali agar menang atas aturan warna per kolom di atas. */
+    .page-container.page-container.page-container .table-wrapper {
+        border: 1px solid #000 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important;
+    }
+    .page-container.page-container.page-container .table-wrapper * {
+        color: #000 !important; background: #fff !important; background-image: none !important;
+        border-color: #000 !important; box-shadow: none !important; text-shadow: none !important;
+    }
+    /* Judul tabel tetap berwarna */
+    .page-container.page-container.page-container .table-wrapper .table-title {
+        background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #3b82f6) !important;
+        color: #fff !important; font-weight: 800 !important; border-bottom: none !important; border-radius: 0 !important;
+    }
+    .page-container.page-container.page-container .table-wrapper thead th {
+        background: #e5e5e5 !important; font-weight: 800 !important; border-bottom: 1.5px solid #000 !important;
+    }
+    /* Baris total: warna sama dengan judul tabel (gradasi di baris, bukan per sel, agar tidak belang) */
+    .page-container.page-container.page-container .table-wrapper tfoot tr {
+        background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #3b82f6) !important;
+    }
+    .page-container.page-container.page-container .table-wrapper tfoot td {
+        background: transparent !important; color: #fff !important; font-weight: 800 !important;
+        border-color: rgba(255, 255, 255, 0.35) !important; border-top: none !important;
+    }
+    .page-container.page-container.page-container .table-wrapper .badge-nopol,
+    .page-container.page-container.page-container .table-wrapper .chip {
+        border: 1px solid #000 !important; border-radius: 4px !important; background: #fff !important;
+    }
 }
 </style>

@@ -911,19 +911,23 @@ const exportCsv = () => {
     }
     .flow-row.total .flow-val { font-size: 11pt !important; }
 
-    /* Grafik batang: garis tipis */
+    /* ===== GRAFIK BATANG: Garis panjang-pendek berdasarkan proporsi nilai ===== */
     .bar-list { display: flex !important; flex-direction: column !important; gap: 7px !important; }
     .bar-row { width: auto !important; }
-    .bar-head { display: flex !important; justify-content: space-between !important; gap: 8px !important; margin: 0 0 3px !important; font-size: 8.5pt !important; }
-    .bar-val { white-space: nowrap !important; }
+    .bar-head { 
+        display: flex !important; justify-content: space-between !important; gap: 8px !important; 
+        margin: 0 0 3px !important; font-size: 8.5pt !important; 
+    }
+    .bar-val { white-space: nowrap !important; font-weight: bold !important; }
     .bar-track {
-        display: block !important; width: 100% !important; height: 3px !important;
-        border: none !important; border-radius: 999px !important; overflow: hidden !important;
-        background: #ddd !important;
+        display: block !important; width: 100% !important; height: 4px !important;
+        border: 1px solid #000000 !important; border-radius: 2px !important; 
+        overflow: hidden !important; background: #f5f5f5 !important;
     }
     .bar-fill {
         display: block !important; height: 100% !important;
-        background: #555 !important; border: none !important; border-radius: 999px !important;
+        background: #1d4ed8 !important; border: none !important; border-radius: 1px !important;
+        transition: width 0.3s ease !important;
     }
 
     /* Catatan bawah */
@@ -988,7 +992,8 @@ const exportCsv = () => {
     .money-grid > .money-card .card-ico svg {
         stroke: #ffffff !important;
     }
-        /* ===== PENGELUARAN: rincian Uang Jalan & Biaya Servis (SAAT CETAK) ===== */
+    
+    /* ===== PENGELUARAN: rincian Uang Jalan & Biaya Servis (SAAT CETAK) ===== */
     .money-grid > .money-card.money-out .money-lines {
         background: transparent !important;
         background-color: transparent !important;
@@ -1010,13 +1015,26 @@ const exportCsv = () => {
         font-weight: bold !important;
         margin-left: 4px !important;
     }
-        /* ===== BARIS TOTAL TABEL: latar biru, teks putih (SAAT CETAK) ===== */
+
+    /* ===== JUDUL TABEL 3 TABEL BAWAH: WARNA BIRU DENGAN TEKS PUTIH ===== */
+    /* Target thead dari tabel Pendapatan per Muatan, Uang jalan per sumber, Biaya servis */
+    .table-wrapper .history-table thead tr th {
+        background: #1d4ed8 !important;
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: bold !important;
+        border: 1px solid #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* ===== BARIS TOTAL TABEL: latar biru, teks putih (SAAT CETAK) ===== */
     .table-wrapper .history-table tfoot tr td {
         background: #1d4ed8 !important;
         background-color: #1d4ed8 !important;
         color: #ffffff !important;
         font-weight: bold !important;
-        border: 1px solid #1d4ed8 !important;
+        border: 1px solid #000000 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }

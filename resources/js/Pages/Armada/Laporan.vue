@@ -1023,7 +1023,7 @@ const exportCsv = () => {
         background-color: #1d4ed8 !important;
         color: #ffffff !important;
         font-weight: bold !important;
-        border: 1px solid #000000 !important;
+        border: 2px solid #000000 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
@@ -1034,14 +1034,17 @@ const exportCsv = () => {
         background-color: #1d4ed8 !important;
         color: #ffffff !important;
         font-weight: bold !important;
-        border: 1px solid #000000 !important;
+        border: 2px solid #000000 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
+    
 }
+
 </style>
 
 <style scoped>
+
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 .page-container {
@@ -1855,6 +1858,419 @@ const exportCsv = () => {
     .card-ico {
         transition: none !important;
         transform: none !important;
+    }
+}
+/* =====================================================================
+   PERBAIKAN WARNA CETAK (TARUH PALING AKHIR)
+   - Spesifisitas tinggi (diawali .page-container)
+   - Warna dobel: background-color + inset box-shadow, supaya tetap
+     tercetak walau "Background graphics" di dialog cetak mati
+   ===================================================================== */
+@media print {
+
+    .page-container,
+    .page-container * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* ---------- Pemasukan = biru ---------- */
+    .page-container .money-grid > div.money-card:first-child {
+        background-color: #1d4ed8 !important;
+        background-image: none !important;
+        border: 1px solid #1d4ed8 !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+    }
+
+    /* ---------- Pengeluaran = merah ---------- */
+    .page-container .money-grid > div.money-card.money-out {
+        background-color: #dc2626 !important;
+        background-image: none !important;
+        border: 1px solid #dc2626 !important;
+        box-shadow: inset 0 0 0 1000px #dc2626 !important;
+    }
+
+    /* ---------- Pendapatan Bersih = hijau ---------- */
+    .page-container .money-grid > div.money-card.money-net {
+        background-color: #15803d !important;
+        background-image: none !important;
+        border: 2px solid #15803d !important;
+        box-shadow: inset 0 0 0 1000px #15803d !important;
+    }
+    .page-container .money-grid > div.money-card.money-net.negatif {
+        background-color: #be123c !important;
+        border-color: #be123c !important;
+        box-shadow: inset 0 0 0 1000px #be123c !important;
+    }
+
+    /* Semua teks & ikon di dalam 3 kartu = putih */
+    .page-container .money-grid > div.money-card,
+    .page-container .money-grid > div.money-card *,
+    .page-container .money-grid > div.money-card .money-lines span,
+    .page-container .money-grid > div.money-card .money-lines b {
+        color: #ffffff !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    /* Kotak ikon: transparan putih, garis putih */
+    .page-container .money-grid > div.money-card .card-ico {
+        background-color: rgba(255, 255, 255, 0.25) !important;
+        border: 1px solid #ffffff !important;
+    }
+    .page-container .money-grid > div.money-card .card-ico svg {
+        stroke: #ffffff !important;
+        color: #ffffff !important;
+    }
+
+    /* ---------- Judul kolom 3 tabel = biru, teks putih ---------- */
+    .page-container .table-wrapper .history-table thead tr th {
+        background-color: #1d4ed8 !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        color: #ffffff !important;
+        border: 1px solid #000000 !important;
+    }
+
+    /* ---------- Baris total tabel = biru, teks putih ---------- */
+    .page-container .table-wrapper .history-table tfoot tr td {
+        background-color: #1d4ed8 !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        color: #ffffff !important;
+        border: 1px solid #000000 !important;
+    }
+
+    /* ---------- Batang grafik ---------- */
+    .page-container .bar-fill {
+        background-color: #1d4ed8 !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+    }
+}
+/* =====================================================================
+   PERBAIKAN GARIS & KERAPIAN CETAK (TARUH PALING AKHIR)
+   ===================================================================== */
+@media print {
+
+    /* ---------- Dasar halaman: jangan ada yang terpotong ---------- */
+    .page-container {
+        overflow: visible !important;
+        max-width: none !important;
+        font-size: 9pt !important;
+    }
+    .page-container .main-card,
+    .page-container .table-wrapper,
+    .page-container .table-responsive {
+        overflow: visible !important;
+    }
+
+    /* ---------- Identitas armada ---------- */
+    .page-container .identity-card {
+        border: 1.5px solid #000 !important;
+        padding: 8px 12px !important;
+        margin-bottom: 8px !important;
+    }
+    .page-container .identity-tile {
+        border: 1.5px solid #000 !important;
+    }
+    .page-container .identity-card .badge-nopol {
+        border: 1.5px solid #000 !important;
+    }
+    .page-container .identity-period {
+        border-left: 1px solid #000 !important;
+    }
+
+    /* ---------- Tiga kartu keuangan: garis tegas ---------- */
+    .page-container .money-grid {
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+        align-items: stretch !important;
+    }
+    .page-container .money-grid > div.money-card {
+        padding: 7px 10px !important;
+        border-width: 1.5px !important;
+        border-style: solid !important;
+    }
+    .page-container .money-grid > div.money-card:first-child { border-color: #1e3a8a !important; }
+    .page-container .money-grid > div.money-card.money-out   { border-color: #991b1b !important; }
+    .page-container .money-grid > div.money-card.money-net   { border: 1.5px solid #14532d !important; }
+    .page-container .money-grid > div.money-card.money-net.negatif { border-color: #881337 !important; }
+    .page-container .money-value { font-size: 13pt !important; }
+
+    /* ---------- Kartu angka pendukung ---------- */
+    .page-container .stats-grid {
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+        align-items: stretch !important;
+    }
+    .page-container .stats-grid > div.stat-card {
+        border: 1.5px solid #000 !important;
+        padding: 6px 10px !important;
+    }
+    .page-container .stat-card .card-ico {
+        border: 1.5px solid #000 !important;
+    }
+
+    /* ---------- Panel rincian: tinggi sama, garis tegas ---------- */
+    .page-container .breakdown-grid {
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+        align-items: stretch !important;
+    }
+    .page-container .breakdown-grid > .panel {
+        border: 1.5px solid #000 !important;
+        padding: 8px 12px !important;
+    }
+    .page-container .panel-title {
+        border-left: 4px solid #000 !important;
+        font-weight: 800 !important;
+    }
+
+    /* ---------- Cara menghitung pendapatan bersih ---------- */
+    .page-container .flow-row {
+        border: none !important;
+        border-bottom: 1px solid #000 !important;
+        padding: 5px 2px !important;
+    }
+    .page-container .flow-row:nth-child(2),
+    .page-container .flow-row:nth-child(4) {
+        border-bottom: 2px solid #000 !important;
+    }
+    .page-container .flow-row:last-child {
+        border-bottom: none !important;
+    }
+    .page-container .flow-op {
+        border: 1.5px solid #000 !important;
+    }
+
+    /* ---------- Grafik batang: garis jelas, warna sesuai panel ---------- */
+    .page-container .bar-list { gap: 8px !important; }
+    .page-container .bar-track {
+        height: 9px !important;
+        border: 1.5px solid #000 !important;
+        border-radius: 3px !important;
+        background-color: #ffffff !important;
+        box-shadow: none !important;
+        overflow: hidden !important;
+    }
+    .page-container .bar-fill {
+        height: 100% !important;
+        border-radius: 0 !important;
+        background-color: #1d4ed8 !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+    }
+    /* Pendapatan per muatan = hijau */
+    .page-container .breakdown-grid .panel:nth-child(2) .bar-fill {
+        background-color: #15803d !important;
+        box-shadow: inset 0 0 0 1000px #15803d !important;
+    }
+    /* Uang jalan per sumber & biaya servis = merah */
+    .page-container .breakdown-grid .panel:nth-child(3) .bar-fill,
+    .page-container .breakdown-grid .panel:nth-child(4) .bar-fill {
+        background-color: #dc2626 !important;
+        box-shadow: inset 0 0 0 1000px #dc2626 !important;
+    }
+
+    /* ---------- Catatan bawah ---------- */
+    .page-container .footer-note {
+        border: 1px solid #000 !important;
+    }
+
+    /* ---------- Judul tiap tabel: biru, teks putih ---------- */
+    .page-container .table-wrapper {
+        border: 1.5px solid #000 !important;
+        border-radius: 0 !important;
+    }
+    .page-container .table-title {
+        background-color: #1d4ed8 !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: 700 !important;
+        font-size: 10pt !important;
+        padding: 5px 8px !important;
+        border-bottom: 1.5px solid #000 !important;
+    }
+
+    /* ---------- Tabel: semua garis hitam tegas, isi tidak melebar ---------- */
+    .page-container .history-table,
+    .page-container .history-table.table-bulan {
+        border-collapse: collapse !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        table-layout: auto !important;
+    }
+    .page-container .history-table th,
+    .page-container .history-table td {
+        border: 1px solid #000 !important;
+        padding: 4px 6px !important;
+        font-size: 8.5pt !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        vertical-align: middle !important;
+    }
+    .page-container .history-table td.num {
+        white-space: nowrap !important;
+        text-align: right !important;
+    }
+    .page-container .history-table thead th {
+        border: 1.5px solid #000 !important;
+        text-align: center !important;
+    }
+    .page-container .history-table tfoot td {
+        border: 1px solid #000 !important;
+    }
+    .page-container .history-table tbody td.text-gray:first-child {
+        text-align: center !important;
+        width: 28px !important;
+    }
+
+    /* Baris selang-seling tipis agar mudah dibaca */
+    .page-container .history-table tbody tr:nth-child(even) td {
+        background-color: #f1f5f9 !important;
+    }
+
+    /* Judul tabel diulang di tiap halaman, baris tidak terpotong */
+    .page-container .history-table thead { display: table-header-group !important; }
+    .page-container .history-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+}
+/* =====================================================================
+   GARIS 3 TABEL = HITAM PEKAT (TARUH PALING AKHIR)
+   Hanya mengubah warna & tebal garis, style lain tidak disentuh
+   ===================================================================== */
+@media print {
+
+    /* Bingkai luar tiap tabel dan garis di bawah judul tabel */
+    .page-container .main-card .table-wrapper {
+        border-style: solid !important;
+        border-width: 1px !important;
+        border-color: #000000 !important;
+    }
+    .page-container .main-card .table-wrapper .table-title {
+        border-bottom: 1px solid #000000 !important;
+    }
+
+    /* Tabel dan semua selnya */
+    .page-container .main-card .table-wrapper table.history-table {
+        border-collapse: collapse !important;
+        border: 1px solid #000000 !important;
+    }
+    .page-container .main-card .table-wrapper table.history-table th,
+    .page-container .main-card .table-wrapper table.history-table td {
+        border-style: solid !important;
+        border-width: 1px !important;
+        border-color: #000000 !important;
+    }
+
+    /* Judul kolom dan baris total: lebih tebal, tetap hitam */
+    .page-container .main-card .table-wrapper table.history-table thead th,
+    .page-container .main-card .table-wrapper table.history-table tfoot td {
+        border-width: 1px !important;
+        border-color: #000000 !important;
+    }
+
+    /* Pastikan sisi terakhir dan garis bawah baris tidak jadi abu-abu */
+    .page-container .main-card .table-wrapper table.history-table th:last-child,
+    .page-container .main-card .table-wrapper table.history-table td:last-child {
+        border-right: 1px solid #000000 !important;
+    }
+    .page-container .main-card .table-wrapper table.history-table tbody td {
+        border-bottom: 1px solid #000000 !important;
+    }
+}
+/* =====================================================================
+   GARIS SERAGAM 1px HITAM, TANPA GARIS DOBEL (TARUH PALING AKHIR)
+   ===================================================================== */
+@media print {
+
+    /* 1. Bingkai luar: satu garis saja, dipegang oleh table-wrapper */
+    .page-container .main-card .table-wrapper {
+        border: 1px solid #000000 !important;
+    }
+
+    /* 2. Garis tepi tabel sendiri dihapus (supaya tidak dobel dengan bingkai luar) */
+    .page-container .main-card .table-wrapper table.history-table,
+    .page-container .main-card .table-wrapper table.history-table.table-bulan {
+        border: none !important;
+        border-collapse: collapse !important;
+    }
+
+    /* 3. Semua sel: 1px hitam */
+    .page-container .main-card .table-wrapper table.history-table th,
+    .page-container .main-card .table-wrapper table.history-table td,
+    .page-container .main-card .table-wrapper table.history-table thead th,
+    .page-container .main-card .table-wrapper table.history-table tfoot td {
+        border: 1px solid #000000 !important;
+    }
+
+    /* 4. Garis bawah judul tabel: satu garis, dipegang oleh .table-title */
+    .page-container .main-card .table-wrapper .table-title {
+        border-bottom: 1px solid #000000 !important;
+    }
+    .page-container .main-card .table-wrapper table.history-table thead th {
+        border-top: none !important;
+    }
+
+    /* 5. Tepi luar sel dihapus karena sudah ditutup bingkai luar */
+    .page-container .main-card .table-wrapper table.history-table th:first-child,
+    .page-container .main-card .table-wrapper table.history-table td:first-child {
+        border-left: none !important;
+    }
+    .page-container .main-card .table-wrapper table.history-table th:last-child,
+    .page-container .main-card .table-wrapper table.history-table td:last-child {
+        border-right: none !important;
+    }
+    .page-container .main-card .table-wrapper table.history-table tfoot td {
+        border-bottom: none !important;
+    }
+}
+/* =====================================================================
+   DESKRIPSI TABEL PERJALANAN & SERVIS = RATA TENGAH (TARUH PALING AKHIR)
+   ===================================================================== */
+@media print {
+
+    /* Kolom deskripsi (tabel servis, dan kolom yang memakai kelas cell-desc) */
+    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) td.cell-desc {
+        text-align: center !important;
+    }
+
+    /* Kolom rute di tabel perjalanan (sel yang berisi tanda panah asal → tujuan) */
+    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) td:has(.arrow) {
+        text-align: center !important;
+    }
+}
+/* =====================================================================
+   REKAP PER BULAN: KOLOM PERJALANAN & SERVIS = RATA TENGAH (TARUH PALING AKHIR)
+   ===================================================================== */
+@media print {
+    .page-container .main-card .table-wrapper table.history-table.table-bulan tbody td:nth-child(2),
+    .page-container .main-card .table-wrapper table.history-table.table-bulan tbody td:nth-child(3),
+    .page-container .main-card .table-wrapper table.history-table.table-bulan tfoot td:nth-child(2),
+    .page-container .main-card .table-wrapper table.history-table.table-bulan tfoot td:nth-child(3) {
+        text-align: center !important;
+    }
+}
+/* =====================================================================
+   HEADER "No" SATU BARIS (TARUH PALING AKHIR)
+   ===================================================================== */
+@media print {
+    /* Judul kolom pertama: jangan dipatahkan per huruf */
+    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) thead th:first-child {
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+        overflow-wrap: normal !important;
+        width: 34px !important;
+        min-width: 34px !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
+
+    /* Sel nomor urut di bawahnya ikut selebar itu */
+    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tbody td:first-child,
+    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tfoot td:first-child {
+        width: 34px !important;
+        min-width: 34px !important;
     }
 }
 </style>

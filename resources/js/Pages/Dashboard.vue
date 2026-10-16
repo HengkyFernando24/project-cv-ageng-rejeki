@@ -444,7 +444,6 @@ onUnmounted(() => {
               <i class="inline-block w-2.5 h-2.5 rounded-[3px] shrink-0" :class="g.warna"></i>
               <span class="flex-1 min-w-0 text-gray-600 font-semibold">{{ g.nama }}</span>
               <strong class="text-gray-900 tabular-nums">{{ formatRupiah(g.nilai) }}</strong>
-              <small class="w-9 text-right text-gray-500 font-semibold">{{ Math.round(g.persen) }}%</small>
             </li>
           </ul>
 

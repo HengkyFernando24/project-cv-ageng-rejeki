@@ -728,12 +728,6 @@ const wawasan = computed(() => {
             ket: 'Bagian pendapatan yang habis untuk servis (sehat kalau 25% ke bawah)',
             kelas: a.ada ? kelasRasio : 'i-abu'
         },
-        {
-            label: 'Untung per Ritase',
-            nilai: r.trip ? rupiah(r.bersih / r.trip) : '-',
-            ket: `Rata-rata dari ${r.trip} ritase`,
-            kelas: rugi ? 'i-merah' : 'i-biru'
-        },
         p ? {
             label: `Dibanding ${p.label}`,
             nilai: `${p.naik ? '▲' : '▼'} ${p.persen === null ? rupiah(Math.abs(p.sel)) : pct(Math.abs(p.persen))}`,
@@ -2482,4 +2476,28 @@ onUnmounted(() => {
         border-right: 0 !important;
     }
 }
+
+/* =====================================================================
+   ANGKA DI TABEL REKAP HISTORI: SEMUA HITAM (layar dan cetak)
+   Berlaku untuk tabel per armada dan tiga tabel per sopir, termasuk baris Total.
+   Badge status (Untung / Rugi / dst) tidak diubah.
+   ===================================================================== */
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td.t-pend,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td.t-servis,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td.t-untung,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td.t-rugi,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td.rk-nom,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td.t-pend,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td.t-servis,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td.t-untung,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td.t-rugi,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl tfoot td,
+.page-container.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 tfoot td {
+    color: #000 !important;
+}
+/* Kartu analisa terakhir melebar penuh bila jumlahnya ganjil (tidak ada kotak kosong) */
+.page-container .rk-wawasan .rk-info:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 </style>

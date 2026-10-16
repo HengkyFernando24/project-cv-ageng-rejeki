@@ -618,7 +618,26 @@ const perSumber = computed(() => kelompok(dataFilter.value, i => i.sumber_uang_j
 const perKategori = computed(() => kelompok(servisFilter.value, s => s.kategori, totalServis));
 
 // ===== Cetak & Export =====
-const cetak = () => window.print();
+const cetak = () => {
+    // 1. Simpan judul asli halaman
+    const judulAsli = document.title;
+    
+    // 2. Ambil nama armada, jika kosong gunakan plat nomor
+    const namaArmada = armadaSekarang.value.nama_armada || armadaSekarang.value.plat_nomor || 'Laporan';
+    
+    // 3. Ubah judul halaman menjadi nama armada
+    document.title = namaArmada;
+
+    // 4. Fungsi untuk mengembalikan judul asli setelah dialog print ditutup
+    const kembalikanJudul = () => {
+        document.title = judulAsli;
+        window.removeEventListener('afterprint', kembalikanJudul);
+    };
+
+    // 5. Daftarkan fungsi pengembalian judul, lalu buka dialog print
+    window.addEventListener('afterprint', kembalikanJudul);
+    window.print();
+};
 
 const exportCsv = () => {
     const esc = (v) => (v ?? '').toString()
@@ -2985,5 +3004,20 @@ const exportCsv = () => {
         padding-left: 8px !important;
     }
 }
-
+/* =====================================================================
+   ===== LATAR BELAKANG BIRU MUDA LEBIH JELAS (TANPA GARIS TEPI) =====
+   Ditaruh paling bawah agar menimpa semua pengaturan background sebelumnya.
+   ===================================================================== */
+@media screen {
+    .page-container {
+        /* Mengubah warna latar menjadi biru muda yang lebih solid dan jelas */
+        background-color: #dbeafe !important;
+        
+        /* Gradasi tipis dari atas ke bawah agar tidak terlihat flat */
+        background-image: linear-gradient(180deg, #dbeafe 0%, #c7dcff 100%) !important;
+        
+        /* Memastikan background tetap diam dan rapi saat di-scroll */
+        background-attachment: fixed !important;
+    }
+}
 </style>

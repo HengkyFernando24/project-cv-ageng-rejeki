@@ -2863,4 +2863,40 @@ onUnmounted(() => {
     .history-table tbody tr.row-removing td,
     .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA FILTER BAR (Tahun & Bulan) =====
+   ===================================================================== */
+.filter-bar:hover {
+    transform: none !important; /* Menghapus efek naik ke atas */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; /* Mengembalikan bayangan awal */
+    border-color: #a5b4fc !important; /* Mengembalikan warna border awal */
+}
+
+/* =====================================================================
+   ===== BORDER BIRU MUDA LEBIH TEGAS PADA KARTU UTAMA (HISTORY MOBIL) =====
+   ===================================================================== */
+.main-card {
+    /* Mengubah border menjadi biru muda yang lebih pekat dan tebal */
+    border: 2px solid #60a5fa !important;
+    /* Menambahkan sedikit pendaran (glow) tipis di luar border agar terlihat tegas */
+    box-shadow: 0 0 0 1px #bfdbfe, 
+                0 2px 4px rgba(15, 23, 42, 0.04), 
+                0 22px 50px -26px rgba(37, 99, 235, 0.45) !important;
+}
+
+/* Opsional: Membuat border sedikit lebih gelap saat kursor mendekat */
+.main-card:hover {
+    border-color: #3b82f6 !important; 
+}
+/* =====================================================================
+   ===== LATAR BELAKANG BIRU MUDA LEBIH JELAS (TANPA GARIS TEPI) =====
+   ===================================================================== */
+.page-container {
+    /* Mengubah warna latar menjadi biru muda yang lebih solid dan jelas */
+    background-color: #e0edff !important;
+    background-image: linear-gradient(180deg, #e0edff 0%, #d4e6ff 100%) !important;
+    
+    /* Memastikan background menempel dengan benar */
+    background-attachment: fixed !important;
+}
 </style>

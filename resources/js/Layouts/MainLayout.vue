@@ -12,10 +12,10 @@
                 <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
                     <h1 class="header-title">MANAJEMEN ARMADA CV AGENG REJEKI</h1>
-                    <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap & Biaya Operasional dalam Satu Ruang</p>
+                    <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap dan Biaya Operasional dalam Satu Ruang</p>
                 </div>
 
-                <!-- Bagian Kanan: Sapaan, Info Cuaca & Waktu -->
+                <!-- Bagian Kanan: Sapaan & Waktu -->
                 <div class="header-right">
 
                     <!-- 0. Sapaan Otomatis (Pagi/Siang/Sore/Malam) sesuai jam perangkat pengguna -->
@@ -64,27 +64,8 @@
                             <span class="greeting-sub">{{ greeting.sub }}</span>
                         </div>
                     </div>
-                    
-                    <!-- 1. Info Cuaca Lokasi Basecamp -->
-                    <div class="weather-widget" title="Prakiraan cuaca Belitang hari ini">
-                        <svg class="weather-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="5"></circle>
-                            <line x1="12" y1="1" x2="12" y2="3"></line>
-                            <line x1="12" y1="21" x2="12" y2="23"></line>
-                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                            <line x1="1" y1="12" x2="3" y2="12"></line>
-                            <line x1="21" y1="12" x2="23" y2="12"></line>
-                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                        </svg>
-                        <div class="weather-text">
-                            <span class="weather-loc">Belitang</span>
-                            <span class="weather-temp">Cerah, 32°C</span>
-                        </div>
-                    </div>
 
-                    <!-- 2. Tanggal & Waktu Live (Berjalan per detik) -->
+                    <!-- 1. Tanggal & Waktu Live (Berjalan per detik) -->
                     <div class="header-datetime">
                         <svg class="time-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
@@ -141,15 +122,15 @@ const currentYear = new Date().getFullYear();
 // Malam : 18.00 - 04.59
 const getGreeting = (hour) => {
     if (hour >= 5 && hour < 11) {
-        return { key: 'pagi', title: 'Selamat Pagi', sub: 'Semangat memulai hari!' };
+        return { key: 'pagi', title: 'Selamat Pagi', sub: 'Semangat Memulai Hari!' };
     }
     if (hour >= 11 && hour < 15) {
-        return { key: 'siang', title: 'Selamat Siang', sub: 'Tetap semangat bekerja!' };
+        return { key: 'siang', title: 'Selamat Siang', sub: 'Tetap Semangat Bekerja!' };
     }
     if (hour >= 15 && hour < 18) {
-        return { key: 'sore', title: 'Selamat Sore', sub: 'Sebentar lagi waktunya pulang' };
+        return { key: 'sore', title: 'Selamat Sore', sub: 'Sebentar Lagi Waktunya Pulang' };
     }
-    return { key: 'malam', title: 'Selamat Malam', sub: 'Terima kasih atas kerja kerasnya' };
+    return { key: 'malam', title: 'Selamat Malam', sub: 'Terima Kasih Atas Kerja Kerasnya' };
 };
 
 const greeting = ref(getGreeting(new Date().getHours()));
@@ -220,7 +201,7 @@ onUnmounted(() => {
     
     /* KUNCI PENGATURAN POSISI (PADDING) */
     /* Urutan: Atas, Kanan, Bawah, Kiri. Jarak kiri diperbesar jadi 62px */
-    padding: 16px 30px 16px 62px; 
+    padding: 16px 50px 16px 62px; 
     
     background-color: #F4F6F9;
     border-bottom: 1px solid #E2E8F0;
@@ -330,41 +311,6 @@ onUnmounted(() => {
     --g-icon: #6366F1;
     --g-title: #3730A3;
     --g-sub: #4F46E5;
-}
-
-/* Widget Cuaca */
-.weather-widget {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #FFFBEB; 
-    border: 1px solid #FEF3C7;
-    padding: 8px 14px;
-    border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-}
-.weather-icon {
-    width: 22px;
-    height: 22px;
-    color: #F59E0B;
-}
-.weather-text {
-    display: flex;
-    flex-direction: column;
-}
-.weather-loc {
-    font-size: 11px;
-    font-weight: 700;
-    color: #D97706;
-    line-height: 1.2;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-.weather-temp {
-    font-size: 13px;
-    font-weight: 700;
-    color: #92400E;
-    line-height: 1.2;
 }
 
 /* Waktu Live */

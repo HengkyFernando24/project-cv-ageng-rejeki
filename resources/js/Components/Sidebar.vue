@@ -121,15 +121,15 @@
         </div>
 
         <!-- User Profile -->
-        <div class="user-profile">
-            <div class="avatar">
-                <svg fill="currentColor" viewBox="0 0 20 20" style="width: 22px; height: 22px;"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path></svg>
-            </div>
-            <div class="user-info">
-                <h4>Administrator</h4>
-                <span>CV Ageng Rejeki</span>
-            </div>
-        </div>
+<div class="user-profile">
+    <div class="avatar">
+        <img :src="'/images/logo-cvv.png'" alt="Logo CV Ageng Rejeki" class="avatar-img" />
+    </div>
+    <div class="user-info">
+        <h4>Administrator</h4>
+        <span>CV Ageng Rejeki</span>
+    </div>
+</div>
 
         <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
         <transition name="toast-anim">
@@ -652,13 +652,22 @@ onUnmounted(() => {
 .avatar {
     width: 38px;
     height: 38px;
-    border-radius: 50%;
+    border-radius: 50%; /* Tetap berbentuk bulat */
     background-color: #fff;
-    color: var(--blue);
     display: flex;
     justify-content: center;
     align-items: center;
     flex-shrink: 0;
+    overflow: hidden; /* Memastikan gambar tidak keluar dari lingkaran */
+    padding: 4px; /* Memberi jarak agar logo tidak menempel ke tepi */
+    box-sizing: border-box;
+}
+
+/* Tambahan CSS baru untuk gambarnya */
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* Memastikan logo tidak gepeng/terpotong */
 }
 .user-info h4 { margin: 0; font-size: 0.9rem; font-weight: 700; }
 .user-info span { font-size: 0.75rem; opacity: 0.8; }

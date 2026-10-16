@@ -31,7 +31,7 @@
 
             <!-- 2. JUDUL DAFTAR ARMADA -->
             <div class="section-title">
-                <span class="section-text">Daftar armada</span>
+                <span class="section-text">Daftar Armada</span>
                 <span class="badge">{{ armadas.length }}</span>
             </div>
 

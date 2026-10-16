@@ -95,142 +95,6 @@
         </section>
 
         <div class="main-card">
-            <!-- 0. Rekap Histori: ringkasan, analisa, tabel, dan grafik -->
-            <div class="rk-panel">
-                <div class="rk-banner">
-                    <div class="rk-banner-kiri">
-                        <h3>Rekap Histori Mobil Kantor</h3>
-                        <p>{{ labelArmada }} / {{ labelPeriode }}</p>
-                    </div>
-                    <div class="rk-banner-kanan">
-                        <span class="rk-status" :class="analisa.status.kelas">{{ analisa.status.teks }}</span>
-                        <p v-if="analisa.ada">Margin {{ pct(analisa.margin) }} · Servis {{ pct(analisa.rasio) }} dari pendapatan</p>
-                    </div>
-                </div>
-
-                <div class="rk-isi">
-                    <!-- A. Persamaan: Pendapatan - Pengeluaran = Keuntungan -->
-                    <div class="rk-row rk-persamaan">
-                        <div class="rk-kpi k-pend">
-                            <span class="rk-kpi-label">Pendapatan</span>
-                            <strong>{{ rupiah(ringkas.pend) }}</strong>
-                            <small>Ongkos mobil dikurangi uang jalan</small>
-                        </div>
-                        <span class="rk-op">−</span>
-                        <div class="rk-kpi k-servis">
-                            <span class="rk-kpi-label">Pengeluaran</span>
-                            <strong>{{ rupiah(ringkas.servis) }}</strong>
-                            <small>Biaya servis ({{ ringkas.jumlahServis }} servis)</small>
-                        </div>
-                        <span class="rk-op">=</span>
-                        <div class="rk-kpi" :class="ringkas.bersih < 0 ? 'k-rugi' : 'k-untung'">
-                            <span class="rk-kpi-label">{{ ringkas.bersih < 0 ? 'Rugi' : 'Keuntungan' }}</span>
-                            <strong>{{ rupiah(ringkas.bersih) }}</strong>
-                            <small>{{ ringkas.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Uang yang benar-benar didapat' }}</small>
-                        </div>
-                    </div>
-
-                    <!-- B. Batang tegak + 4 info analisa -->
-                    <div class="rk-row rk-dua">
-                        <div class="chart-box chart-vertikal">
-                            <div class="chart-title">Perbandingan Total</div>
-                            <div class="vbar-area">
-                                <div v-for="b in grafikRingkas" :key="b.label" class="vbar-col">
-                                    <span class="vbar-val">{{ rupiah(b.nilai) }}</span>
-                                    <div class="vbar" :class="b.kelas" :style="{ height: b.tinggi + '%' }"></div>
-                                </div>
-                            </div>
-                            <div class="vbar-legend">
-                                <span v-for="b in grafikRingkas" :key="b.label" class="legend-item">
-                                    <i class="legend-dot" :class="b.kelas"></i>{{ b.label }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="rk-wawasan">
-                            <div v-for="w in wawasan" :key="w.label" class="rk-info" :class="w.kelas">
-                                <span class="rk-info-label">{{ w.label }}</span>
-                                <strong>{{ w.nilai }}</strong>
-                                <div v-if="w.bar !== undefined" class="rk-gauge"><i :style="{ width: w.bar + '%' }"></i></div>
-                                <small>{{ w.ket }}</small>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- C. Tabel per armada + tiga grafik mendatar -->
-                    <div class="rk-row rk-dua rk-bawah">
-                        <div class="rk-kiri">
-                            <div v-if="sorotArmada.length" class="rk-sorot">
-                                <div v-for="x in sorotArmada" :key="x.jenis" class="rk-chip-sorot" :class="x.kelas">
-                                    {{ x.jenis }}
-                                    <b>{{ x.r.nama }} · {{ rupiah(x.r.bersih) }}</b>
-                                </div>
-                            </div>
-                            <div class="rk-tbl">
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Armada</th>
-                                            <th>Pendapatan</th>
-                                            <th>Pengeluaran</th>
-                                            <th>Keuntungan</th>
-                                            <th>Margin</th>
-                                            <th>Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="r in tabelArmada" :key="r.plat">
-                                            <td class="rk-nama">{{ r.nama }}<small>{{ r.plat }}</small></td>
-                                            <td class="t-pend">{{ rupiah(r.pend) }}</td>
-                                            <td class="t-servis">{{ rupiah(r.servis) }}</td>
-                                            <td :class="r.bersih < 0 ? 't-rugi' : 't-untung'">{{ rupiah(r.bersih) }}</td>
-                                            <td>{{ r.margin === null ? '-' : pct(r.margin) }}</td>
-                                            <td><span class="rk-badge" :class="r.status.kelas">{{ r.status.teks }}</span></td>
-                                        </tr>
-                                        <tr v-if="tabelArmada.length === 0"><td colspan="6" class="rk-kosong">{{ siap ? 'Belum ada armada terdaftar.' : 'Memuat data...' }}</td></tr>
-                                    </tbody>
-                                    <tfoot v-if="tabelArmada.length">
-                                        <tr>
-                                            <td>Total</td>
-                                            <td class="t-pend">{{ rupiah(ringkas.pend) }}</td>
-                                            <td class="t-servis">{{ rupiah(ringkas.servis) }}</td>
-                                            <td :class="ringkas.bersih < 0 ? 't-rugi' : 't-untung'">{{ rupiah(ringkas.bersih) }}</td>
-                                            <td>{{ analisa.ada && ringkas.pend > 0 ? pct(analisa.margin) : '-' }}</td>
-                                            <td><span class="rk-badge" :class="analisa.status.kelas">{{ analisa.status.teks }}</span></td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </div>
-
-                        <div class="rk-kanan">
-                            <div v-for="g in grafikArmada" :key="g.judul" class="chart-box">
-                                <div class="chart-title">{{ g.judul }}</div>
-                                <div v-for="b in g.baris" :key="b.plat" class="hbar-row">
-                                    <span class="hbar-name" :title="b.nama">{{ b.nama }}</span>
-                                    <div class="hbar-track">
-                                        <div class="hbar-fill" :class="[g.warna, { neg: b.nilai < 0, dalam: b.dalam }]" :style="{ width: b.lebar + '%' }">
-                                            <span v-if="b.dalam" class="hbar-val">{{ rupiah(b.nilai) }}</span>
-                                        </div>
-                                        <span v-if="!b.dalam" class="hbar-val">{{ rupiah(b.nilai) }}</span>
-                                    </div>
-                                </div>
-                                <div v-if="g.baris.length === 0" class="chart-kosong">{{ siap ? 'Belum ada data.' : 'Memuat data...' }}</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- D. Cara membaca warna -->
-                    <div class="rk-catatan">
-                        <span class="legend-item"><i class="legend-dot c-pend"></i>Pendapatan</span>
-                        <span class="legend-item"><i class="legend-dot c-servis"></i>Pengeluaran (servis)</span>
-                        <span class="legend-item"><i class="legend-dot c-bersih"></i>Untung</span>
-                        <span class="legend-item"><i class="legend-dot c-bersih c-neg"></i>Rugi</span>
-                        <span class="rk-catatan-teks">Untung tipis = biaya servis sudah lebih dari 25% pendapatan.</span>
-                    </div>
-                </div>
-            </div>
-
             <!-- 1. Rekap per armada -->
             <div class="table-wrapper">
                 <div class="table-title">Rekap Per Armada · {{ labelPeriode }}</div>
@@ -404,6 +268,196 @@
             <div class="footer-note no-print">
                 <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
                 <span>Data digabung dari History Mobil dan Rekap Servis semua armada berdasarkan plat nomor. Halaman ini memuat ulang otomatis saat ada input baru, saat tab dibuka kembali, dan tiap 30 detik. Pendapatan bersih = pendapatan perjalanan dikurangi biaya servis.</span>
+            </div>
+
+            <!-- 0. Rekap Histori: ringkasan, analisa, tabel, dan grafik -->
+            <div class="rk-panel">
+                <div class="rk-banner">
+                    <div class="rk-banner-kiri">
+                        <h3>Rekap Histori Mobil Kantor</h3>
+                        <p>{{ labelArmada }} / {{ labelPeriode }}</p>
+                    </div>
+                    <div class="rk-banner-kanan">
+                        <span class="rk-status" :class="analisa.status.kelas">{{ analisa.status.teks }}</span>
+                        <p v-if="analisa.ada">Margin {{ pct(analisa.margin) }} · Servis {{ pct(analisa.rasio) }} dari pendapatan</p>
+                    </div>
+                </div>
+
+                <!-- BAGIAN ATAS (cetak: halaman 1) -->
+                <div class="rk-isi">
+                    <!-- A. Persamaan: Pendapatan - Pengeluaran = Keuntungan -->
+                    <div class="rk-row rk-persamaan">
+                        <div class="rk-kpi k-pend">
+                            <span class="rk-kpi-label">Pendapatan</span>
+                            <strong>{{ rupiah(ringkas.pend) }}</strong>
+                            <small>Ongkos mobil dikurangi uang jalan</small>
+                        </div>
+                        <span class="rk-op">−</span>
+                        <div class="rk-kpi k-servis">
+                            <span class="rk-kpi-label">Pengeluaran</span>
+                            <strong>{{ rupiah(ringkas.servis) }}</strong>
+                            <small>Biaya servis ({{ ringkas.jumlahServis }} servis)</small>
+                        </div>
+                        <span class="rk-op">=</span>
+                        <div class="rk-kpi" :class="ringkas.bersih < 0 ? 'k-rugi' : 'k-untung'">
+                            <span class="rk-kpi-label">{{ ringkas.bersih < 0 ? 'Rugi' : 'Keuntungan' }}</span>
+                            <strong>{{ rupiah(ringkas.bersih) }}</strong>
+                            <small>{{ ringkas.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Uang yang benar-benar didapat' }}</small>
+                        </div>
+                    </div>
+
+                    <!-- B. Batang tegak + 4 info analisa -->
+                    <div class="rk-row rk-dua">
+                        <div class="chart-box chart-vertikal">
+                            <div class="chart-title chart-title-v">Perbandingan Total</div>
+                            <svg class="vsvg vsvg-layar" viewBox="0 0 420 190" role="img" aria-label="Perbandingan pendapatan, pengeluaran, dan keuntungan">
+                                <line x1="10" y1="170" x2="410" y2="170" stroke="#94a3b8" stroke-width="2" />
+                                <g v-for="(b, i) in grafikRingkas" :key="'l' + b.label">
+                                    <rect :x="25 + i * 130" :y="170 - b.tinggi * 130" width="90" :height="b.tinggi * 130" :fill="b.warna" rx="4" />
+                                    <text :x="70 + i * 130" :y="170 - b.tinggi * 130 - 7" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">{{ rupiah(b.nilai) }}</text>
+                                </g>
+                            </svg>
+                            <svg class="vsvg vsvg-cetak" viewBox="0 0 420 110" role="img" aria-hidden="true">
+                                <line x1="10" y1="94" x2="410" y2="94" stroke="#475569" stroke-width="2" />
+                                <g v-for="(b, i) in grafikRingkas" :key="'c' + b.label">
+                                    <rect :x="25 + i * 130" :y="94 - b.tinggi * 64" width="90" :height="b.tinggi * 64" :fill="b.warna" />
+                                    <text :x="70 + i * 130" :y="94 - b.tinggi * 64 - 4" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">{{ rupiah(b.nilai) }}</text>
+                                </g>
+                            </svg>
+                            <div class="vbar-legend">
+                                <span v-for="b in grafikRingkas" :key="b.label" class="legend-item">
+                                    <i class="legend-dot" :class="b.kelas"></i>{{ b.label }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="rk-wawasan">
+                            <div v-for="w in wawasan" :key="w.label" class="rk-info" :class="w.kelas">
+                                <span class="rk-info-label">{{ w.label }}</span>
+                                <strong>{{ w.nilai }}</strong>
+                                <div v-if="w.bar !== undefined" class="rk-gauge"><i :style="{ width: w.bar + '%' }"></i></div>
+                                <small>{{ w.ket }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAGIAN BAWAH (cetak: halaman 2, kertas sendiri) -->
+                <div class="rk-isi rk-isi-hal2">
+                    <!-- C. Tabel per armada + tiga grafik mendatar -->
+                    <div class="rk-row rk-dua rk-bawah">
+                        <div class="rk-kiri">
+                            <div v-if="sorotArmada.length" class="rk-sorot">
+                                <div v-for="x in sorotArmada" :key="x.jenis" class="rk-chip-sorot" :class="x.kelas">
+                                    {{ x.jenis }}
+                                    <b>{{ x.r.nama }} · {{ rupiah(x.r.bersih) }}</b>
+                                </div>
+                            </div>
+                            <div class="rk-tbl">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Armada</th>
+                                            <th>Pendapatan</th>
+                                            <th>Pengeluaran</th>
+                                            <th>Keuntungan</th>
+                                            <th>Margin</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="r in tabelArmada" :key="r.plat">
+                                            <td class="rk-nama">{{ r.nama }}<small>{{ r.plat }}</small></td>
+                                            <td class="t-pend">{{ rupiah(r.pend) }}</td>
+                                            <td class="t-servis">{{ rupiah(r.servis) }}</td>
+                                            <td :class="r.bersih < 0 ? 't-rugi' : 't-untung'">{{ rupiah(r.bersih) }}</td>
+                                            <td>{{ r.margin === null ? '-' : pct(r.margin) }}</td>
+                                            <td><span class="rk-badge" :class="r.status.kelas">{{ r.status.teks }}</span></td>
+                                        </tr>
+                                        <tr v-if="tabelArmada.length === 0"><td colspan="6" class="rk-kosong">{{ siap ? 'Belum ada armada terdaftar.' : 'Memuat data...' }}</td></tr>
+                                    </tbody>
+                                    <tfoot v-if="tabelArmada.length">
+                                        <tr>
+                                            <td>Total</td>
+                                            <td class="t-pend">{{ rupiah(ringkas.pend) }}</td>
+                                            <td class="t-servis">{{ rupiah(ringkas.servis) }}</td>
+                                            <td :class="ringkas.bersih < 0 ? 't-rugi' : 't-untung'">{{ rupiah(ringkas.bersih) }}</td>
+                                            <td>{{ analisa.ada && ringkas.pend > 0 ? pct(analisa.margin) : '-' }}</td>
+                                            <td><span class="rk-badge" :class="analisa.status.kelas">{{ analisa.status.teks }}</span></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="rk-kanan">
+                            <div v-for="g in grafikArmada" :key="g.judul" class="chart-box">
+                                <div class="chart-title">{{ g.judul }}</div>
+                                <div v-for="b in g.baris" :key="b.plat" class="hbar-row">
+                                    <span class="hbar-name" :title="b.nama">{{ b.nama }}</span>
+                                    <div class="hbar-track">
+                                        <div v-if="b.lebar > 0" class="hbar-fill" :class="[g.warna, { neg: b.nilai < 0, dalam: b.dalam }]" :style="{ width: b.lebar + '%' }">
+                                            <span v-if="b.dalam" class="hbar-val">{{ rupiah(b.nilai) }}</span>
+                                        </div>
+                                        <span v-if="!b.dalam" class="hbar-val">{{ rupiah(b.nilai) }}</span>
+                                    </div>
+                                </div>
+                                <div v-if="g.baris.length === 0" class="chart-kosong">{{ siap ? 'Belum ada data.' : 'Memuat data...' }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- A2. Tiga tabel: Pendapatan dan Pengeluaran masuk ke Keuntungan -->
+                    <div class="rk-row rk-tiga">
+                        <div class="rk-tiga-judul">Rincian Pendapatan, Pengeluaran, dan Keuntungan per Sopir</div>
+                        <div class="rk-flow">
+                            <div class="rk-tabelkolom">
+                                <div v-for="t in tabelRekap.slice(0, 2)" :key="t.judul" class="rk-tbl2">
+                                    <div class="rk-tbl2-judul">{{ t.judul }}</div>
+                                    <table>
+                                        <thead><tr><th>Sopir</th><th class="rk-nom">Nominal</th></tr></thead>
+                                        <tbody>
+                                            <tr v-for="r in t.baris" :key="r.plat">
+                                                <td>{{ r.nama }}</td>
+                                                <td class="rk-nom" :class="r.nilai < 0 ? 't-rugi' : t.warna">{{ rupiah(r.nilai) }}</td>
+                                            </tr>
+                                            <tr v-if="t.baris.length === 0"><td colspan="2" class="rk-kosong">{{ siap ? 'Belum ada data.' : 'Memuat data...' }}</td></tr>
+                                        </tbody>
+                                        <tfoot><tr><td>Total {{ t.judul }}</td><td class="rk-nom" :class="t.total < 0 ? 't-rugi' : t.warna">{{ rupiah(t.total) }}</td></tr></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="rk-join" aria-hidden="true"></div>
+
+                            <div class="rk-untung">
+                                <div v-for="t in tabelRekap.slice(2)" :key="t.judul" class="rk-tbl2">
+                                    <div class="rk-tbl2-judul">{{ t.judul }}</div>
+                                    <table>
+                                        <thead><tr><th>Sopir</th><th class="rk-nom">Nominal</th></tr></thead>
+                                        <tbody>
+                                            <tr v-for="r in t.baris" :key="r.plat">
+                                                <td>{{ r.nama }}</td>
+                                                <td class="rk-nom" :class="r.nilai < 0 ? 't-rugi' : t.warna">{{ rupiah(r.nilai) }}</td>
+                                            </tr>
+                                            <tr v-if="t.baris.length === 0"><td colspan="2" class="rk-kosong">{{ siap ? 'Belum ada data.' : 'Memuat data...' }}</td></tr>
+                                        </tbody>
+                                        <tfoot><tr><td>Total {{ t.judul }}</td><td class="rk-nom" :class="t.total < 0 ? 't-rugi' : t.warna">{{ rupiah(t.total) }}</td></tr></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- D. Cara membaca warna -->
+                    <div class="rk-catatan">
+                        <span class="legend-item"><i class="legend-dot c-pend"></i>Pendapatan</span>
+                        <span class="legend-item"><i class="legend-dot c-servis"></i>Pengeluaran (servis)</span>
+                        <span class="legend-item"><i class="legend-dot c-bersih"></i>Untung</span>
+                        <span class="legend-item"><i class="legend-dot c-bersih c-neg"></i>Rugi</span>
+                        <span class="rk-catatan-teks">Untung tipis = biaya servis sudah lebih dari 25% pendapatan.</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -697,11 +751,26 @@ const wawasan = computed(() => {
 const grafikRingkas = computed(() => {
     const r = ringkas.value;
     const maks = Math.max(Math.abs(r.pend), Math.abs(r.servis), Math.abs(r.bersih), 1);
-    const tinggi = (v) => (v === 0 ? 0 : Math.max((Math.abs(v) / maks) * 80, 3));
+    const tinggi = (v) => (v === 0 ? 0 : Math.max(Math.abs(v) / maks, 0.04));   // pecahan 0..1
     return [
-        { label: 'Pendapatan', nilai: r.pend, tinggi: tinggi(r.pend), kelas: 'c-pend' },
-        { label: 'Pengeluaran', nilai: r.servis, tinggi: tinggi(r.servis), kelas: 'c-servis' },
-        { label: r.bersih < 0 ? 'Rugi' : 'Keuntungan', nilai: r.bersih, tinggi: tinggi(r.bersih), kelas: r.bersih < 0 ? 'c-bersih c-neg' : 'c-bersih' }
+        { label: 'Pendapatan', nilai: r.pend, tinggi: tinggi(r.pend), kelas: 'c-pend', warna: '#2563eb' },
+        { label: 'Pengeluaran', nilai: r.servis, tinggi: tinggi(r.servis), kelas: 'c-servis', warna: '#ea580c' },
+        { label: r.bersih < 0 ? 'Rugi' : 'Keuntungan', nilai: r.bersih, tinggi: tinggi(r.bersih), kelas: r.bersih < 0 ? 'c-bersih c-neg' : 'c-bersih', warna: r.bersih < 0 ? '#dc2626' : '#16a34a' }
+    ];
+});
+
+// Tiga tabel gaya Excel: Pendapatan dan Pengeluaran per armada, Keuntungan di sebelahnya
+const tabelRekap = computed(() => {
+    const rows = rekapArmada.value;
+    const r = ringkas.value;
+    const buat = (judul, kunci, total, warna) => ({
+        judul, total, warna,
+        baris: rows.map(x => ({ plat: x.plat, nama: x.sopir || x.nama, nilai: x[kunci] }))
+    });
+    return [
+        buat('Pendapatan', 'pend', r.pend, 't-pend'),
+        buat('Pengeluaran', 'servis', r.servis, 't-servis'),
+        buat('Keuntungan', 'bersih', r.bersih, 't-untung')
     ];
 });
 
@@ -739,7 +808,7 @@ const grafikArmada = computed(() => {
                 const lebar = r[kunci] === 0 ? 0 : Math.max((Math.abs(r[kunci]) / maks) * 100, 2);
                 return {
                     plat: r.plat,
-                    nama: r.nama,   // ganti ke (r.sopir || r.nama) kalau ingin tampil nama sopir
+                    nama: r.sopir || r.nama,   // nama sopir tetap; kalau kosong pakai nama armada
                     nilai: r[kunci],
                     lebar,
                     dalam: lebar >= 40   // nominal di dalam batang kalau cukup panjang, kalau tidak di sampingnya
@@ -1493,10 +1562,9 @@ onUnmounted(() => {
 .chart-title { text-align: center; font-weight: 800; font-size: 0.92rem; color: #1e3a8a; margin-bottom: 10px; }
 .chart-kosong { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 12px 0; }
 
-.vbar-area { height: 190px; display: flex; align-items: stretch; justify-content: space-around; gap: 18px; padding: 0 8px; border-bottom: 2px solid #94a3b8; }
-.vbar-col { flex: 1; max-width: 110px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
-.vbar-val { font-size: 0.72rem; font-weight: 800; color: #0f172a; margin-bottom: 4px; white-space: nowrap; }
-.vbar { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.4s ease; }
+.vsvg { display: block; width: 100%; height: auto; }
+.vsvg-cetak { display: none; }
+.chart-vertikal { display: flex; flex-direction: column; justify-content: center; }
 .c-pend   { background: #2563eb; }
 .c-servis { background: #ea580c; }
 .c-bersih { background: #16a34a; }
@@ -1564,6 +1632,30 @@ onUnmounted(() => {
 .hbar-val { font-size: 0.74rem; font-weight: 800; color: #0f172a; white-space: nowrap; }
 .hbar-fill .hbar-val { color: #fff; }
 
+/* A2. Tiga tabel gaya Excel */
+.rk-tiga { background: #fff; border: 1px solid #d6e4f7; border-radius: 12px; padding: 14px 16px; }
+.rk-tiga-judul { text-align: center; font-weight: 800; font-size: 0.95rem; color: #1e3a8a; margin-bottom: 12px; }
+.rk-flow { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); align-items: center; max-width: 960px; margin: 0 auto; }
+.rk-tabelkolom { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.rk-untung { min-width: 0; margin-left: 18px; }
+.rk-join { align-self: stretch; margin: 28px 0; border: 3px solid #1e293b; border-left: none; position: relative; }
+.rk-join::after { content: ''; position: absolute; left: 100%; top: 50%; width: 18px; margin-top: -1.5px; border-top: 3px solid #1e293b; }
+.rk-tbl2 { background: #fff; border: 1.5px solid #334155; border-radius: 3px; overflow: hidden; }
+.rk-tbl2-judul { text-align: center; font-weight: 800; font-size: 0.95rem; padding: 6px 8px; color: #12395c; background: linear-gradient(180deg, #c3dcef, #9ec5e2); border-bottom: 1px solid #334155; }
+.rk-tbl2 table { width: 100%; border-collapse: collapse; }
+.rk-tbl2 th { font-size: 0.84rem; font-weight: 800; padding: 5px 10px; text-align: left; color: #0f172a; background: #f5f8fc; border-bottom: 1px solid #334155; }
+.rk-tbl2 td { font-size: 0.88rem; padding: 5px 10px; border-bottom: 1px solid #cbd5e1; color: #0f172a; font-weight: 600; }
+.rk-tbl2 th + th, .rk-tbl2 td + td { border-left: 1px solid #cbd5e1; }
+.rk-tbl2 tbody tr:nth-child(even) td { background: #f8fafd; }
+.rk-tbl2 tfoot td { font-weight: 800; background: #eaf2fb; border-top: 2px solid #334155; border-bottom: none; }
+.rk-tbl2 .rk-nom { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rk-tbl2 td.rk-nom { font-weight: 800; }
+@media (max-width: 700px) {
+    .rk-flow { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .rk-join { display: none; }
+    .rk-untung { margin-left: 0; }
+}
+
 /* D. Cara membaca */
 .rk-catatan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-radius: 10px; background: #e8f1ff; border: 1px solid #bfdbfe; font-size: 0.76rem; font-weight: 600; color: #1e3a8a; }
 .rk-catatan-teks { color: #475569; }
@@ -1580,47 +1672,76 @@ onUnmounted(() => {
 }
 
 @media print {
-    .rk-panel { border-radius: 6px !important; margin: 0 0 10px !important; }
-    .rk-banner { padding: 6px 12px !important; }
-    .rk-banner h3 { font-size: 12pt !important; }
-    .rk-banner p { font-size: 8pt !important; }
-    .rk-status { font-size: 8pt !important; padding: 2px 10px !important; box-shadow: none !important; }
-    .rk-isi { padding: 8px !important; gap: 8px !important; }
-    .rk-row { break-inside: avoid; }
-    .rk-persamaan { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) !important; gap: 6px !important; }
-    .rk-op { font-size: 14pt !important; }
-    .rk-kpi { padding: 6px 10px !important; border-radius: 6px !important; box-shadow: none !important; }
-    .rk-kpi-label { font-size: 7.5pt !important; }
-    .rk-kpi strong { font-size: 11.5pt !important; }
-    .rk-kpi small { font-size: 6.5pt !important; }
-    .rk-dua { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) !important; gap: 8px !important; }
-    .rk-dua.rk-bawah { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; }
-    .rk-wawasan { gap: 6px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-    .rk-info { padding: 5px 8px !important; gap: 2px !important; }
-    .rk-info-label { font-size: 7pt !important; }
-    .rk-info strong { font-size: 10pt !important; }
-    .rk-info small { font-size: 6pt !important; }
-    .rk-gauge { height: 5px !important; }
-    .chart-box { padding: 5px 7px !important; }
-    .chart-title { font-size: 8pt !important; margin-bottom: 3px !important; }
-    .vbar-area { height: 85px !important; gap: 10px !important; }
-    .vbar-val, .hbar-val { font-size: 6.5pt !important; }
-    .vbar-legend { margin-top: 4px !important; }
-    .legend-item { font-size: 6.5pt !important; }
-    .hbar-name { font-size: 6.5pt !important; width: 56px !important; }
-    .hbar-fill { height: 11px !important; }
-    .hbar-row { margin-bottom: 3px !important; }
-    .rk-kiri, .rk-kanan { gap: 6px !important; }
-    .rk-sorot { gap: 6px !important; }
-    .rk-chip-sorot { padding: 3px 7px !important; font-size: 6.5pt !important; min-width: 0 !important; }
-    .rk-chip-sorot b { font-size: 7.5pt !important; }
-    .rk-tbl { overflow: visible !important; }
-    .rk-tbl table { min-width: 0 !important; }
-    .rk-tbl th { font-size: 6.5pt !important; padding: 3px 4px !important; }
-    .rk-tbl td { font-size: 7pt !important; padding: 3px 4px !important; }
-    .rk-nama small { font-size: 5.5pt !important; }
-    .rk-badge { font-size: 6pt !important; padding: 1px 5px !important; }
-    .rk-catatan { padding: 4px 8px !important; font-size: 6.5pt !important; gap: 4px 10px !important; }
+    .page-container .rk-panel { border-radius: 6px !important; margin: 0 0 10px !important; overflow: visible !important; }
+    .page-container .rk-banner { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; justify-content: space-between !important; align-items: center !important; gap: 10px !important; padding: 8px 14px !important; border-radius: 5px 5px 0 0 !important; }
+    .page-container .rk-banner h3 { font-size: 13pt !important; line-height: 1.15 !important; }
+    .page-container .rk-banner p { margin: 0 !important; font-size: 8.5pt !important; }
+    .page-container .rk-banner-kanan { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 8px !important; text-align: right !important; }
+    .page-container .rk-banner-kanan p { font-size: 7.5pt !important; white-space: nowrap !important; }
+    .page-container .rk-status { font-size: 8.5pt !important; padding: 3px 12px !important; box-shadow: none !important; }
+    .page-container .rk-isi { display: flex !important; flex-direction: column !important; padding: 8px !important; gap: 8px !important; }
+    .page-container .rk-row { break-inside: avoid !important; page-break-inside: avoid !important; }
+
+    .page-container .rk-persamaan { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) !important; gap: 6px !important; }
+    .page-container .rk-op { font-size: 15pt !important; }
+    .page-container .rk-kpi { padding: 7px 11px !important; border-radius: 7px !important; gap: 1px !important; box-shadow: none !important; }
+    .page-container .rk-kpi-label { font-size: 8pt !important; }
+    .page-container .rk-kpi strong { font-size: 13pt !important; }
+    .page-container .rk-kpi small { font-size: 7pt !important; }
+
+    /* Tiga tabel gaya Excel */
+    .page-container .rk-tiga { padding: 8px 10px !important; border-radius: 6px !important; }
+    .page-container .rk-tiga-judul { font-size: 9pt !important; margin-bottom: 6px !important; }
+    .page-container .rk-flow { display: grid !important; grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr) !important; max-width: none !important; }
+    .page-container .rk-tabelkolom { gap: 10px !important; }
+    .page-container .rk-untung { margin-left: 14px !important; }
+    .page-container .rk-join { margin: 18px 0 !important; border-width: 2px !important; }
+    .page-container .rk-join::after { width: 14px !important; border-top-width: 2px !important; margin-top: -1px !important; }
+    .page-container .rk-tbl2-judul { font-size: 8.5pt !important; padding: 3px 6px !important; }
+    .page-container .rk-tbl2 th { font-size: 7.5pt !important; padding: 2px 7px !important; }
+    .page-container .rk-tbl2 td { font-size: 8pt !important; padding: 2px 7px !important; }
+
+    .page-container .rk-dua { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) !important; gap: 8px !important; }
+    .page-container .rk-wawasan { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+    .page-container .rk-info { padding: 5px 9px !important; gap: 1px !important; }
+    .page-container .rk-info-label { font-size: 7.5pt !important; }
+    .page-container .rk-info strong { font-size: 11pt !important; }
+    .page-container .rk-info small { font-size: 6.5pt !important; line-height: 1.25 !important; }
+    .page-container .rk-gauge { height: 6px !important; }
+
+    .page-container .chart-box { padding: 6px 8px !important; }
+    .page-container .chart-title { font-size: 8.5pt !important; margin-bottom: 4px !important; }
+    .page-container .vsvg-layar { display: none !important; }
+    .page-container .vsvg-cetak { display: block !important; width: 100% !important; height: auto !important; }
+    .page-container .vbar-legend { margin-top: 4px !important; gap: 10px !important; }
+    .page-container .legend-item { font-size: 7pt !important; }
+
+    /* Bagian bawah: tabel selebar halaman, tiga grafik berjajar. Pindah halaman hanya antar-bagian. */
+    /* Urutan cetak: rumus, analisa, tabel per armada | tiga tabel Excel, grafik batang, keterangan warna */
+    .page-container .rk-persamaan { order: 1; }
+    .page-container .rk-dua:not(.rk-bawah) { order: 2; }
+    .page-container .rk-bawah .rk-kiri { order: 3; }
+    .page-container .rk-tiga { order: 4; }
+    .page-container .rk-bawah .rk-kanan { order: 5; }
+    .page-container .rk-catatan { order: 6; }
+    .page-container .rk-dua.rk-bawah { display: contents !important; }
+    .page-container .rk-bawah .rk-kiri { display: flex !important; flex-direction: column !important; gap: 5px !important; margin: 0 !important; break-inside: auto !important; page-break-inside: auto !important; }
+    .page-container .rk-bawah .rk-kanan { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+    .page-container .hbar-name { font-size: 6.5pt !important; width: 54px !important; }
+    .page-container .hbar-val { font-size: 6.5pt !important; }
+    .page-container .hbar-fill { height: 11px !important; }
+    .page-container .hbar-row { margin-bottom: 2px !important; gap: 6px !important; }
+
+    .page-container .rk-sorot { display: flex !important; gap: 6px !important; }
+    .page-container .rk-chip-sorot { padding: 3px 8px !important; font-size: 7pt !important; min-width: 0 !important; }
+    .page-container .rk-chip-sorot b { font-size: 7.5pt !important; margin: 0 !important; }
+    .page-container .rk-tbl { overflow: visible !important; }
+    .page-container .rk-tbl table { min-width: 0 !important; }
+    .page-container .rk-tbl th { font-size: 7pt !important; padding: 3px 5px !important; }
+    .page-container .rk-tbl td { font-size: 7.5pt !important; padding: 3px 5px !important; }
+    .page-container .rk-nama small { display: inline !important; font-size: 6pt !important; margin-left: 6px !important; }
+    .page-container .rk-badge { font-size: 6.5pt !important; padding: 1px 6px !important; }
+    .page-container .rk-catatan { padding: 4px 8px !important; font-size: 7pt !important; gap: 4px 12px !important; break-inside: avoid !important; }
 }
 
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
@@ -1959,10 +2080,10 @@ onUnmounted(() => {
     .page-container.page-container.page-container.page-container .i-kuning strong { color: #b45309 !important; }
     .page-container.page-container.page-container.page-container .i-merah strong { color: #b91c1c !important; }
     .page-container.page-container.page-container.page-container .i-biru strong { color: #1d4ed8 !important; }
-    .page-container.page-container.page-container.page-container .rk-gauge { background: #e2e8f0 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #e2e8f0 !important; }
-    .page-container.page-container.page-container.page-container .rk-gauge i { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; }
-    .page-container.page-container.page-container.page-container .i-kuning .rk-gauge i { background: #d97706 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #d97706 !important; }
-    .page-container.page-container.page-container.page-container .i-merah .rk-gauge i { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; }
+    .page-container.page-container.page-container.page-container .rk-gauge { background: #e2e8f0 !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .rk-gauge i { background: #16a34a !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .i-kuning .rk-gauge i { background: #d97706 !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .i-merah .rk-gauge i { background: #dc2626 !important; background-image: none !important; box-shadow: none !important; }
     .page-container.page-container.page-container.page-container .rk-tbl { border: 1px solid #000 !important; }
     .page-container.page-container.page-container.page-container .rk-tbl th { background: #dbe9f5 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dbe9f5 !important; border-color: #000 !important; }
     .page-container.page-container.page-container.page-container .rk-tbl tfoot td { background: #e8f1fa !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #e8f1fa !important; border-color: #000 !important; }
@@ -1974,15 +2095,391 @@ onUnmounted(() => {
     .page-container.page-container.page-container.page-container .rk-chip-sorot.sorot-baik { background: #dcfce7 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dcfce7 !important; color: #166534 !important; border-color: #86efac !important; }
     .page-container.page-container.page-container.page-container .rk-chip-sorot.sorot-rendah { background: #fef3c7 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #fef3c7 !important; color: #92400e !important; border-color: #fcd34d !important; }
     .page-container.page-container.page-container.page-container .rk-chip-sorot.sorot-rugi { background: #fee2e2 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #fee2e2 !important; color: #991b1b !important; border-color: #fca5a5 !important; }
-    .page-container.page-container.page-container.page-container .c-pend { background: #2563eb !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #2563eb !important; }
-    .page-container.page-container.page-container.page-container .c-servis { background: #ea580c !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #ea580c !important; }
-    .page-container.page-container.page-container.page-container .c-bersih { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; }
-    .page-container.page-container.page-container.page-container .c-bersih.c-neg { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; }
-    .page-container.page-container.page-container.page-container .hbar-fill.h-pend { background: #2563eb !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #2563eb !important; }
-    .page-container.page-container.page-container.page-container .hbar-fill.h-servis { background: #ea580c !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #ea580c !important; }
-    .page-container.page-container.page-container.page-container .hbar-fill.h-bersih { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; }
-    .page-container.page-container.page-container.page-container .hbar-fill.neg { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; }
-    .page-container.page-container.page-container.page-container .hbar-fill .hbar-val { color: #fff !important; }
+    .page-container.page-container.page-container.page-container .c-pend { background: #2563eb !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .c-servis { background: #ea580c !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .c-bersih { background: #16a34a !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .c-bersih.c-neg { background: #dc2626 !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.h-pend { background: #2563eb !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.h-servis { background: #ea580c !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.h-bersih { background: #16a34a !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.neg { background: #dc2626 !important; background-image: none !important; box-shadow: none !important; }
+    .page-container.page-container.page-container.page-container .rk-tiga { border-color: #cbd5e1 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl2 { border: 1px solid #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl2-judul { background: #a9cbe3 !important; box-shadow: inset 0 0 0 1000px #a9cbe3 !important; color: #000 !important; border-color: #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl2 th { background: #eef4fa !important; box-shadow: inset 0 0 0 1000px #eef4fa !important; border-color: #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl2 td { border-color: #999 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl2 tfoot td { background: #e3eefa !important; box-shadow: inset 0 0 0 1000px #e3eefa !important; border-color: #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-join { border-color: #1e293b !important; }
+    .page-container.page-container.page-container.page-container .rk-join::after { border-color: #1e293b !important; }
+    .page-container.page-container.page-container.page-container .rk-chip-sorot b { background: transparent !important; box-shadow: none !important; color: inherit !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill .hbar-val { color: #fff !important; background: transparent !important; box-shadow: none !important; }
     .page-container.page-container.page-container.page-container .hbar-track, .page-container.page-container.page-container.page-container .vbar-area { border-color: #475569 !important; }
+}
+
+/* =====================================================================
+   TAMBAHAN: REKAP HISTORI, TAMPILAN UTAMA = CETAK (SAMA PERSIS)
+   Tanpa @media screen/print supaya aturan yang sama dipakai di layar dan cetak.
+   Susunan:
+     baris 1  : Pendapatan - Pengeluaran = Keuntungan
+     baris 2  : grafik batang tegak + 4 info analisa
+     kolom kiri : chip Paling untung/rendah, tabel per armada, lalu tiga tabel
+                  Pendapatan / Pengeluaran / Keuntungan (diperkecil)
+     kolom kanan: tiga grafik mendatar ditumpuk
+     baris akhir: keterangan warna
+   ===================================================================== */
+.page-container .rk-panel .rk-isi {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+    gap: 8px 10px !important;
+    align-items: start;
+}
+.page-container .rk-panel .rk-isi > .rk-persamaan { grid-column: 1 / -1; grid-row: 1; }
+.page-container .rk-panel .rk-isi > .rk-dua:not(.rk-bawah) { grid-column: 1 / -1; grid-row: 2; }
+.page-container .rk-panel .rk-isi > .rk-dua.rk-bawah { display: contents !important; }
+.page-container .rk-panel .rk-isi .rk-bawah .rk-kiri {
+    grid-column: 1; grid-row: 3; order: 0;
+    display: flex !important; flex-direction: column !important; gap: 6px !important;
+    min-width: 0 !important; margin: 0 !important;
+}
+.page-container .rk-panel .rk-isi > .rk-tiga { grid-column: 1; grid-row: 4; padding: 6px 8px !important; }
+.page-container .rk-panel .rk-isi .rk-bawah .rk-kanan {
+    grid-column: 2; grid-row: 3 / span 2; order: 0; align-self: start;
+    display: flex !important; flex-direction: column !important; grid-template-columns: none !important;
+    gap: 6px !important; min-width: 0 !important;
+}
+.page-container .rk-panel .rk-isi > .rk-catatan { grid-column: 1 / -1; grid-row: 5; }
+
+/* ----- Grafik batang tegak: pakai gambar yang sama di layar dan cetak ----- */
+.page-container .rk-isi .vsvg-layar { display: block !important; width: 100% !important; height: auto !important; max-height: 170px; }
+.page-container .rk-isi .vsvg-cetak { display: none !important; }
+
+/* ----- Tabel per armada + chip sorot (ukuran sama di layar dan cetak) ----- */
+.page-container .rk-isi .rk-chip-sorot { padding: 3px 9px !important; font-size: 9px !important; min-width: 0 !important; }
+.page-container .rk-isi .rk-chip-sorot b { font-size: 10.5px !important; margin: 0 !important; }
+.page-container .rk-isi .rk-tbl { overflow-x: auto !important; }
+.page-container .rk-isi .rk-tbl table { min-width: 0 !important; }
+.page-container .rk-isi .rk-tbl th { font-size: 9.5px !important; padding: 4px 6px !important; }
+.page-container .rk-isi .rk-tbl td { font-size: 10px !important; padding: 3px 6px !important; }
+.page-container .rk-isi .rk-nama small { display: inline !important; font-size: 8px !important; margin-left: 5px !important; }
+.page-container .rk-isi .rk-badge { font-size: 8.5px !important; padding: 1px 7px !important; }
+
+/* ----- Tiga tabel Pendapatan / Pengeluaran / Keuntungan, diperkecil ----- */
+.page-container .rk-isi .rk-tiga-judul { font-size: 10.5px !important; margin-bottom: 5px !important; }
+.page-container .rk-isi .rk-flow { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) !important; max-width: none !important; }
+.page-container .rk-isi .rk-tabelkolom { gap: 8px !important; }
+.page-container .rk-isi .rk-untung { margin-left: 12px !important; }
+.page-container .rk-isi .rk-join { margin: 14px 0 !important; border-width: 2px !important; }
+.page-container .rk-isi .rk-join::after { width: 12px !important; border-top-width: 2px !important; margin-top: -1px !important; }
+.page-container .rk-isi .rk-tbl2-judul { font-size: 10px !important; padding: 2px 6px !important; }
+.page-container .rk-isi .rk-tbl2 th { font-size: 9px !important; padding: 1px 6px !important; }
+.page-container .rk-isi .rk-tbl2 td { font-size: 9.5px !important; padding: 1px 6px !important; line-height: 1.25; }
+
+/* ----- Tiga grafik mendatar, ukuran sama di layar dan cetak ----- */
+.page-container .rk-isi .rk-kanan .chart-box { padding: 6px 9px !important; overflow: hidden; }
+.page-container .rk-isi .rk-kanan .chart-title { font-size: 10.5px !important; margin-bottom: 4px !important; }
+.page-container .rk-isi .rk-kanan .hbar-row { margin-bottom: 3px !important; gap: 6px !important; }
+.page-container .rk-isi .rk-kanan .hbar-name { width: 56px !important; font-size: 8.5px !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill { height: 13px !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill.dalam { padding-right: 5px !important; }
+.page-container .rk-isi .rk-kanan .hbar-val { font-size: 8.5px !important; }
+.page-container .rk-isi .rk-kanan .hbar-track { overflow: hidden; }
+/* garis bantu di belakang batang tetap tercetak (aturan hitam putih global menghapusnya) */
+.page-container.page-container.page-container.page-container.page-container .rk-kanan .hbar-track {
+    background: transparent !important;
+    background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), #dbe4f0 calc(20% - 1px), #dbe4f0 20%) !important;
+    border-left: 2px solid #475569 !important;
+}
+.page-container.page-container.page-container.page-container.page-container .rk-kanan .chart-box {
+    background: #f1f5fa !important;
+    box-shadow: inset 0 0 0 1000px #f1f5fa !important;
+}
+
+/* Layar sempit (HP/tablet kecil): semua ditumpuk. Tidak memengaruhi cetak. */
+@media screen and (max-width: 900px) {
+    .page-container .rk-panel .rk-isi { grid-template-columns: minmax(0, 1fr) !important; }
+    .page-container .rk-panel .rk-isi > .rk-persamaan,
+    .page-container .rk-panel .rk-isi > .rk-dua:not(.rk-bawah),
+    .page-container .rk-panel .rk-isi .rk-bawah .rk-kiri,
+    .page-container .rk-panel .rk-isi > .rk-tiga,
+    .page-container .rk-panel .rk-isi .rk-bawah .rk-kanan,
+    .page-container .rk-panel .rk-isi > .rk-catatan { grid-column: 1 / -1; grid-row: auto; }
+}
+
+/* =====================================================================
+   PANJANG BATANG GRAFIK MENDATAR: DIKUNCI SUPAYA CETAK = TAMPILAN UTAMA
+   Aturan cetak global aplikasi bisa memaksa lebar elemen menjadi penuh, sehingga batang
+   Armada 8 ikut penuh walau nilainya lebih kecil. Aturan di bawah membaca lebar yang
+   sudah dihitung di inline style (dibulatkan ke persen) dan menguncinya dengan !important.
+   ===================================================================== */
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 2%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 2."] { width: 2% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 3%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 3."] { width: 3% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 4%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 4."] { width: 4% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 5%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 5."] { width: 5% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 6%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 6."] { width: 6% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 7%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 7."] { width: 7% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 8%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 8."] { width: 8% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 9%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 9."] { width: 9% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 10%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 10."] { width: 10% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 11%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 11."] { width: 11% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 12%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 12."] { width: 12% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 13%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 13."] { width: 13% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 14%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 14."] { width: 14% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 15%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 15."] { width: 15% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 16%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 16."] { width: 16% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 17%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 17."] { width: 17% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 18%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 18."] { width: 18% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 19%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 19."] { width: 19% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 20%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 20."] { width: 20% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 21%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 21."] { width: 21% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 22%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 22."] { width: 22% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 23%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 23."] { width: 23% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 24%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 24."] { width: 24% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 25%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 25."] { width: 25% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 26%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 26."] { width: 26% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 27%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 27."] { width: 27% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 28%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 28."] { width: 28% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 29%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 29."] { width: 29% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 30%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 30."] { width: 30% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 31%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 31."] { width: 31% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 32%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 32."] { width: 32% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 33%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 33."] { width: 33% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 34%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 34."] { width: 34% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 35%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 35."] { width: 35% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 36%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 36."] { width: 36% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 37%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 37."] { width: 37% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 38%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 38."] { width: 38% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 39%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 39."] { width: 39% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 40%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 40."] { width: 40% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 41%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 41."] { width: 41% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 42%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 42."] { width: 42% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 43%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 43."] { width: 43% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 44%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 44."] { width: 44% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 45%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 45."] { width: 45% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 46%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 46."] { width: 46% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 47%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 47."] { width: 47% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 48%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 48."] { width: 48% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 49%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 49."] { width: 49% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 50%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 50."] { width: 50% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 51%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 51."] { width: 51% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 52%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 52."] { width: 52% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 53%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 53."] { width: 53% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 54%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 54."] { width: 54% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 55%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 55."] { width: 55% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 56%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 56."] { width: 56% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 57%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 57."] { width: 57% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 58%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 58."] { width: 58% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 59%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 59."] { width: 59% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 60%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 60."] { width: 60% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 61%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 61."] { width: 61% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 62%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 62."] { width: 62% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 63%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 63."] { width: 63% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 64%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 64."] { width: 64% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 65%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 65."] { width: 65% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 66%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 66."] { width: 66% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 67%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 67."] { width: 67% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 68%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 68."] { width: 68% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 69%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 69."] { width: 69% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 70%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 70."] { width: 70% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 71%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 71."] { width: 71% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 72%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 72."] { width: 72% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 73%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 73."] { width: 73% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 74%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 74."] { width: 74% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 75%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 75."] { width: 75% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 76%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 76."] { width: 76% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 77%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 77."] { width: 77% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 78%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 78."] { width: 78% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 79%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 79."] { width: 79% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 80%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 80."] { width: 80% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 81%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 81."] { width: 81% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 82%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 82."] { width: 82% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 83%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 83."] { width: 83% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 84%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 84."] { width: 84% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 85%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 85."] { width: 85% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 86%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 86."] { width: 86% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 87%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 87."] { width: 87% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 88%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 88."] { width: 88% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 89%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 89."] { width: 89% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 90%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 90."] { width: 90% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 91%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 91."] { width: 91% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 92%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 92."] { width: 92% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 93%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 93."] { width: 93% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 94%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 94."] { width: 94% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 95%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 95."] { width: 95% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 96%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 96."] { width: 96% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 97%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 97."] { width: 97% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 98%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 98."] { width: 98% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 99%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 99."] { width: 99% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+.page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 100%"], .page-container .rk-isi .rk-kanan .hbar-fill[style*="width: 100."] { width: 100% !important; flex: 0 0 auto !important; min-width: 0 !important; max-width: none !important; }
+
+/* =====================================================================
+   GARIS TABEL TIPIS & TUNGGAL (tabel per armada dan tiga tabel Excel)
+   Satu garis luar tipis + garis tipis antar baris. Tidak ada garis dobel/tebal,
+   sama di layar dan cetak. Selector diperkuat agar menang atas aturan cetak
+   yang memberi garis hitam pada pembungkus, sel, dan judul sekaligus.
+   ===================================================================== */
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 {
+    border: 1px solid #475569 !important;
+    border-radius: 3px !important;
+    overflow-y: hidden !important;
+    box-shadow: none !important;
+}
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl table,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 table {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    border: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td {
+    border: 0 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 th + th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td + td { border-left: 1px solid #cbd5e1 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl thead th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 thead th { border-bottom: 1px solid #475569 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2-judul { border: 0 !important; border-bottom: 1px solid #475569 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl tfoot td, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 tfoot td { border-top: 1px solid #475569 !important; border-bottom: 0 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl tbody tr:last-child td, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 tbody tr:last-child td { border-bottom: 0 !important; }
+
+/* =====================================================================
+   GARIS TABEL BAWAH (Rekap Per Armada, Semua Perjalanan, Semua Servis)
+   Judul kolom (No, Armada, dst) disamakan dengan isi tabel: satu garis tipis,
+   tidak ada garis tebal/dobel. Sama di layar dan cetak.
+   ===================================================================== */
+.page-container.page-container.page-container.page-container.page-container .table-wrapper { border: 1px solid #475569 !important; }
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table { border-collapse: collapse !important; border-spacing: 0 !important; }
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table th,
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table td {
+    border: 0 !important;
+    border-right: 1px solid #cbd5e1 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table th:last-child,
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table td:last-child { border-right: 0 !important; }
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th { border-bottom: 1px solid #475569 !important; font-weight: 700 !important; }
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot td { border-top: 1px solid #475569 !important; border-bottom: 0 !important; }
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tbody tr:last-child td { border-bottom: 0 !important; }
+
+/* =====================================================================
+   SEMUA GARIS DITIPISKAN (layar dan cetak sama)
+   Garis luar tabel/kotak: 1px abu; garis dalam: 1px abu sangat muda; garis aksen dikurangi.
+   ===================================================================== */
+.page-container.page-container.page-container.page-container.page-container .rk-panel { border: 1px solid #94a3b8 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2,
+.page-container.page-container.page-container.page-container.page-container .table-wrapper { border: 1px solid #94a3b8 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tiga,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-kanan .chart-box,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-dua .chart-box,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-info,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-catatan { border-width: 1px !important; border-color: #cbd5e1 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-info { border-left-width: 3px !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-chip-sorot { border-width: 1px !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl td,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td,
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table th, .page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table td { border-bottom-color: #e2e8f0 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 th + th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td + td,
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table th, .page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table td { border-right-color: #e2e8f0 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 th + th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 td + td { border-left-color: #e2e8f0 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl thead th, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 thead th,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl tfoot td, .page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2 tfoot td,
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-tbl2-judul,
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th { border-color: #94a3b8 !important; }
+.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot td { border-top-color: #94a3b8 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-join { border-width: 1px !important; border-color: #64748b !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-join::after { border-top-width: 1px !important; border-color: #64748b !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-kanan .hbar-track { border-left-width: 1px !important; border-left-color: #94a3b8 !important; }
+.page-container.page-container.page-container.page-container.page-container .rk-isi .rk-kanan .hbar-name { width: 64px !important; }
+
+/* =====================================================================
+   PERBAIKAN: HALAMAN CETAK TERPISAH + GARIS TABEL TIPIS
+   - Bagian bawah Rekap Histori (tabel per armada, tiga tabel sopir, tiga grafik
+     mendatar, keterangan warna) dicetak di kertas sendiri (halaman 2)
+   - Tabel Rekap Per Armada / Semua Perjalanan / Semua Servis mulai di kertas baru
+   - Garis tepi tabel tipis dan tunggal (tidak dobel)
+   ===================================================================== */
+
+/* Layar: Rekap Histori tetap tampil paling atas walau di DOM diletakkan di bawah (untuk urutan cetak) */
+@media screen { .main-card > .rk-panel { order: -1; } }
+
+/* Layar: blok bawah menempel rapi di bawah blok atas */
+.page-container .rk-panel .rk-isi.rk-isi-hal2 { padding-top: 0; }
+
+/* Susunan grid blok bawah (baris 1-3 karena sudah dipisah dari blok atas) */
+.page-container .rk-panel .rk-isi.rk-isi-hal2 .rk-bawah .rk-kiri { grid-column: 1; grid-row: 1; }
+.page-container .rk-panel .rk-isi.rk-isi-hal2 > .rk-tiga        { grid-column: 1; grid-row: 2; }
+.page-container .rk-panel .rk-isi.rk-isi-hal2 .rk-bawah .rk-kanan { grid-column: 2; grid-row: 1 / span 2; }
+.page-container .rk-panel .rk-isi.rk-isi-hal2 > .rk-catatan     { grid-column: 1 / -1; grid-row: 3; }
+
+@media screen and (max-width: 900px) {
+    .page-container .rk-panel .rk-isi.rk-isi-hal2 .rk-bawah .rk-kiri,
+    .page-container .rk-panel .rk-isi.rk-isi-hal2 > .rk-tiga,
+    .page-container .rk-panel .rk-isi.rk-isi-hal2 .rk-bawah .rk-kanan,
+    .page-container .rk-panel .rk-isi.rk-isi-hal2 > .rk-catatan { grid-column: 1 / -1; grid-row: auto; }
+}
+
+/* Garis tabel tipis: satu garis luar saja, garis dalam abu muda */
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper {
+    border: 0.5pt solid #94a3b8 !important;
+    border-radius: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .table-responsive,
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .table-title {
+    border: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table {
+    border: 0 !important;
+    outline: 0 !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table th,
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table td {
+    border: 0 !important;
+    border-right: 0.5pt solid #d5dde8 !important;
+    border-bottom: 0.5pt solid #d5dde8 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table th:last-child,
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table td:last-child {
+    border-right: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th {
+    border-bottom: 0.5pt solid #94a3b8 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tbody tr:last-child td {
+    border-bottom: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot tr,
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot {
+    border: 0 !important;
+}
+.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot td {
+    border-top: 0.5pt solid #94a3b8 !important;
+    border-bottom: 0 !important;
+}
+
+@media print {
+    /* Halaman 2: bagian bawah Rekap Histori dicetak di kertas sendiri */
+    .page-container.page-container.page-container .rk-panel .rk-isi.rk-isi-hal2 {
+        break-before: page !important;
+        page-break-before: always !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* Rekap Histori (gambar 1 dan 2) dicetak di kertas sendiri, setelah semua tabel */
+    .page-container.page-container.page-container .rk-panel {
+        break-before: page !important;
+        page-break-before: always !important;
+    }
+
+    /* Baris total berwarna biru: garis dalamnya putih tipis */
+    .page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot td {
+        border-top: 0 !important;
+        border-right: 0.5pt solid rgba(255, 255, 255, 0.45) !important;
+    }
+    .page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table tfoot td:last-child {
+        border-right: 0 !important;
+    }
 }
 </style>

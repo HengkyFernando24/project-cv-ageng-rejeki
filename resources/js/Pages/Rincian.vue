@@ -902,7 +902,7 @@ onUnmounted(() => {
     html, body, * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        color-adjust: exact !important;
+        print-color-adjust: exact !important;
     }
 
     html, body,
@@ -932,7 +932,7 @@ onUnmounted(() => {
         border-color: #999 !important;
         box-shadow: none !important;
         -webkit-text-fill-color: initial !important;
-        text-fill-color: initial !important;
+        
     }
 
     /* 2. Kembalikan warna asli 6 kartu ringkasan */
@@ -941,7 +941,7 @@ onUnmounted(() => {
     .stat-card * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
-        color-adjust: exact !important;
+        
     }
 
     /* ---- Warna solid untuk cetak (tanpa gradasi) ---- */

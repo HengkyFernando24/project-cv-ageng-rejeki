@@ -9,7 +9,7 @@
             <div class="header-actions no-print">
                 <button class="btn-secondary" @click="exportCsv" :disabled="dataFilter.length === 0 && servisFilter.length === 0">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
-                    Export CSV
+                    Export EXCEL
                 </button>
                 <button class="btn-primary" @click="cetak">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
@@ -110,7 +110,7 @@
                     </span>
                     <span class="stat-label">Total Perjalanan</span>
                 </div>
-                <strong class="stat-value">{{ ringkas.trip }}</strong>
+                <strong class="stat-value">{{ ringkas.trip }}  Ritase</strong>
             </div>
             <div class="stat-card">
                 <div class="card-head">
@@ -128,7 +128,7 @@
                     </span>
                     <span class="stat-label">Jumlah Servis</span>
                 </div>
-                <strong class="stat-value">{{ ringkas.jumlahServis }}</strong>
+                <strong class="stat-value">{{ ringkas.jumlahServis }}  Servis</strong>
             </div>
             <div class="stat-card">
                 <div class="card-head">
@@ -618,54 +618,246 @@ const perSumber = computed(() => kelompok(dataFilter.value, i => i.sumber_uang_j
 const perKategori = computed(() => kelompok(servisFilter.value, s => s.kategori, totalServis));
 
 // ===== Cetak & Export =====
-const cetak = () => window.print();
+const cetak = () => {
+    // 1. Simpan judul asli halaman
+    const judulAsli = document.title;
+    
+    // 2. Ambil nama armada, jika kosong gunakan plat nomor
+    const namaArmada = armadaSekarang.value.nama_armada || armadaSekarang.value.plat_nomor || 'Laporan';
+    
+    // 3. Ubah judul halaman menjadi nama armada
+    document.title = namaArmada;
+
+    // 4. Fungsi untuk mengembalikan judul asli setelah dialog print ditutup
+    const kembalikanJudul = () => {
+        document.title = judulAsli;
+        window.removeEventListener('afterprint', kembalikanJudul);
+    };
+
+    // 5. Daftarkan fungsi pengembalian judul, lalu buka dialog print
+    window.addEventListener('afterprint', kembalikanJudul);
+    window.print();
+};
 
 const exportCsv = () => {
-    const esc = (v) => `"${(v ?? '').toString().replace(/"/g, '""')}"`;
+    const esc = (v) => (v ?? '').toString()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
     const r = ringkas.value;
-    const baris = [];
+    const a = armadaSekarang.value;
+    const num = (v) => Number(v) || 0;
+    const fmtRp = (v) => 'Rp ' + num(v).toLocaleString('id-ID');
+    const fmtDate = (tgl) => {
+        if (!tgl) return '-';
+        const s = tgl.toString().slice(0, 10).split('-');
+        return s.length < 3 ? tgl : `${s[2]}/${s[1]}/${s[0]}`;
+    };
+    const fmtNum = (v) => (v == null || v === '') ? '0' : num(v).toLocaleString('id-ID');
 
-    baris.push(['LAPORAN ARMADA']);
-    baris.push(['Armada', armadaSekarang.value.nama_armada]);
-    baris.push(['Plat nomor', armadaSekarang.value.plat_nomor]);
-    baris.push(['Sopir tetap', armadaSekarang.value.nama_sopir]);
-    baris.push(['Periode', labelPeriode.value]);
-    baris.push([]);
+    const COLS = 11; // jumlah kolom maksimum (dipakai sebagai acuan lebar tabel)
 
-    baris.push(['RINGKASAN KEUANGAN']);
-    baris.push(['Pemasukan (ongkos mobil)', r.ongkos]);
-    baris.push(['Uang jalan', r.uj]);
-    baris.push(['Biaya servis', r.servis]);
-    baris.push(['Pengeluaran total', r.pengeluaran]);
-    baris.push(['Pendapatan bersih', r.bersih]);
-    baris.push([]);
+    let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+    <meta charset="UTF-8">
+    <!--[if gte mso 9]>
+    <xml>
+      <x:ExcelWorkbook>
+        <x:ExcelWorksheets>
+          <x:ExcelWorksheet>
+            <x:Name>Laporan Armada</x:Name>
+            <x:WorksheetOptions>
+              <x:DisplayGridlines/>
+            </x:WorksheetOptions>
+          </x:ExcelWorksheet>
+        </x:ExcelWorksheets>
+      </x:ExcelWorkbook>
+    </xml>
+    <![endif]-->
+    <style>
+      table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+      td, th { border: 1px solid #94a3b8; padding: 6px 10px; vertical-align: middle; }
+      .title { font-size: 20pt; font-weight: bold; color: #1e3a8a; text-align: center; border: none; padding-top: 6px; }
+      .subtitle { font-size: 11pt; color: #475569; text-align: center; border: none; padding-bottom: 6px; }
+      .section { background: #1d4ed8; color: #ffffff; font-weight: bold; font-size: 12pt; letter-spacing: .3px; }
+      .header { background: #dbeafe; color: #1e3a8a; font-weight: bold; text-align: center; }
+      .total { background: #dbeafe; color: #1e3a8a; font-weight: bold; }
+      .label { background: #f1f5f9; font-weight: bold; }
+      .info-label { background: #f1f5f9; font-weight: bold; }
+      .num { text-align: right; }
+      .center { text-align: center; }
+      .money-in { color: #1d4ed8; font-weight: bold; }
+      .money-out { color: #c2410c; font-weight: bold; }
+      .money-net { color: #15803d; font-weight: bold; }
+      .money-net-neg { color: #be123c; font-weight: bold; }
+      .empty { color: #94a3b8; font-style: italic; text-align: center; }
+      .gap td { border: none !important; height: 10px; }
+    </style>
+    </head>
+    <body>
+    <table>
+    `;
 
-    baris.push(['REKAP PER BULAN']);
-    baris.push(['Bulan', 'Perjalanan', 'Servis', 'Pemasukan', 'Uang Jalan', 'Biaya Servis', 'Pendapatan Bersih']);
-    perBulan.value.forEach(b => baris.push([b.label, b.trip, b.jumlahServis, b.ongkos, b.uj, b.servis, b.bersih]));
-    baris.push([]);
+    // ---------- Judul ----------
+    html += `<tr><td colspan="${COLS}" class="title">LAPORAN ARMADA</td></tr>`;
+    html += `<tr><td colspan="${COLS}" class="subtitle">Pendapatan, pengeluaran, dan pendapatan bersih dari gabungan perjalanan dan servis</td></tr>`;
+    html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
 
-    baris.push(['RINCIAN PERJALANAN']);
-    baris.push(['No', 'Tanggal', 'Sopir', 'Nopol', 'Asal', 'Tujuan', 'Muatan', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan']);
-    dataFilter.value.forEach((i, idx) => baris.push([
-        idx + 1, formatTanggal(i.tanggal), i.nama_sopir || armadaSekarang.value.nama_sopir, i.nopol, i.asal, i.tujuan, i.muatan,
-        num(i.tonase), num(i.ongkos), num(i.uang_jalan), i.sumber_uang_jalan, pendapatanTrip(i), i.keterangan || ''
-    ]));
-    baris.push([]);
+    // ---------- Identitas Armada ----------
+    html += `<tr><td colspan="${COLS}" class="section">IDENTITAS ARMADA</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Nama Armada</td><td colspan="${COLS - 3}">${esc(a.nama_armada || '-')}</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Plat Nomor</td><td colspan="${COLS - 3}">${esc(a.plat_nomor || '-')}</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Sopir Tetap</td><td colspan="${COLS - 3}">${esc(a.nama_sopir || '-')}</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Periode Laporan</td><td colspan="${COLS - 3}">${esc(labelPeriode.value)}</td></tr>`;
+    html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
 
-    baris.push(['RINCIAN SERVIS']);
-    baris.push(['No', 'Tanggal', 'Sopir', 'Nopol', 'Kategori', 'Deskripsi', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan']);
-    servisFilter.value.forEach((s, idx) => baris.push([
-        idx + 1, formatTanggal(s.tanggal), s.nama_sopir || armadaSekarang.value.nama_sopir, s.nopol, s.kategori, s.deskripsi,
-        num(s.harga_barang), num(s.tarif_jasa), totalServis(s), s.keterangan || ''
-    ]));
+    // ---------- Ringkasan Keuangan ----------
+    html += `<tr><td colspan="${COLS}" class="section">RINGKASAN KEUANGAN</td></tr>`;
+    html += `<tr><td colspan="5" class="label">Pemasukan (Ongkos Mobil)</td><td colspan="6" class="money-in num">${esc(fmtRp(r.ongkos))}</td></tr>`;
+    html += `<tr><td colspan="5" class="label">Uang Jalan</td><td colspan="6" class="money-out num">${esc(fmtRp(r.uj))}</td></tr>`;
+    html += `<tr><td colspan="5" class="label">Biaya Servis</td><td colspan="6" class="money-out num">${esc(fmtRp(r.servis))}</td></tr>`;
+    html += `<tr><td colspan="5" class="label">Total Pengeluaran</td><td colspan="6" class="money-out num">${esc(fmtRp(r.pengeluaran))}</td></tr>`;
+    html += `<tr><td colspan="5" class="label">Pendapatan Bersih</td><td colspan="6" class="${r.bersih < 0 ? 'money-net-neg' : 'money-net'} num">${esc(fmtRp(r.bersih))}</td></tr>`;
+    html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
 
-    const csv = '\ufeff' + baris.map(row => row.map(esc).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `laporan-${(armadaSekarang.value.plat_nomor || 'armada').replace(/\s+/g, '')}.csv`;
-    a.click();
+    // ---------- Rekap per Bulan ----------
+    html += `<tr><td colspan="${COLS}" class="section">REKAP PER BULAN</td></tr>`;
+    html += `<tr>
+      <th class="header">Bulan</th>
+      <th class="header">Perjalanan</th>
+      <th class="header">Servis</th>
+      <th class="header">Pemasukan</th>
+      <th class="header">Uang Jalan</th>
+      <th class="header">Biaya Servis</th>
+      <th class="header">Pendapatan Bersih</th>
+      <th colspan="${COLS - 7}" class="header"></th>
+    </tr>`;
+    if (perBulan.value.length === 0) {
+        html += `<tr><td colspan="${COLS}" class="empty">Tidak ada data pada periode ini.</td></tr>`;
+    } else {
+        perBulan.value.forEach(b => {
+            html += `<tr>
+              <td class="label">${esc(b.label)}</td>
+              <td class="center">${b.trip}</td>
+              <td class="center">${b.jumlahServis}</td>
+              <td class="money-in num">${esc(fmtRp(b.ongkos))}</td>
+              <td class="money-out num">${esc(fmtRp(b.uj))}</td>
+              <td class="money-out num">${esc(fmtRp(b.servis))}</td>
+              <td class="${b.bersih < 0 ? 'money-net-neg' : 'money-net'} num">${esc(fmtRp(b.bersih))}</td>
+              <td colspan="${COLS - 7}"></td>
+            </tr>`;
+        });
+        html += `<tr class="total">
+          <td>Total</td>
+          <td class="center">${r.trip}</td>
+          <td class="center">${r.jumlahServis}</td>
+          <td class="num">${esc(fmtRp(r.ongkos))}</td>
+          <td class="num">${esc(fmtRp(r.uj))}</td>
+          <td class="num">${esc(fmtRp(r.servis))}</td>
+          <td class="num">${esc(fmtRp(r.bersih))}</td>
+          <td colspan="${COLS - 7}"></td>
+        </tr>`;
+    }
+    html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
+
+    // ---------- Rincian Perjalanan ----------
+    html += `<tr><td colspan="${COLS}" class="section">RINCIAN PERJALANAN · ${esc(labelPeriode.value)}</td></tr>`;
+    html += `<tr>
+      <th class="header">No</th>
+      <th class="header">Tanggal</th>
+      <th class="header">Sopir</th>
+      <th class="header">Rute</th>
+      <th class="header">Muatan</th>
+      <th class="header">Tonase (Kg)</th>
+      <th class="header">Ongkos Mobil</th>
+      <th class="header">Uang Jalan</th>
+      <th class="header">Sumber Uang Jalan</th>
+      <th class="header">Pendapatan</th>
+      <th class="header">Keterangan</th>
+    </tr>`;
+    if (dataFilter.value.length === 0) {
+        html += `<tr><td colspan="${COLS}" class="empty">Tidak ada perjalanan pada periode ini.</td></tr>`;
+    } else {
+        dataFilter.value.forEach((i, idx) => {
+            html += `<tr>
+              <td class="center">${idx + 1}</td>
+              <td class="center">${esc(fmtDate(i.tanggal))}</td>
+              <td>${esc(i.nama_sopir || a.nama_sopir || '-')}</td>
+              <td>${esc(i.asal)} → ${esc(i.tujuan)}</td>
+              <td class="center">${esc(i.muatan)}</td>
+              <td class="num">${esc(fmtNum(i.tonase))}</td>
+              <td class="money-in num">${esc(fmtRp(i.ongkos))}</td>
+              <td class="money-out num">${esc(fmtRp(i.uang_jalan))}</td>
+              <td>${esc(i.sumber_uang_jalan || '-')}</td>
+              <td class="money-net num">${esc(fmtRp(pendapatanTrip(i)))}</td>
+              <td>${esc(i.keterangan || '-')}</td>
+            </tr>`;
+        });
+        html += `<tr class="total">
+          <td colspan="5">Total</td>
+          <td class="num">${esc(fmtNum(r.tonase))}</td>
+          <td class="num">${esc(fmtRp(r.ongkos))}</td>
+          <td class="num">${esc(fmtRp(r.uj))}</td>
+          <td></td>
+          <td class="num">${esc(fmtRp(r.pendTrip))}</td>
+          <td></td>
+        </tr>`;
+    }
+    html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
+
+    // ---------- Rincian Servis ----------
+    html += `<tr><td colspan="${COLS}" class="section">RINCIAN SERVIS · ${esc(labelPeriode.value)}</td></tr>`;
+    html += `<tr>
+      <th class="header">No</th>
+      <th class="header">Tanggal</th>
+      <th class="header">Sopir</th>
+      <th class="header">Kategori</th>
+      <th class="header">Deskripsi &amp; Perbaikan</th>
+      <th class="header">Harga Barang</th>
+      <th class="header">Tarif Jasa</th>
+      <th class="header">Total Biaya</th>
+      <th class="header">Keterangan</th>
+      <th colspan="${COLS - 9}" class="header"></th>
+    </tr>`;
+    if (servisFilter.value.length === 0) {
+        html += `<tr><td colspan="${COLS}" class="empty">Tidak ada servis pada periode ini.</td></tr>`;
+    } else {
+        servisFilter.value.forEach((s, idx) => {
+            html += `<tr>
+              <td class="center">${idx + 1}</td>
+              <td class="center">${esc(fmtDate(s.tanggal))}</td>
+              <td>${esc(s.nama_sopir || a.nama_sopir || '-')}</td>
+              <td class="center">${esc(s.kategori)}</td>
+              <td>${esc(s.deskripsi)}</td>
+              <td class="money-in num">${esc(fmtRp(s.harga_barang))}</td>
+              <td class="money-out num">${esc(fmtRp(s.tarif_jasa))}</td>
+              <td class="money-out num">${esc(fmtRp(totalServis(s)))}</td>
+              <td>${esc(s.keterangan || '-')}</td>
+              <td colspan="${COLS - 9}"></td>
+            </tr>`;
+        });
+        html += `<tr class="total">
+          <td colspan="5">Total</td>
+          <td class="num">${esc(fmtRp(r.servisBarang))}</td>
+          <td class="num">${esc(fmtRp(r.servisJasa))}</td>
+          <td class="num">${esc(fmtRp(r.servis))}</td>
+          <td></td>
+          <td colspan="${COLS - 9}"></td>
+        </tr>`;
+    }
+
+    html += `</table></body></html>`;
+
+    const blob = new Blob(['\ufeff', html], {
+        type: 'application/vnd.ms-excel;charset=utf-8;'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `laporan-${(a.plat_nomor || 'armada').replace(/\s+/g, '')}.xls`;
+    link.click();
     URL.revokeObjectURL(url);
 };
 </script>
@@ -826,7 +1018,7 @@ const exportCsv = () => {
     
     .money-value { font-size: 14pt !important; font-weight: bold !important; }
     .money-lines { display: flex !important; flex-direction: column !important; gap: 1px !important; font-size: 8pt !important; }
-    .stat-label { font-size: 8pt !important; }
+    .stat-label { font-size: 10pt !important; }   /* ← DIPERBESAR dari 8pt */
     .stat-sub { font-size: 7.5pt !important; }
 
     /* Ikon pada kartu: kecil, garis hitam */
@@ -1152,7 +1344,7 @@ const exportCsv = () => {
     background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px;
     padding: 15px 18px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
 }
-.stat-label { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.stat-label { color: var(--muted); font-size: 1.15rem; font-weight: 600; }   /* ← DIPERBESAR dari 0.8rem */
 .stat-value { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .stat-sub { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 
@@ -2669,6 +2861,163 @@ const exportCsv = () => {
     html body .page-container.page-container .flow-row .flow-op.equal::after {
         width: 8px !important; height: 2px !important;
         transform: translate(-50%, calc(-50% + 2.5px)) !important;
+    }
+}
+/* =====================================================================
+   GRADASI LEBIH REDUP (OVERRIDE DI PALING AKHIR)
+   Tujuan: warna tetap punya identitas (biru = pemasukan, merah =
+   pengeluaran, hijau = pendapatan) tapi tidak terlalu kontras/terang.
+   ===================================================================== */
+@media screen {
+
+    /* ---------- Latar halaman: tidak terlalu "glow" ---------- */
+    .page-container {
+        background-color: #f4f6fb;
+        background-image:
+            radial-gradient(900px 420px at 0% 0%, rgba(96, 165, 250, 0.10), transparent 60%),
+            radial-gradient(800px 380px at 100% 12%, rgba(52, 211, 153, 0.06), transparent 60%),
+            linear-gradient(180deg, #f2f5fb 0%, #f5f7fc 45%, #f3f6fb 100%);
+    }
+
+    /* Judul halaman: biru lebih dalam, tanpa highlight pucat */
+    .header-text h1 {
+        background-image: linear-gradient(90deg, #1e3a8a 0%, #2563eb 60%, #0369a1 100%);
+    }
+
+    /* Identitas armada: biru lebih redup, tanpa ujung langit pucat */
+    .identity-card {
+        background-color: #1e40af;
+        background-image: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 55%, #1e40af 100%);
+    }
+
+    /* Tombol utama */
+    .btn-primary {
+        background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+    }
+    .btn-primary:hover {
+        background-image: linear-gradient(135deg, #4f8ef0 0%, #2563eb 55%, #1e40af 100%);
+    }
+
+    /* ---------- Tiga kartu keuangan: warna solid, gradasi tipis ---------- */
+    .money-grid .money-card:first-child {              /* Pemasukan */
+        background-color: #1d4ed8;
+        background-image: linear-gradient(135deg, #2c63d0 0%, #1d4ed8 55%, #1e3a8a 100%);
+    }
+    .money-card.money-out {                            /* Pengeluaran */
+        background-color: #b91c1c;
+        background-image: linear-gradient(135deg, #c2382f 0%, #b91c1c 55%, #991b1b 100%);
+    }
+    .money-card.money-net {                            /* Pendapatan Bersih */
+        background-color: #15803d;
+        background-image: linear-gradient(135deg, #22904f 0%, #15803d 55%, #14532d 100%);
+    }
+    .money-card.money-net.negatif {
+        background-color: #be123c;
+        background-image: linear-gradient(135deg, #b32846 0%, #be123c 55%, #881337 100%);
+    }
+
+    /* ---------- Kartu statistik kecil ---------- */
+    .stats-grid .stat-card {
+        background-image: linear-gradient(135deg, #ffffff 0%, #e2ebfa 100%);
+    }
+    .stats-grid .stat-card:nth-child(4) {
+        background-image: linear-gradient(135deg, #ffffff 0%, #d8f0e0 100%);
+    }
+
+    /* ---------- Panel rincian ---------- */
+    .breakdown-grid .panel {
+        background-image: linear-gradient(145deg, #ffffff 0%, #e6eefa 100%);
+    }
+    .breakdown-grid .panel:nth-child(2) {
+        background-image: linear-gradient(145deg, #ffffff 0%, #dcf0e2 100%);
+    }
+    .breakdown-grid .panel:nth-child(3),
+    .breakdown-grid .panel:nth-child(4) {
+        background-image: linear-gradient(145deg, #ffffff 0%, #f4dcdc 100%);
+    }
+
+    /* ---------- Batang grafik: saturasi diturunkan ---------- */
+    .bar-fill {
+        background-image: linear-gradient(90deg, #7aa7e8 0%, #3b6fd4 100%);
+    }
+    .breakdown-grid .panel:nth-child(2) .bar-fill {
+        background-image: linear-gradient(90deg, #6cc48a 0%, #2a9050 100%);
+    }
+    .breakdown-grid .panel:nth-child(3) .bar-fill {
+        background-image: linear-gradient(90deg, #e89b97 0%, #c53a30 100%);
+    }
+    .breakdown-grid .panel:nth-child(4) .bar-fill {
+        background-image: linear-gradient(90deg, #dc8883 0%, #9c2a23 100%);
+    }
+
+    /* ---------- Baris perhitungan ---------- */
+    .flow-row.subtotal {
+        background-image: linear-gradient(90deg, #dcf0e2 0%, #eef7f1 100%);
+    }
+    .flow-row.total {
+        background-image: linear-gradient(120deg, #2a9050 0%, #15803d 55%, #14532d 100%);
+    }
+    .flow-row.total.negatif {
+        background-image: linear-gradient(120deg, #b32846 0%, #be123c 55%, #881337 100%);
+    }
+
+    /* ---------- Kartu pembungkus & header tabel ---------- */
+    .main-card {
+        background-image: linear-gradient(160deg, #f4f7fc 0%, #e8eef9 100%);
+    }
+    .table-title {
+        background-color: #1d4ed8;
+        background-image: linear-gradient(100deg, #1e3a8a 0%, #1d4ed8 60%, #1e40af 100%);
+    }
+    .history-table thead th {
+        background-image: linear-gradient(180deg, #f6f9fd 0%, #e2ebfa 100%);
+    }
+    .history-table tfoot td {
+        background-image: linear-gradient(180deg, #e4eefa 0%, #cfdef5 100%);
+    }
+
+    /* Baris tabel saat kursor lewat */
+    .history-table tbody tr:hover td,
+    .history-table tbody tr:hover td.text-orange,
+    .history-table tbody tr:hover td.text-red,
+    .history-table tbody tr:hover td.text-green,
+    .history-table tbody tr:hover td.cell-desc ~ td.text-orange {
+        background-image: linear-gradient(90deg, #eef4fb 0%, #f7fafd 100%) !important;
+    }
+
+    /* ---------- Filter bar & catatan bawah ---------- */
+    .filter-bar {
+        background-image: linear-gradient(120deg, #e7effb 0%, #f3f7fc 55%, #e3ecf9 100%);
+    }
+    .footer-note {
+        background-image: linear-gradient(120deg, #dfeafb 0%, #eef4fc 100%);
+    }
+    
+}
+/* =====================================================================
+   DESKRIPSI & PERBAIKAN (TABEL SERVIS) = RATA KIRI SAAT CETAK
+   Taruh PALING AKHIR. Judul kolom tetap rata tengah.
+   ===================================================================== */
+@media print {
+    html body .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tbody td.cell-desc {
+        text-align: left !important;
+        padding-left: 8px !important;
+    }
+}
+/* =====================================================================
+   ===== LATAR BELAKANG BIRU MUDA LEBIH JELAS (TANPA GARIS TEPI) =====
+   Ditaruh paling bawah agar menimpa semua pengaturan background sebelumnya.
+   ===================================================================== */
+@media screen {
+    .page-container {
+        /* Mengubah warna latar menjadi biru muda yang lebih solid dan jelas */
+        background-color: #dbeafe !important;
+        
+        /* Gradasi tipis dari atas ke bawah agar tidak terlihat flat */
+        background-image: linear-gradient(180deg, #dbeafe 0%, #c7dcff 100%) !important;
+        
+        /* Memastikan background tetap diam dan rapi saat di-scroll */
+        background-attachment: fixed !important;
     }
 }
 </style>

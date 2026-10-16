@@ -248,7 +248,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[linear-gradient(180deg,#f4f7fb,#e3edfb)] p-6 font-sans pb-20">
+  <div class="font-jakarta min-h-screen bg-[linear-gradient(180deg,#f4f7fb,#e3edfb)] p-6 pb-20">
 
     <!-- 1. HEADER BANNER -->
     <div class="bg-[linear-gradient(135deg,#1e3a8a,#1d4ed8_55%,#3b82f6)] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center text-white shadow-lg">
@@ -264,9 +264,9 @@ onUnmounted(() => {
         </p>
       </div>
       <div class="mt-4 md:mt-0 bg-white/15 rounded-xl p-3 min-w-[210px]">
-        <label for="dash-periode" class="block text-[11px] font-bold text-blue-100 mb-1">Periode data</label>
+        <label for="dash-periode" class="block text-[11px] font-bold text-blue-100 mb-1">Periode Data</label>
         <select id="dash-periode" v-model="periode" class="w-full bg-white text-[#1e3a8a] font-bold text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer">
-          <option value="semua">Semua waktu</option>
+          <option value="semua">Semua Waktu</option>
           <option v-for="p in daftarPeriode" :key="p.key" :value="p.key">{{ p.label }}</option>
         </select>
       </div>
@@ -289,7 +289,7 @@ onUnmounted(() => {
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ total.trip }} Ritase</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">Seluruh pemberangkatan, {{ labelPeriode }}</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Seluruh Pemberangkatan, {{ labelPeriode }}</p>
       </div>
 
       <!-- Uang jalan -->
@@ -301,7 +301,7 @@ onUnmounted(() => {
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.uj) }}</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">Total uang jalan</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Total Uang Jalan</p>
       </div>
 
       <!-- Ongkos mobil -->
@@ -313,7 +313,7 @@ onUnmounted(() => {
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.ongkos) }}</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">Total ongkos mobil</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Total Ongkos Mobil</p>
       </div>
 
       <!-- Pendapatan bersih -->
@@ -330,7 +330,7 @@ onUnmounted(() => {
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.bersih) }}</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">Setelah uang jalan dan servis</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Setelah Uang Jalan dan Servis</p>
       </div>
 
       <!-- Tonase -->
@@ -342,7 +342,7 @@ onUnmounted(() => {
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ formatTon(total.tonase) }} Ton</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">{{ formatAngka(total.tonase) }} Kg muatan terangkut</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">{{ formatAngka(total.tonase) }} Kg Muatan Terangkut</p>
       </div>
     </div>
 
@@ -444,7 +444,6 @@ onUnmounted(() => {
               <i class="inline-block w-2.5 h-2.5 rounded-[3px] shrink-0" :class="g.warna"></i>
               <span class="flex-1 min-w-0 text-gray-600 font-semibold">{{ g.nama }}</span>
               <strong class="text-gray-900 tabular-nums">{{ formatRupiah(g.nilai) }}</strong>
-              <small class="w-9 text-right text-gray-500 font-semibold">{{ Math.round(g.persen) }}%</small>
             </li>
           </ul>
 
@@ -460,7 +459,7 @@ onUnmounted(() => {
     <div class="mt-6 bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
       <div class="p-6 border-b border-blue-100 bg-[linear-gradient(90deg,#eaf2ff,#ffffff)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 class="text-lg font-bold text-[#1e3a8a]">Performa & Peringkat Seluruh Mobil / Sopir</h2>
+          <h2 class="text-lg font-bold text-[#1e3a8a]">Performa dan Peringkat Seluruh Armada / Sopir</h2>
           <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan bersih (ongkos − uang jalan − biaya servis). Klik nomor rank untuk melihat perjalanan terakhir.</p>
         </div>
         <div class="bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
@@ -507,7 +506,7 @@ onUnmounted(() => {
                     <svg class="w-5 h-5 text-blue-600 mr-2.5" fill="currentColor" viewBox="0 0 20 20"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" /><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" /></svg>
                     <div>
                       {{ row.armada }}
-                      <span class="block text-[11px] font-mono font-semibold text-gray-400">{{ row.plat }}</span>
+                      <span class="block text-[11px] font-semibold text-gray-400">{{ row.plat }}</span>
                     </div>
                   </div>
                 </td>
@@ -559,6 +558,19 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+/* Font sama dengan halaman Laporan Armada: Plus Jakarta Sans */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+.font-jakarta {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Tombol & dropdown ikut font halaman */
+.font-jakarta button,
+.font-jakarta select {
+  font-family: inherit;
+}
+
 .dashboard-table-row {
   position: relative;
   transition:

@@ -90,7 +90,7 @@
                     </span>
                     <span class="stat-label">Jumlah Servis</span>
                 </div>
-                <strong class="stat-value">{{ ringkas.jumlah }}</strong>
+                <strong class="stat-value">{{ ringkas.jumlah }} Servis</strong>
             </div>
             <div class="stat-card stat-barang">
                 <div class="card-head">
@@ -215,7 +215,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(item, index) in dataTampil" :key="item.id" :data-id="item.id">
+                            <tr v-for="(item, index) in dataTampil" :key="item.id" :data-id="item.id" :class="{ 'row-removing': item.id === idBarisMenghapus }">
                                 <td class="text-gray">{{ index + 1 }}</td>
                                 <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
                                 <td class="font-bold">{{ namaSopirDari(item) }}</td>
@@ -229,7 +229,7 @@
                                 <td class="sticky-col">
                                     <div class="action-buttons">
                                         <button class="btn-edit-sm" @click="bukaModalEdit(item)">Edit</button>
-                                        <button class="btn-delete-sm" @click="hapusData(item.id)">Hapus</button>
+                                        <button class="btn-delete-sm" @click="konfirmasiHapus(item.id)">Hapus</button>
                                     </div>
                                 </td>
                             </tr>
@@ -521,7 +521,7 @@
                     </button>
 
                     <ul class="kelola-list">
-                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item">
+                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item" :class="{ 'item-removing': tahunMenghapus === t.nama }">
                             <span class="kelola-name">
                                 {{ t.nama }}
                                 <span v-if="Number(t.nama) === filterTahun" class="chip chip-aktif">Sedang dipilih</span>
@@ -537,6 +537,75 @@
 
                 <div class="modal-actions">
                     <button class="btn-primary" @click="showKelolaTahun = false">Selesai</button>
+                </div>
+            </div>
+        </div>
+                <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
+        <transition name="toast-anim">
+            <div v-if="toast.show" class="custom-toast" :class="toast.type">
+                <div class="toast-icon">
+                    <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="toast-content">
+                    <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
+                    <span class="toast-message">{{ toast.message }}</span>
+                </div>
+                <button class="toast-close" @click="toast.show = false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+        </transition>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS SERVIS ===== -->
+        <div v-if="showConfirmModal" class="modal-overlay overlay-confirm" @click.self="batalHapus">
+            <div class="modal-content confirm-modal" role="alertdialog" aria-modal="true">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="title-confirm">Konfirmasi Hapus</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <p class="text-confirm">Yakin ingin menghapus catatan servis ini dari sistem<br>secara permanen?</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapus">Batal</button>
+                    <button class="btn-danger" @click="prosesHapus">Ya, Hapus Data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS TAHUN ===== -->
+        <div v-if="showConfirmTahun" class="modal-overlay overlay-confirm" @click.self="batalHapusTahun">
+            <div class="modal-content confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-tahun">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="judul-hapus-tahun" class="title-confirm">Hapus Pilihan Tahun</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <span class="tahun-chip">{{ tahunToDelete ? tahunToDelete.nama : '' }}</span>
+                    <p class="text-confirm">Yakin ingin menghapus tahun ini dari pilihan filter?<br>Catatan servis tidak ikut terhapus.</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapusTahun">Batal</button>
+                    <button class="btn-danger" ref="tombolHapusTahun" @click="prosesHapusTahun">Ya, Hapus Tahun</button>
                 </div>
             </div>
         </div>
@@ -559,6 +628,58 @@ import axios from 'axios';
 
 const route = useRoute();
 const router = useRouter();
+
+// --- STATE & FUNGSI NOTIFIKASI TOAST ---
+const toast = ref({ show: false, message: '', type: 'success' });
+let toastTimeout = null;
+
+const tampilkanNotifikasi = (pesan, tipe = 'success') => {
+    toast.value.message = pesan;
+    toast.value.type = tipe;
+    toast.value.show = true;
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => { toast.value.show = false; }, 3500);
+};
+
+const jeda = (ms) => new Promise(r => setTimeout(r, ms));
+
+// --- LOGIKA MODAL KONFIRMASI HAPUS SERVIS ---
+const showConfirmModal = ref(false);
+const servisToDelete = ref(null);
+const idBarisMenghapus = ref(null);   // id baris yang sedang dianimasikan keluar
+
+const konfirmasiHapus = (id) => {
+    servisToDelete.value = id;
+    showConfirmModal.value = true;
+};
+
+const batalHapus = () => {
+    showConfirmModal.value = false;
+    servisToDelete.value = null;
+};
+
+const prosesHapus = async () => {
+    const id = servisToDelete.value;
+    if (!id || idBarisMenghapus.value) return;
+
+    showConfirmModal.value = false;
+    idBarisMenghapus.value = id;
+
+    try {
+        // Request ke server dan animasi berjalan bersamaan
+        await Promise.all([
+            axios.delete(`/api/rekap-servis/${id}`),
+            jeda(550)
+        ]);
+        await fetchData(true); // baris hilang dari data setelah animasi selesai
+        tampilkanNotifikasi('Catatan servis berhasil dihapus!', 'success');
+    } catch (error) {
+        tampilkanNotifikasi(pesanServer(error, 'Gagal menghapus data.'), 'error');
+    } finally {
+        idBarisMenghapus.value = null;
+        servisToDelete.value = null;
+    }
+};
 
 // Plat diambil dari URL (?plat=...) -> penghubung armada, sopir, dan data servis
 const getNopolFromRoute = () => {
@@ -683,14 +804,44 @@ const tambahTahun = async (nilai) => {
     } catch (e) { alert('Gagal menambah tahun. Pastikan fitur tahun sudah dipasang di server.'); }
 };
 
+const showConfirmTahun = ref(false);
+const tahunToDelete = ref(null);
+const tahunMenghapus = ref(null);      // nama tahun yang sedang dianimasikan keluar
+const tombolHapusTahun = ref(null);
+
 const hapusTahun = async (t) => {
-    if (!t.id) return;
-    if (!confirm(`Yakin hapus tahun ${t.nama} dari pilihan?`)) return;
+    if (!t.id || tahunMenghapus.value) return;
+    tahunToDelete.value = t;
+    showConfirmTahun.value = true;
+    await nextTick();
+    tombolHapusTahun.value?.focus();
+};
+
+const batalHapusTahun = () => {
+    showConfirmTahun.value = false;
+    tahunToDelete.value = null;
+};
+
+const prosesHapusTahun = async () => {
+    const t = tahunToDelete.value;
+    if (!t) return;
+    showConfirmTahun.value = false;
+    tahunToDelete.value = null;
+    tahunMenghapus.value = t.nama;
+
     try {
-        await axios.delete(`/api/tahun/${t.id}`);
+        await Promise.all([
+            axios.delete(`/api/tahun/${t.id}`),
+            jeda(500)
+        ]);
         if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI;
         await fetchTahun();
-    } catch (e) { alert('Gagal menghapus tahun.'); }
+        tampilkanNotifikasi(`Tahun ${t.nama} berhasil dihapus.`, 'success');
+    } catch (e) {
+        tampilkanNotifikasi('Gagal menghapus tahun.', 'error');
+    } finally {
+        tahunMenghapus.value = null;
+    }
 };
 
 // Jumlah servis per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
@@ -975,12 +1126,7 @@ const simpanData = async () => {
     }
 };
 
-const hapusData = async (id) => {
-    if (confirm('Yakin ingin menghapus catatan servis ini?')) {
-        try { await axios.delete(`/api/rekap-servis/${id}`); fetchData(true); }
-        catch (error) { alert(pesanServer(error, 'Gagal menghapus data.')); }
-    }
-};
+
 
 // ===== Formatter & Rupiah =====
 const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka || 0);
@@ -1114,7 +1260,9 @@ const pintasanKeyboard = (e) => {
     }
     // Esc menutup jendela paling atas
     if (e.key === 'Escape') {
-        if (showPeringatan.value) tutupPeringatan();
+        if (showConfirmTahun.value) batalHapusTahun();
+        else if (showConfirmModal.value) batalHapus();
+        else if (showPeringatan.value) tutupPeringatan();
         else if (kelolaAktif.value) tutupKelola();
         else if (showKelolaTahun.value) showKelolaTahun.value = false;
         else if (showModal.value) tutupModal();
@@ -1784,7 +1932,7 @@ onUnmounted(() => {
 /* Kartu 4 (hijau): ikon hijau di kotak putih */
 .stats-grid .stat-card.stat-green .card-ico { background: #ffffff !important; color: #15803d !important; }
 
-.stats-grid .stat-card .stat-label { font-size: 0.85rem; }
+.stats-grid .stat-card .stat-label { font-size: 1.15rem; }
 .stats-grid .stat-card .stat-value { font-size: 1.4rem; }
 
 /* Ikon judul tabel: kotak putih dengan ikon biru tua */
@@ -2565,5 +2713,190 @@ onUnmounted(() => {
 }
 .kelola-item:hover {
     transform: none !important;
+}
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA JENDELA TAMBAH/EDIT SERVIS =====
+   Hanya isi modal. Tombol "Tambah Servis" di halaman utama tidak disentuh.
+   ===================================================================== */
+
+/* Kotak section (Waktu dan Sopir, Detail Servis, Biaya, Catatan) */
+.form-section {
+    transition: none !important;
+}
+.form-section:hover {
+    transform: none !important;
+    box-shadow: 0 8px 20px -16px rgba(37, 99, 235, 0.5) !important; /* bayangan awal */
+    border-color: #c7d9f7 !important;                                /* border awal */
+}
+
+/* Ikon section tidak membesar/miring lagi */
+.section-ico {
+    transition: none !important;
+}
+.form-section:hover .section-ico {
+    transform: none !important;
+}
+
+/* Kartu "Total Biaya Servis" */
+.result-card {
+    transition: none !important;
+}
+.result-card:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+/* =====================================================================
+   ===== MODAL KONFIRMASI HAPUS, TOAST, DAN ANIMASI HAPUS =====
+   ===================================================================== */
+
+/* ----- Modal konfirmasi ----- */
+.overlay-confirm { z-index: 1300; animation: overlay-fade 0.2s ease-out; }
+@keyframes overlay-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.confirm-modal {
+    width: 420px; max-width: 95vw; border-radius: 14px; overflow: hidden; background: #fff;
+    animation: confirm-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes confirm-pop {
+    from { opacity: 0; transform: translateY(16px) scale(0.94); }
+    to   { opacity: 1; transform: none; }
+}
+
+.header-confirm {
+    display: flex; align-items: center; gap: 16px;
+    padding: 24px 28px; background: #fff5f5; border-bottom: 1px solid #fecdd3;
+}
+.icon-confirm {
+    width: 48px; height: 48px; border-radius: 12px; color: #fff; flex-shrink: 0;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    animation: icon-goyang 0.7s ease 0.2s both;
+}
+.icon-confirm svg { width: 24px; height: 24px; }
+@keyframes icon-goyang {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.18) rotate(-8deg); }
+    65%  { transform: scale(0.96) rotate(5deg); }
+    100% { transform: none; }
+}
+.title-confirm { margin: 0 0 6px 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; }
+.sub-confirm { margin: 0; font-size: 0.85rem; color: #ef4444; }
+
+.body-confirm { padding: 32px 28px; text-align: center; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.text-confirm { font-size: 0.95rem; color: #475569; line-height: 1.6; margin: 0; font-weight: 500; }
+.actions-confirm { padding: 18px 28px; display: flex; justify-content: center; gap: 14px; background: #fff; }
+
+.btn-cancel {
+    background-color: #fff; color: #334155; border: 1px solid #cbd5e1;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.92rem;
+    transition: background-color 0.15s ease;
+}
+.btn-cancel:hover { background-color: #f1f5f9; }
+.btn-cancel:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+.btn-danger {
+    background-color: #ef4444; color: white; border: none;
+    padding: 10px 24px; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit; font-size: 0.92rem;
+    box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease;
+}
+.btn-danger:hover { background-color: #dc2626; }
+.btn-danger:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+/* Label tahun di modal konfirmasi */
+.tahun-chip {
+    display: inline-block; margin-bottom: 12px; padding: 4px 16px; border-radius: 999px;
+    font-size: 1.1rem; font-weight: 800; letter-spacing: 0.02em;
+    background: #fee2e2; color: #b91c1c; border: 1px solid #fecdd3;
+}
+
+/* ----- Toast ----- */
+.custom-toast {
+    position: fixed; top: 24px; right: 24px; z-index: 9999;
+    display: flex; align-items: center; gap: 14px;
+    background: #fff; padding: 16px 20px; border-radius: 14px;
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+    min-width: 280px; max-width: 380px; border-left: 5px solid;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.custom-toast.success { border-left-color: #10B981; }
+.custom-toast.error { border-left-color: #EF4444; }
+.toast-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.custom-toast.success .toast-icon { background: #D1FAE5; color: #10B981; }
+.custom-toast.error .toast-icon { background: #FEE2E2; color: #EF4444; }
+.toast-icon svg { width: 16px; height: 16px; }
+.toast-content { flex: 1; display: flex; flex-direction: column; }
+.toast-title { font-weight: 800; font-size: 0.9rem; color: #0F1C35; margin-bottom: 2px; }
+.toast-message { font-size: 0.82rem; color: #64748B; line-height: 1.4; }
+.toast-close { background: transparent; border: none; color: #94A3B8; cursor: pointer; padding: 4px; border-radius: 6px; display: flex; align-items: center; transition: background 0.2s; }
+.toast-close:hover { background: #F1F5F9; color: #0F1C35; }
+.toast-close svg { width: 16px; height: 16px; }
+.toast-anim-enter-active, .toast-anim-leave-active { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.toast-anim-enter-from { opacity: 0; transform: translateX(50px) scale(0.9); }
+.toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+
+/* ----- Baris tabel yang dihapus: memerah, bergeser, memudar ----- */
+.history-table tbody tr.row-removing { pointer-events: none; }
+.history-table tbody tr.row-removing td {
+    animation: row-hapus 0.55s cubic-bezier(0.55, 0, 0.7, 0.2) forwards;
+}
+@keyframes row-hapus {
+    0%   { opacity: 1; transform: none;             box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0); }
+    35%  { opacity: 1; transform: translateX(-6px); box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22); }
+    100% { opacity: 0; transform: translateX(70px); box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22); }
+}
+
+/* ----- Baris tahun di modal Kelola tahun: meluncur keluar lalu menciut ----- */
+.kelola-item { overflow: hidden; }
+.kelola-item.item-removing { pointer-events: none; animation: item-hapus 0.5s ease forwards; }
+@keyframes item-hapus {
+    0%   { opacity: 1; transform: none; max-height: 64px; background: #fff; }
+    40%  { opacity: 0.6; transform: translateX(24px); max-height: 64px; background: #fee2e2; }
+    100% { opacity: 0; transform: translateX(70px); max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0; background: #fee2e2; }
+}
+
+/* Hormati pengguna yang mematikan animasi */
+@media (prefers-reduced-motion: reduce) {
+    .overlay-confirm,
+    .confirm-modal,
+    .icon-confirm,
+    .history-table tbody tr.row-removing td,
+    .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+}
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA FILTER BAR (Tahun & Bulan) =====
+   ===================================================================== */
+.filter-bar:hover {
+    transform: none !important; /* Menghapus efek naik ke atas */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; /* Mengembalikan bayangan awal */
+    border-color: #a5b4fc !important; /* Mengembalikan warna border awal */
+}
+
+/* =====================================================================
+   ===== BORDER BIRU MUDA LEBIH TEGAS PADA KARTU UTAMA (HISTORY MOBIL) =====
+   ===================================================================== */
+.main-card {
+    /* Mengubah border menjadi biru muda yang lebih pekat dan tebal */
+    border: 2px solid #60a5fa !important;
+    /* Menambahkan sedikit pendaran (glow) tipis di luar border agar terlihat tegas */
+    box-shadow: 0 0 0 1px #bfdbfe, 
+                0 2px 4px rgba(15, 23, 42, 0.04), 
+                0 22px 50px -26px rgba(37, 99, 235, 0.45) !important;
+}
+
+/* Opsional: Membuat border sedikit lebih gelap saat kursor mendekat */
+.main-card:hover {
+    border-color: #3b82f6 !important; 
+}
+/* =====================================================================
+   ===== LATAR BELAKANG BIRU MUDA LEBIH JELAS (TANPA GARIS TEPI) =====
+   ===================================================================== */
+.page-container {
+    /* Mengubah warna latar menjadi biru muda yang lebih solid dan jelas */
+    background-color: #e0edff !important;
+    background-image: linear-gradient(180deg, #e0edff 0%, #d4e6ff 100%) !important;
+    
+    /* Memastikan background menempel dengan benar */
+    background-attachment: fixed !important;
 }
 </style>

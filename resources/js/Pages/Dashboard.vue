@@ -12,8 +12,15 @@ const siap = ref(false);
 const memuat = ref(false);
 const galat = ref('');
 
+// Jika ada permintaan muat ulang saat data sedang dimuat (misal armada baru saja dihapus),
+// jangan dibuang: catat dulu, lalu muat ulang begitu pemuatan yang berjalan selesai.
+let perluMuatUlang = false;
+
 const muatData = async () => {
-  if (memuat.value) return;
+  if (memuat.value) {
+    perluMuatUlang = true;
+    return;
+  }
   memuat.value = true;
   try {
     const [a, h, s] = await Promise.all([
@@ -31,11 +38,16 @@ const muatData = async () => {
     galat.value = 'Gagal memuat data dari server.';
   } finally {
     memuat.value = false;
+    if (perluMuatUlang) {
+      perluMuatUlang = false;
+      muatData();
+    }
   }
 };
 
 // ===== Pembantu =====
-const norm = (v) => (v || '').toString().toLowerCase().replace(/\s+/g, '');
+// Pencocokan plat sama persis dengan halaman Laporan Armada (abaikan spasi di tepi & huruf besar/kecil)
+const kunciPlat = (v) => (v || '').toString().trim().toLowerCase();
 const num = (v) => Number(v) || 0;
 const kunciBulan = (t) => (t || '').toString().slice(0, 7);
 const tglPendek = (t) => {
@@ -50,13 +62,27 @@ const formatRupiah = (angka) => {
 const formatAngka = (v) => num(v).toLocaleString('id-ID');
 const formatTon = (kg) => (num(kg) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 });
 
+// ===== Rumus keuangan (SAMA dengan halaman Laporan Armada) =====
+// Pendapatan satu perjalanan = ongkos mobil - uang jalan (sama dengan History Mobil)
+const pendapatanTrip = (i) => num(i.ongkos) - num(i.uang_jalan);
+// Biaya satu servis = total dari server, atau harga barang + tarif jasa jika total kosong (sama dengan Rekap Servis)
+const totalServis = (s) => num(s.total) || (num(s.harga_barang) + num(s.tarif_jasa));
+
+// ===== Hanya data milik armada yang MASIH TERDAFTAR =====
+// Riwayat perjalanan & servis dari armada yang sudah dihapus tidak ikut dihitung,
+// sehingga kartu statistik, grafik, tabel, dan daftar periode selalu sinkron.
+const platAktif = computed(() => new Set(armadas.value.map(a => kunciPlat(a.plat_nomor))));
+const milikArmadaAktif = (item) => !!item.nopol && platAktif.value.has(kunciPlat(item.nopol));
+const perjalananAktif = computed(() => perjalanan.value.filter(milikArmadaAktif));
+const servisAktif = computed(() => servis.value.filter(milikArmadaAktif));
+
 // ===== Periode (default: bulan terbaru yang punya data) =====
 const periode = ref(null);
 
 const daftarPeriode = computed(() => {
   const s = new Set();
-  perjalanan.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
-  servis.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
+  perjalananAktif.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
+  servisAktif.value.forEach(h => { const k = kunciBulan(h.tanggal); if (k.length === 7) s.add(k); });
   return [...s].sort().reverse().map(k => {
     const [y, m] = k.split('-');
     return { key: k, label: `${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}` };
@@ -64,7 +90,12 @@ const daftarPeriode = computed(() => {
 });
 
 watch(daftarPeriode, (list) => {
-  if (periode.value === null) periode.value = list.length ? list[0].key : 'semua';
+  if (periode.value === null) {
+    periode.value = list.length ? list[0].key : 'semua';
+  } else if (periode.value !== 'semua' && !list.some(p => p.key === periode.value)) {
+    // Bulan yang dipilih sudah tidak punya data (misal armadanya dihapus): kembali ke semua waktu
+    periode.value = 'semua';
+  }
 }, { immediate: true });
 
 const labelPeriode = computed(() => {
@@ -73,21 +104,25 @@ const labelPeriode = computed(() => {
 });
 
 const lolos = (item) => !periode.value || periode.value === 'semua' || kunciBulan(item.tanggal) === periode.value;
-const tripPeriode = computed(() => perjalanan.value.filter(lolos));
-const servisPeriode = computed(() => servis.value.filter(lolos));
+const tripPeriode = computed(() => perjalananAktif.value.filter(lolos));
+const servisPeriode = computed(() => servisAktif.value.filter(lolos));
 
 // ===== Kartu statistik =====
 const total = computed(() => {
-  const sum = (list, k) => list.reduce((a, i) => a + num(i[k]), 0);
-  const pend = sum(tripPeriode.value, 'pendapatan');
-  const biayaServis = sum(servisPeriode.value, 'total');
+  const t = tripPeriode.value;
+  const s = servisPeriode.value;
+  const jumlah = (list, fn) => list.reduce((a, i) => a + fn(i), 0);
+
+  const ongkos = jumlah(t, i => num(i.ongkos));
+  const uj = jumlah(t, i => num(i.uang_jalan));
+  const biayaServis = jumlah(s, totalServis);
   return {
-    trip: tripPeriode.value.length,
-    uj: sum(tripPeriode.value, 'uang_jalan'),
-    ongkos: sum(tripPeriode.value, 'ongkos'),
-    tonase: sum(tripPeriode.value, 'tonase'),
+    trip: t.length,
+    uj,
+    ongkos,
+    tonase: jumlah(t, i => num(i.tonase)),
     servis: biayaServis,
-    bersih: pend - biayaServis
+    bersih: ongkos - uj - biayaServis
   };
 });
 
@@ -95,19 +130,19 @@ const total = computed(() => {
 const rekap = computed(() => {
   const baris = {};
   armadas.value.forEach(a => {
-    baris[norm(a.plat_nomor)] = {
+    baris[kunciPlat(a.plat_nomor)] = {
       plat: a.plat_nomor, armada: a.nama_armada, sopir: a.nama_sopir || '-',
       trip: 0, tonase: 0, uj: 0, ongkos: 0, pend: 0, servis: 0
     };
   });
   tripPeriode.value.forEach(h => {
-    const r = baris[norm(h.nopol)];
+    const r = baris[kunciPlat(h.nopol)];
     if (!r) return;
-    r.trip += 1; r.tonase += num(h.tonase); r.uj += num(h.uang_jalan); r.ongkos += num(h.ongkos); r.pend += num(h.pendapatan);
+    r.trip += 1; r.tonase += num(h.tonase); r.uj += num(h.uang_jalan); r.ongkos += num(h.ongkos); r.pend += pendapatanTrip(h);
   });
   servisPeriode.value.forEach(s => {
-    const r = baris[norm(s.nopol)];
-    if (r) r.servis += num(s.total);
+    const r = baris[kunciPlat(s.nopol)];
+    if (r) r.servis += totalServis(s);
   });
   return Object.values(baris).map(r => ({ ...r, bersih: r.pend - r.servis }));
 });
@@ -180,7 +215,7 @@ const handleRankClick = (row) => {
 };
 const tripTerakhir = (plat) =>
   tripPeriode.value
-    .filter(h => norm(h.nopol) === norm(plat))
+    .filter(h => kunciPlat(h.nopol) === kunciPlat(plat))
     .sort((a, b) => (b.tanggal || '').toString().localeCompare((a.tanggal || '').toString()) || num(b.id) - num(a.id))
     .slice(0, 5);
 
@@ -240,24 +275,28 @@ onUnmounted(() => {
     <p v-if="galat" class="mt-4 text-sm font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2">{{ galat }}</p>
 
     <!-- 2. KARTU STATISTIK (gradasi) -->
+    <!-- KUNCI: Tambahkan group hover efek pada pembungkus kartu -->
     <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
+      
       <!-- Perjalanan -->
-      <div class="bg-[linear-gradient(135deg,#6d28d9,#a78bfa)] p-5 rounded-2xl shadow-lg shadow-purple-500/30 flex flex-col justify-between">
+      <!-- class ditambahkan: group hover:-translate-y-1 transition-transform duration-300 cursor-pointer -->
+      <div class="bg-[linear-gradient(135deg,#6d28d9,#a78bfa)] p-5 rounded-2xl shadow-lg shadow-purple-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">PERJALANAN</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <!-- KUNCI: Efek animasi saat kotak di-hover -->
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
           </div>
         </div>
-        <h2 class="text-2xl font-extrabold text-white">{{ total.trip }} Trip</h2>
+        <h2 class="text-2xl font-extrabold text-white">{{ total.trip }} Ritase</h2>
         <p class="text-[11px] font-semibold text-white/90 mt-2">Seluruh pemberangkatan, {{ labelPeriode }}</p>
       </div>
 
       <!-- Uang jalan -->
-      <div class="bg-[linear-gradient(135deg,#15803d,#4ade80)] p-5 rounded-2xl shadow-lg shadow-green-500/30 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#15803d,#4ade80)] p-5 rounded-2xl shadow-lg shadow-green-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">UANG JALAN</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </div>
         </div>
@@ -266,10 +305,10 @@ onUnmounted(() => {
       </div>
 
       <!-- Ongkos mobil -->
-      <div class="bg-[linear-gradient(135deg,#b45309,#fbbf24)] p-5 rounded-2xl shadow-lg shadow-amber-500/30 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#b45309,#fbbf24)] p-5 rounded-2xl shadow-lg shadow-amber-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">ONGKOS MOBIL</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
           </div>
         </div>
@@ -279,26 +318,26 @@ onUnmounted(() => {
 
       <!-- Pendapatan bersih -->
       <div
-        class="p-5 rounded-2xl shadow-lg flex flex-col justify-between"
+        class="p-5 rounded-2xl shadow-lg flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer"
         :class="total.bersih < 0
           ? 'bg-[linear-gradient(135deg,#9f1239,#fb7185)] shadow-rose-500/30'
           : 'bg-[linear-gradient(135deg,#1e3a8a,#3b82f6)] shadow-blue-500/30'"
       >
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">PENDAPATAN</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
           </div>
         </div>
         <h2 class="text-2xl font-extrabold text-white">{{ formatRupiah(total.bersih) }}</h2>
-        <p class="text-[11px] font-semibold text-white/90 mt-2">Keuntungan setelah dikurangi servis</p>
+        <p class="text-[11px] font-semibold text-white/90 mt-2">Setelah uang jalan dan servis</p>
       </div>
 
       <!-- Tonase -->
-      <div class="bg-[linear-gradient(135deg,#0369a1,#38bdf8)] p-5 rounded-2xl shadow-lg shadow-sky-500/30 flex flex-col justify-between">
+      <div class="bg-[linear-gradient(135deg,#0369a1,#38bdf8)] p-5 rounded-2xl shadow-lg shadow-sky-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-xs font-bold text-white/90 truncate mr-2">TOTAL TONASE</h3>
-          <div class="bg-white/20 p-1.5 rounded-lg text-white">
+          <div class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" /></svg>
           </div>
         </div>
@@ -369,7 +408,7 @@ onUnmounted(() => {
         <div v-if="rekapBar.length" class="space-y-4">
           <div v-for="r in rekapBar" :key="r.plat">
             <div class="flex justify-between gap-3 text-sm mb-1.5">
-              <span class="font-bold text-gray-800">{{ r.armada }} <small class="text-gray-400 font-medium text-xs">· {{ r.trip }} trip</small></span>
+              <span class="font-bold text-gray-800">{{ r.armada }} <small class="text-gray-400 font-medium text-xs">· {{ r.trip }} ritase</small></span>
               <span class="font-bold whitespace-nowrap tabular-nums" :class="r.bersih < 0 ? 'text-[#be123c]' : 'text-[#1d4ed8]'">{{ formatRupiah(r.bersih) }}</span>
             </div>
             <div class="h-[9px] bg-[#dbeafe] rounded-full overflow-hidden">
@@ -422,7 +461,7 @@ onUnmounted(() => {
       <div class="p-6 border-b border-blue-100 bg-[linear-gradient(90deg,#eaf2ff,#ffffff)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 class="text-lg font-bold text-[#1e3a8a]">Performa & Peringkat Seluruh Mobil / Sopir</h2>
-          <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan setelah dikurangi servis. Klik nomor rank untuk melihat perjalanan terakhir.</p>
+          <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan bersih (ongkos − uang jalan − biaya servis). Klik nomor rank untuk melihat perjalanan terakhir.</p>
         </div>
         <div class="bg-[linear-gradient(135deg,#2563eb,#1d4ed8)] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center shadow-sm">
           <svg class="w-4 h-4 mr-1.5 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" /></svg>
@@ -435,9 +474,9 @@ onUnmounted(() => {
           <thead>
             <tr class="bg-[linear-gradient(180deg,#eaf2ff,#cfe0ff)] border-b border-blue-200 text-[11px] text-[#1e3a8a] uppercase tracking-wider font-bold">
               <th class="py-4 px-4 pl-6 w-20">Rank</th>
-              <th class="py-4 px-4">Armada</th>
-              <th class="py-4 px-4">Sopir</th>
-              <th class="py-4 px-4 text-center">Jumlah Trip</th>
+              <th class="py-4 px-4 text-center">Armada</th>
+              <th class="py-4 px-4 text -center">Sopir</th>
+              <th class="py-4 px-4 text-center">Jumlah Ritase</th>
               <th class="py-4 px-4 text-center">Total Tonase</th>
               <th class="py-4 px-4">Uang Jalan</th>
               <th class="py-4 px-4">Ongkos Mobil</th>
@@ -451,7 +490,7 @@ onUnmounted(() => {
             </tr>
 
             <template v-for="(row, index) in tableData" :key="row.plat">
-              <tr class="border-b border-blue-50 hover:bg-[linear-gradient(90deg,#eff6ff,#ffffff)] transition">
+              <tr class="dashboard-table-row border-b border-blue-50 hover:bg-[linear-gradient(90deg,#eff6ff,#ffffff)] transition-all duration-300 ease-out">
                 <td class="py-4 px-4 pl-6">
                   <button
                     @click="handleRankClick(row)"
@@ -474,7 +513,7 @@ onUnmounted(() => {
                 </td>
 
                 <td class="py-4 px-4 font-medium text-gray-700 whitespace-nowrap">{{ row.sopir }}</td>
-                <td class="py-4 px-4 text-center font-bold text-purple-600 whitespace-nowrap">{{ row.trip }} Trip</td>
+                <td class="py-4 px-4 text-center font-bold text-purple-600 whitespace-nowrap">{{ row.trip }} Ritase</td>
                 <td class="py-4 px-4 text-center font-bold text-blue-500 whitespace-nowrap">{{ formatTon(row.tonase) }} Ton</td>
                 <td class="py-4 px-4 font-extrabold text-gray-800 whitespace-nowrap">{{ formatRupiah(row.uj) }}</td>
                 <td class="py-4 px-4 font-extrabold text-[#d97706] whitespace-nowrap">{{ formatRupiah(row.ongkos) }}</td>
@@ -494,7 +533,7 @@ onUnmounted(() => {
                       <span class="font-semibold text-blue-600 w-20">{{ tglPendek(t.tanggal) }}</span>
                       <span class="font-bold">{{ t.asal }} &rarr; {{ t.tujuan }}</span>
                       <span>{{ t.muatan }}, {{ formatAngka(t.tonase) }} Kg</span>
-                      <span class="ml-auto font-bold text-green-600">{{ formatRupiah(t.pendapatan) }}</span>
+                      <span class="ml-auto font-bold text-green-600">{{ formatRupiah(pendapatanTrip(t)) }}</span>
                     </li>
                   </ul>
                 </td>
@@ -520,5 +559,28 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-/* Murni memakai utility classes Tailwind */
+.dashboard-table-row {
+  position: relative;
+  transition:
+    transform 250ms ease,
+    box-shadow 250ms ease,
+    background-color 250ms ease;
+}
+
+.dashboard-table-row:hover {
+  position: relative;
+  z-index: 1;
+  transform: translateY(-3px) scale(1.002);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-table-row {
+    transition: none;
+  }
+
+  .dashboard-table-row:hover {
+    transform: none;
+  }
+}
 </style>

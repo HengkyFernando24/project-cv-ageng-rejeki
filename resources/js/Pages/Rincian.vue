@@ -9,7 +9,7 @@
             <div class="print-kop-right">
                 <p><strong>Periode:</strong> {{ labelPeriode }}</p>
                 <p><strong>Armada:</strong> {{ labelArmada }}</p>
-                <p>Tanggal cetak: {{ tanggalCetak }}</p>
+                <p>Tanggal Cetak: {{ tanggalCetak }}</p>
             </div>
         </div>
 
@@ -47,7 +47,7 @@
                 <div class="filter-field">
                     <label for="f-armada">Armada</label>
                     <select id="f-armada" v-model="armadaDipilih" class="select-armada">
-                        <option value="semua">Semua armada</option>
+                        <option value="semua">Semua Armada</option>
                         <option v-for="a in daftarArmada" :key="a.plat_nomor" :value="norm(a.plat_nomor)">{{ a.nama_armada }} · {{ a.plat_nomor }}</option>
                     </select>
                 </div>
@@ -95,23 +95,159 @@
         </section>
 
         <div class="main-card">
+            <!-- 0. Rekap Histori: ringkasan, analisa, tabel, dan grafik -->
+            <div class="rk-panel">
+                <div class="rk-banner">
+                    <div class="rk-banner-kiri">
+                        <h3>Rekap Histori Mobil Kantor</h3>
+                        <p>{{ labelArmada }} / {{ labelPeriode }}</p>
+                    </div>
+                    <div class="rk-banner-kanan">
+                        <span class="rk-status" :class="analisa.status.kelas">{{ analisa.status.teks }}</span>
+                        <p v-if="analisa.ada">Margin {{ pct(analisa.margin) }} · Servis {{ pct(analisa.rasio) }} dari pendapatan</p>
+                    </div>
+                </div>
+
+                <div class="rk-isi">
+                    <!-- A. Persamaan: Pendapatan - Pengeluaran = Keuntungan -->
+                    <div class="rk-row rk-persamaan">
+                        <div class="rk-kpi k-pend">
+                            <span class="rk-kpi-label">Pendapatan</span>
+                            <strong>{{ rupiah(ringkas.pend) }}</strong>
+                            <small>Ongkos mobil dikurangi uang jalan</small>
+                        </div>
+                        <span class="rk-op">−</span>
+                        <div class="rk-kpi k-servis">
+                            <span class="rk-kpi-label">Pengeluaran</span>
+                            <strong>{{ rupiah(ringkas.servis) }}</strong>
+                            <small>Biaya servis ({{ ringkas.jumlahServis }} servis)</small>
+                        </div>
+                        <span class="rk-op">=</span>
+                        <div class="rk-kpi" :class="ringkas.bersih < 0 ? 'k-rugi' : 'k-untung'">
+                            <span class="rk-kpi-label">{{ ringkas.bersih < 0 ? 'Rugi' : 'Keuntungan' }}</span>
+                            <strong>{{ rupiah(ringkas.bersih) }}</strong>
+                            <small>{{ ringkas.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Uang yang benar-benar didapat' }}</small>
+                        </div>
+                    </div>
+
+                    <!-- B. Batang tegak + 4 info analisa -->
+                    <div class="rk-row rk-dua">
+                        <div class="chart-box chart-vertikal">
+                            <div class="chart-title">Perbandingan Total</div>
+                            <div class="vbar-area">
+                                <div v-for="b in grafikRingkas" :key="b.label" class="vbar-col">
+                                    <span class="vbar-val">{{ rupiah(b.nilai) }}</span>
+                                    <div class="vbar" :class="b.kelas" :style="{ height: b.tinggi + '%' }"></div>
+                                </div>
+                            </div>
+                            <div class="vbar-legend">
+                                <span v-for="b in grafikRingkas" :key="b.label" class="legend-item">
+                                    <i class="legend-dot" :class="b.kelas"></i>{{ b.label }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="rk-wawasan">
+                            <div v-for="w in wawasan" :key="w.label" class="rk-info" :class="w.kelas">
+                                <span class="rk-info-label">{{ w.label }}</span>
+                                <strong>{{ w.nilai }}</strong>
+                                <div v-if="w.bar !== undefined" class="rk-gauge"><i :style="{ width: w.bar + '%' }"></i></div>
+                                <small>{{ w.ket }}</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- C. Tabel per armada + tiga grafik mendatar -->
+                    <div class="rk-row rk-dua rk-bawah">
+                        <div class="rk-kiri">
+                            <div v-if="sorotArmada.length" class="rk-sorot">
+                                <div v-for="x in sorotArmada" :key="x.jenis" class="rk-chip-sorot" :class="x.kelas">
+                                    {{ x.jenis }}
+                                    <b>{{ x.r.nama }} · {{ rupiah(x.r.bersih) }}</b>
+                                </div>
+                            </div>
+                            <div class="rk-tbl">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Armada</th>
+                                            <th>Pendapatan</th>
+                                            <th>Pengeluaran</th>
+                                            <th>Keuntungan</th>
+                                            <th>Margin</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="r in tabelArmada" :key="r.plat">
+                                            <td class="rk-nama">{{ r.nama }}<small>{{ r.plat }}</small></td>
+                                            <td class="t-pend">{{ rupiah(r.pend) }}</td>
+                                            <td class="t-servis">{{ rupiah(r.servis) }}</td>
+                                            <td :class="r.bersih < 0 ? 't-rugi' : 't-untung'">{{ rupiah(r.bersih) }}</td>
+                                            <td>{{ r.margin === null ? '-' : pct(r.margin) }}</td>
+                                            <td><span class="rk-badge" :class="r.status.kelas">{{ r.status.teks }}</span></td>
+                                        </tr>
+                                        <tr v-if="tabelArmada.length === 0"><td colspan="6" class="rk-kosong">{{ siap ? 'Belum ada armada terdaftar.' : 'Memuat data...' }}</td></tr>
+                                    </tbody>
+                                    <tfoot v-if="tabelArmada.length">
+                                        <tr>
+                                            <td>Total</td>
+                                            <td class="t-pend">{{ rupiah(ringkas.pend) }}</td>
+                                            <td class="t-servis">{{ rupiah(ringkas.servis) }}</td>
+                                            <td :class="ringkas.bersih < 0 ? 't-rugi' : 't-untung'">{{ rupiah(ringkas.bersih) }}</td>
+                                            <td>{{ analisa.ada && ringkas.pend > 0 ? pct(analisa.margin) : '-' }}</td>
+                                            <td><span class="rk-badge" :class="analisa.status.kelas">{{ analisa.status.teks }}</span></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="rk-kanan">
+                            <div v-for="g in grafikArmada" :key="g.judul" class="chart-box">
+                                <div class="chart-title">{{ g.judul }}</div>
+                                <div v-for="b in g.baris" :key="b.plat" class="hbar-row">
+                                    <span class="hbar-name" :title="b.nama">{{ b.nama }}</span>
+                                    <div class="hbar-track">
+                                        <div class="hbar-fill" :class="[g.warna, { neg: b.nilai < 0, dalam: b.dalam }]" :style="{ width: b.lebar + '%' }">
+                                            <span v-if="b.dalam" class="hbar-val">{{ rupiah(b.nilai) }}</span>
+                                        </div>
+                                        <span v-if="!b.dalam" class="hbar-val">{{ rupiah(b.nilai) }}</span>
+                                    </div>
+                                </div>
+                                <div v-if="g.baris.length === 0" class="chart-kosong">{{ siap ? 'Belum ada data.' : 'Memuat data...' }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- D. Cara membaca warna -->
+                    <div class="rk-catatan">
+                        <span class="legend-item"><i class="legend-dot c-pend"></i>Pendapatan</span>
+                        <span class="legend-item"><i class="legend-dot c-servis"></i>Pengeluaran (servis)</span>
+                        <span class="legend-item"><i class="legend-dot c-bersih"></i>Untung</span>
+                        <span class="legend-item"><i class="legend-dot c-bersih c-neg"></i>Rugi</span>
+                        <span class="rk-catatan-teks">Untung tipis = biaya servis sudah lebih dari 25% pendapatan.</span>
+                    </div>
+                </div>
+            </div>
+
             <!-- 1. Rekap per armada -->
             <div class="table-wrapper">
-                <div class="table-title">Rekap per armada · {{ labelPeriode }}</div>
+                <div class="table-title">Rekap Per Armada · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-rekap">
                         <thead>
                             <tr>
                                 <th>No</th>
                                 <th>Armada</th>
-                                <th>Sopir tetap</th>
-                                <th class="num">Trip</th>
+                                <th>Sopir Tetap</th>
+                                <th class="num">Ritase</th>
                                 <th class="num">Tonase</th>
-                                <th class="num">Ongkos mobil</th>
-                                <th class="num">Uang jalan</th>
+                                <th class="num">Ongkos Mobil</th>
+                                <th class="num">Uang Jalan</th>
                                 <th class="num">Pendapatan</th>
                                 <th class="num">Servis</th>
-                                <th class="num">Pendapatan bersih</th>
+                                <th class="num">Pendapatan Bersih</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -152,7 +288,7 @@
 
             <!-- 2. Semua perjalanan -->
             <div class="table-wrapper">
-                <div class="table-title">Semua perjalanan · {{ labelPeriode }}</div>
+                <div class="table-title">Semua Perjalanan · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-trip">
                         <thead>
@@ -164,9 +300,9 @@
                                 <th>Rute</th>
                                 <th>Muatan</th>
                                 <th class="num">Tonase</th>
-                                <th class="num">Ongkos mobil</th>
-                                <th class="num">Uang jalan</th>
-                                <th>Sumber uang jalan</th>
+                                <th class="num">Ongkos Mobil</th>
+                                <th class="num">Uang Jalan</th>
+                                <th>Sumber Uang Jalan</th>
                                 <th class="num">Pendapatan</th>
                                 <th>Keterangan</th>
                             </tr>
@@ -210,7 +346,7 @@
 
             <!-- 3. Semua servis -->
             <div class="table-wrapper">
-                <div class="table-title">Semua servis · {{ labelPeriode }}</div>
+                <div class="table-title">Semua Servis · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-servis">
                         <thead>
@@ -220,10 +356,10 @@
                                 <th>Armada</th>
                                 <th>Sopir</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi / perbaikan</th>
-                                <th class="num">Harga barang</th>
-                                <th class="num">Tarif jasa</th>
-                                <th class="num">Total biaya</th>
+                                <th>Deskripsi / Perbaikan</th>
+                                <th class="num">Harga Barang</th>
+                                <th class="num">Tarif Jasa</th>
+                                <th class="num">Total Biaya</th>
                                 <th>Keterangan</th>
                             </tr>
                         </thead>
@@ -346,7 +482,7 @@ const platTerdaftar = computed(() => new Set(Object.keys(peta.value)));
 const armadaTerdaftar = (item) => platTerdaftar.value.has(norm(item.nopol));
 
 
-const namaArmada = (nopol) => peta.value[norm(nopol)]?.nama_armada || 'Tidak terdaftar';
+const namaArmada = (nopol) => peta.value[norm(nopol)]?.nama_armada || 'Tidak Terdaftar';
 // Nama field di data servis adalah nama_sopir (nama_supir dipertahankan sebagai cadangan)
 const sopirServis = (r) => r.nama_sopir || r.nama_supir || peta.value[norm(r.nopol)]?.nama_sopir || '-';
 
@@ -396,10 +532,10 @@ const jumlahPerBulan = computed(() => {
 
 const labelPeriode = computed(() =>
     filterBulan.value === 0
-        ? `Semua bulan ${filterTahun.value}`
+        ? `Semua Bulan ${filterTahun.value}`
         : `${NAMA_BULAN[filterBulan.value - 1]} ${filterTahun.value}`
 );
-const labelArmada = computed(() => (armadaDipilih.value === 'semua' ? 'Semua armada' : namaArmada(armadaDipilih.value)));
+const labelArmada = computed(() => (armadaDipilih.value === 'semua' ? 'Semua Armada' : namaArmada(armadaDipilih.value)));
 
 const lolos = (item) => {
     const p = periodeDari(item.tanggal);
@@ -447,12 +583,12 @@ const IKON = {
 const kartu = computed(() => {
     const r = ringkas.value;
     return [
-        { label: 'Total perjalanan', nilai: `${r.trip} trip`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
-        { label: 'Total tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: 'kt-tonase', ikon: IKON.tonase },
-        { label: 'Uang jalan', nilai: rupiah(r.uj), catatan: '', warna: '', kelas: 'kt-uj', ikon: IKON.uj },
-        { label: 'Pendapatan perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: 'kt-pend', ikon: IKON.pend },
-        { label: 'Biaya servis', nilai: rupiah(r.servis), catatan: `${r.jumlahServis} servis`, warna: '', kelas: 'kt-servis', ikon: IKON.servis },
-        { label: 'Pendapatan bersih', nilai: rupiah(r.bersih), catatan: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', warna: '', kelas: r.bersih < 0 ? 'kt-bersih negatif' : 'kt-bersih', ikon: IKON.bersih }
+        { label: 'Total Perjalanan', nilai: `${r.trip} Ritase`, catatan: '', warna: '', kelas: 'kt-trip', ikon: IKON.trip },
+        { label: 'Total Tonase', nilai: `${angka(r.tonase)} Kg`, catatan: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, warna: '', kelas: 'kt-tonase', ikon: IKON.tonase },
+        { label: 'Uang Jalan', nilai: rupiah(r.uj), catatan: '', warna: '', kelas: 'kt-uj', ikon: IKON.uj },
+        { label: 'Pendapatan Perjalanan', nilai: rupiah(r.pend), catatan: 'Ongkos dikurangi uang jalan', warna: '', kelas: 'kt-pend', ikon: IKON.pend },
+        { label: 'Biaya Servis', nilai: rupiah(r.servis), catatan: `${r.jumlahServis} servis`, warna: '', kelas: 'kt-servis', ikon: IKON.servis },
+        { label: 'Pendapatan Bersih', nilai: rupiah(r.bersih), catatan: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', warna: '', kelas: r.bersih < 0 ? 'kt-bersih negatif' : 'kt-bersih', ikon: IKON.bersih }
     ];
 });
 
@@ -477,6 +613,147 @@ const rekapArmada = computed(() => {
         .sort((a, b) => b.bersih - a.bersih);
 });
 
+// ===== Analisa, grafik & tabel rekap =====
+// Pendapatan = pendapatan perjalanan, Pengeluaran = biaya servis, Keuntungan = pendapatan bersih
+const pct = (v) => `${num(v).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
+
+// Status untung/rugi: rugi kalau servis > pendapatan, untung tipis kalau servis > 25% pendapatan
+const nilaiStatus = (pend, biaya) => {
+    if (pend === 0 && biaya === 0) return { teks: 'Belum ada data', kelas: 'st-nol' };
+    if (pend - biaya < 0) return { teks: 'Rugi', kelas: 'st-rugi' };
+    if (pend > 0 && (biaya / pend) * 100 > 25) return { teks: 'Untung tipis', kelas: 'st-tipis' };
+    return { teks: 'Untung', kelas: 'st-untung' };
+};
+
+const analisa = computed(() => {
+    const r = ringkas.value;
+    const margin = r.pend > 0 ? (r.bersih / r.pend) * 100 : 0;
+    const rasio = r.pend > 0 ? (r.servis / r.pend) * 100 : (r.servis > 0 ? 100 : 0);
+    return { margin, rasio, ada: r.trip > 0 || r.jumlahServis > 0, status: nilaiStatus(r.pend, r.servis) };
+});
+
+// Pembanding: bulan sebelumnya (atau tahun sebelumnya kalau memilih "Semua Bulan"), armada filter yang sama
+const pembanding = computed(() => {
+    let y = filterTahun.value, m = filterBulan.value;
+    if (m === 0) y -= 1;
+    else if (m === 1) { y -= 1; m = 12; }
+    else m -= 1;
+    const cocok = (i) => {
+        const p = periodeDari(i.tanggal);
+        return p.y === y && (m === 0 || p.m === m) && cocokArmada(i);
+    };
+    const trip = perjalanan.value.filter(cocok);
+    const srv = servis.value.filter(cocok);
+    const pend = trip.reduce((a, i) => a + num(i.pendapatan), 0);
+    const biaya = srv.reduce((a, i) => a + totalServis(i), 0);
+    return { label: m === 0 ? `${y}` : `${NAMA_BULAN[m - 1]} ${y}`, bersih: pend - biaya, ada: trip.length + srv.length > 0 };
+});
+
+const perubahan = computed(() => {
+    const b = pembanding.value;
+    if (!b.ada) return null;
+    const sel = ringkas.value.bersih - b.bersih;
+    return { sel, naik: sel >= 0, label: b.label, persen: b.bersih !== 0 ? (sel / Math.abs(b.bersih)) * 100 : null };
+});
+
+const wawasan = computed(() => {
+    const r = ringkas.value, a = analisa.value, p = perubahan.value;
+    const rugi = r.bersih < 0;
+    const kelasRasio = a.rasio <= 25 ? 'i-hijau' : (a.rasio <= 50 ? 'i-kuning' : 'i-merah');
+    return [
+        {
+            label: 'Margin Keuntungan',
+            nilai: a.ada ? pct(a.margin) : '-',
+            ket: !a.ada ? 'Belum ada data' : (rugi ? 'Rugi: pengeluaran lebih besar dari pendapatan' : `Dari tiap Rp100 pendapatan, ${rupiah(Math.round(a.margin))} jadi untung`),
+            kelas: rugi ? 'i-merah' : 'i-biru'
+        },
+        {
+            label: 'Beban Servis',
+            nilai: a.ada ? pct(a.rasio) : '-',
+            bar: Math.min(Math.max(a.rasio, 0), 100),
+            ket: 'Bagian pendapatan yang habis untuk servis (sehat kalau 25% ke bawah)',
+            kelas: a.ada ? kelasRasio : 'i-abu'
+        },
+        {
+            label: 'Untung per Ritase',
+            nilai: r.trip ? rupiah(r.bersih / r.trip) : '-',
+            ket: `Rata-rata dari ${r.trip} ritase`,
+            kelas: rugi ? 'i-merah' : 'i-biru'
+        },
+        p ? {
+            label: `Dibanding ${p.label}`,
+            nilai: `${p.naik ? '▲' : '▼'} ${p.persen === null ? rupiah(Math.abs(p.sel)) : pct(Math.abs(p.persen))}`,
+            ket: `Keuntungan ${p.naik ? 'naik' : 'turun'} ${rupiah(Math.abs(p.sel))}`,
+            kelas: p.naik ? 'i-hijau' : 'i-merah'
+        } : {
+            label: 'Dibanding Periode Lalu',
+            nilai: '-',
+            ket: 'Belum ada data pembanding',
+            kelas: 'i-abu'
+        }
+    ];
+});
+
+const grafikRingkas = computed(() => {
+    const r = ringkas.value;
+    const maks = Math.max(Math.abs(r.pend), Math.abs(r.servis), Math.abs(r.bersih), 1);
+    const tinggi = (v) => (v === 0 ? 0 : Math.max((Math.abs(v) / maks) * 80, 3));
+    return [
+        { label: 'Pendapatan', nilai: r.pend, tinggi: tinggi(r.pend), kelas: 'c-pend' },
+        { label: 'Pengeluaran', nilai: r.servis, tinggi: tinggi(r.servis), kelas: 'c-servis' },
+        { label: r.bersih < 0 ? 'Rugi' : 'Keuntungan', nilai: r.bersih, tinggi: tinggi(r.bersih), kelas: r.bersih < 0 ? 'c-bersih c-neg' : 'c-bersih' }
+    ];
+});
+
+// Tabel per armada (urutan: keuntungan terbesar di atas, sama dengan grafik)
+const tabelArmada = computed(() => rekapArmada.value.map(r => ({
+    plat: r.plat, nama: r.nama, pend: r.pend, servis: r.servis, bersih: r.bersih,
+    margin: r.pend > 0 ? (r.bersih / r.pend) * 100 : null,
+    status: nilaiStatus(r.pend, r.servis)
+})));
+
+// Armada paling untung dan paling rendah (hanya yang punya data)
+const sorotArmada = computed(() => {
+    const ada = rekapArmada.value.filter(r => r.trip > 0 || r.servis > 0);
+    if (!ada.length) return [];
+    const atas = ada[0];
+    const hasil = [{ jenis: 'Paling untung', r: atas, kelas: atas.bersih < 0 ? 'sorot-rugi' : 'sorot-baik' }];
+    if (ada.length > 1) {
+        const bawah = ada[ada.length - 1];
+        hasil.push({
+            jenis: bawah.bersih < 0 ? 'Perlu perhatian (rugi)' : 'Paling rendah',
+            r: bawah,
+            kelas: bawah.bersih < 0 ? 'sorot-rugi' : 'sorot-rendah'
+        });
+    }
+    return hasil;
+});
+
+const grafikArmada = computed(() => {
+    const rows = rekapArmada.value;
+    const buat = (judul, kunci, warna) => {
+        const maks = Math.max(...rows.map(r => Math.abs(r[kunci])), 1);
+        return {
+            judul, warna,
+            baris: rows.map(r => {
+                const lebar = r[kunci] === 0 ? 0 : Math.max((Math.abs(r[kunci]) / maks) * 100, 2);
+                return {
+                    plat: r.plat,
+                    nama: r.nama,   // ganti ke (r.sopir || r.nama) kalau ingin tampil nama sopir
+                    nilai: r[kunci],
+                    lebar,
+                    dalam: lebar >= 40   // nominal di dalam batang kalau cukup panjang, kalau tidak di sampingnya
+                };
+            })
+        };
+    };
+    return [
+        buat('Keuntungan Global Armada', 'bersih', 'h-bersih'),
+        buat('Pendapatan Global Armada', 'pend', 'h-pend'),
+        buat('Pengeluaran Global Armada', 'servis', 'h-servis')
+    ];
+});
+
 // ===== Cetak & Export =====
 const tanggalCetak = computed(() => { const d = new Date(); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; });
 const cetak = () => window.print();
@@ -492,17 +769,17 @@ const exportCsv = () => {
     baris.push([]);
 
     baris.push(['RINGKASAN']);
-    baris.push(['Total perjalanan', r.trip]);
-    baris.push(['Total tonase (Kg)', r.tonase]);
-    baris.push(['Ongkos mobil', r.ongkos]);
-    baris.push(['Uang jalan', r.uj]);
-    baris.push(['Pendapatan perjalanan', r.pend]);
-    baris.push(['Biaya servis', r.servis]);
-    baris.push(['Pendapatan bersih', r.bersih]);
+    baris.push(['Total Perjalanan', r.trip]);
+    baris.push(['Total Tonase (Kg)', r.tonase]);
+    baris.push(['Ongkos Mobil', r.ongkos]);
+    baris.push(['Uang Jalan', r.uj]);
+    baris.push(['Pendapatan Perjalanan', r.pend]);
+    baris.push(['Biaya Servis', r.servis]);
+    baris.push(['Pendapatan Bersih', r.bersih]);
     baris.push([]);
 
     baris.push(['REKAP PER ARMADA']);
-    baris.push(['Armada', 'Plat', 'Sopir tetap', 'Trip', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
+    baris.push(['Armada', 'Plat', 'Sopir Tetap', 'Ritase', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
     rekapArmada.value.forEach(a => baris.push([a.nama, a.plat, a.sopir, a.trip, a.tonase, a.ongkos, a.uj, a.pend, a.servis, a.bersih]));
     baris.push([]);
 
@@ -559,16 +836,12 @@ onUnmounted(() => {
     .sidebar { display: none !important; }
     @page { size: A4 landscape; margin: 0.8cm; }
 
-    /* Paksa warna latar tetap tercetak walau "Background graphics" di jendela cetak sedang mati.
-       Ditaruh di style global (tanpa scoped) supaya berlaku ke semua elemen halaman. */
     html, body, * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
     }
 
-    /* Semua pembungkus di atas halaman ini (layout, main-content, dll) dijadikan blok biasa tanpa tinggi tetap,
-       supaya isi bisa tersambung ke halaman berikutnya dan tidak ada halaman kosong. */
     html, body,
     *:has(.page-container) {
         display: block !important;
@@ -584,6 +857,56 @@ onUnmounted(() => {
         break-inside: auto !important;
         page-break-before: auto !important;
         page-break-inside: auto !important;
+    }
+
+    /* ===== HITAM PUTIH SAAT CETAK, KECUALI 6 KARTU RINGKASAN ===== */
+
+    /* 1. Paksa SEMUA elemen halaman jadi hitam putih */
+    .page-container *:not(.stats-grid):not(.stat-card):not(.stat-card *) {
+        color: #000 !important;
+        background: #fff !important;
+        background-image: none !important;
+        border-color: #999 !important;
+        box-shadow: none !important;
+        -webkit-text-fill-color: initial !important;
+        text-fill-color: initial !important;
+    }
+
+    /* 2. Kembalikan warna asli 6 kartu ringkasan */
+    .stats-grid,
+    .stat-card,
+    .stat-card * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+
+    /* ---- Warna solid untuk cetak (tanpa gradasi) ---- */
+.print-kop { background: #1e3a8a !important; }
+.stat-card.kt-trip   { background: #dbeafe !important; }
+.stat-card.kt-tonase { background: #1d4ed8 !important; }
+.stat-card.kt-uj     { background: #dc2626 !important; }
+.stat-card.kt-pend   { background: #15803d !important; }
+.stat-card.kt-servis { background: #d97706 !important; }
+.stat-card.kt-bersih { background: #1e3a8a !important; }
+.stat-card.kt-bersih.negatif { background: #9f1239 !important; }
+.history-table thead th { background: #dbeafe !important; }
+.history-table tfoot td { background: #dbeafe !important; }
+.print-note { background: #eff6ff !important; }
+
+    /* 4. Warna teks kartu gelap = putih, kartu trip = hitam */
+    .stat-card.kt-tonase *, .stat-card.kt-uj *, .stat-card.kt-pend *,
+    .stat-card.kt-servis *, .stat-card.kt-bersih * {
+        color: #fff !important;
+        background: transparent !important;
+        background-image: none !important;
+        border-color: transparent !important;
+    }
+    .stat-card.kt-trip * {
+        color: #0f172a !important;
+        background: transparent !important;
+        background-image: none !important;
+        border-color: transparent !important;
     }
 }
 </style>
@@ -1116,11 +1439,196 @@ onUnmounted(() => {
     }
 }
 
+/* ===== KARTU PERJALANAN (layar): disamakan dengan tampilan cetak ===== */
+@media screen {
+    .page-container .stats-grid .stat-card.kt-trip {
+        background: #dbeafe;
+        background-image: none;
+        border: 1px solid #93c5fd;
+        border-left: 4px solid #2563eb;
+        box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2), 0 4px 6px -4px rgba(37, 99, 235, 0.2);
+    }
+    .page-container .stats-grid .stat-card.kt-trip:hover { box-shadow: 0 22px 36px -14px rgba(37, 99, 235, 0.55); }
+    .page-container .stats-grid .stat-card.kt-trip .stat-label,
+    .page-container .stats-grid .stat-card.kt-trip .stat-sub { color: #475569; }
+    .page-container .stats-grid .stat-card.kt-trip .stat-value { color: #0f172a !important; }
+    .page-container .stats-grid .stat-card.kt-trip .card-ico { background: #dbeafe; color: #1d4ed8; box-shadow: none; }
+}
+
+/* ===== REKAP HISTORI ===== */
+.rk-panel { border: 1.5px solid #60a5fa; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 14px 34px -20px rgba(37, 99, 235, 0.55); }
+.rk-banner {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 16px 22px; color: #fff; background: linear-gradient(90deg, #1e3a8a 0%, #1d4ed8 60%, #3b82f6 100%);
+}
+.rk-banner h3 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.01em; }
+.rk-banner p { margin: 3px 0 0; font-size: 0.92rem; font-weight: 600; }
+.rk-banner-kanan { text-align: right; }
+.rk-banner-kanan p { font-size: 0.78rem; opacity: 0.92; }
+.rk-status { display: inline-block; padding: 5px 16px; border-radius: 999px; font-weight: 800; font-size: 0.9rem; color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.st-untung { background: #16a34a; }
+.st-tipis  { background: #d97706; }
+.st-rugi   { background: #dc2626; }
+.st-nol    { background: #64748b; }
+
+.rk-isi { padding: 16px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 100%); }
+.rk-row { min-width: 0; }
+
+/* A. Persamaan */
+.rk-persamaan { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.rk-op { font-size: 2rem; font-weight: 800; color: #64748b; line-height: 1; }
+.rk-kpi { border-radius: 14px; padding: 14px 18px; color: #fff; display: flex; flex-direction: column; gap: 3px; min-width: 0; box-shadow: 0 10px 18px -10px rgba(15, 23, 42, 0.45); }
+.rk-kpi-label { font-size: 0.85rem; font-weight: 700; opacity: 0.95; }
+.rk-kpi strong { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rk-kpi small { font-size: 0.75rem; font-weight: 600; opacity: 0.92; line-height: 1.35; }
+.k-pend   { background: linear-gradient(135deg, #1d4ed8, #3b82f6); }
+.k-servis { background: linear-gradient(135deg, #c2410c, #fb923c); }
+.k-untung { background: linear-gradient(135deg, #166534, #22c55e); }
+.k-rugi   { background: linear-gradient(135deg, #991b1b, #ef4444); }
+
+/* B. Batang tegak + info */
+.rk-dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; }
+.rk-dua.rk-bawah { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.chart-box { background: #f1f5fa; border: 1px solid #d6e4f7; border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.chart-title { text-align: center; font-weight: 800; font-size: 0.92rem; color: #1e3a8a; margin-bottom: 10px; }
+.chart-kosong { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 12px 0; }
+
+.vbar-area { height: 190px; display: flex; align-items: stretch; justify-content: space-around; gap: 18px; padding: 0 8px; border-bottom: 2px solid #94a3b8; }
+.vbar-col { flex: 1; max-width: 110px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.vbar-val { font-size: 0.72rem; font-weight: 800; color: #0f172a; margin-bottom: 4px; white-space: nowrap; }
+.vbar { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.4s ease; }
+.c-pend   { background: #2563eb; }
+.c-servis { background: #ea580c; }
+.c-bersih { background: #16a34a; }
+.c-bersih.c-neg { background: #dc2626; }
+.vbar-legend { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 0.78rem; font-weight: 600; color: #475569; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+.rk-wawasan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rk-info { background: #fff; border: 1px solid #d6e4f7; border-left: 5px solid #94a3b8; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rk-info.i-hijau  { border-left-color: #16a34a; }
+.rk-info.i-kuning { border-left-color: #d97706; }
+.rk-info.i-merah  { border-left-color: #dc2626; }
+.rk-info.i-biru   { border-left-color: #2563eb; }
+.rk-info-label { font-size: 0.78rem; font-weight: 700; color: #475569; }
+.rk-info strong { font-size: 1.3rem; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.i-hijau strong  { color: #15803d; }
+.i-kuning strong { color: #b45309; }
+.i-merah strong  { color: #b91c1c; }
+.i-biru strong   { color: #1d4ed8; }
+.rk-info small { font-size: 0.74rem; color: #64748b; font-weight: 600; line-height: 1.35; }
+.rk-gauge { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.rk-gauge i { display: block; height: 100%; border-radius: 999px; background: #16a34a; transition: width 0.4s ease; }
+.i-kuning .rk-gauge i { background: #d97706; }
+.i-merah .rk-gauge i { background: #dc2626; }
+
+/* C. Tabel + grafik mendatar */
+.rk-kiri { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rk-kanan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rk-sorot { display: flex; gap: 10px; flex-wrap: wrap; }
+.rk-chip-sorot { flex: 1; min-width: 160px; border-radius: 10px; padding: 9px 12px; font-size: 0.76rem; font-weight: 700; border: 1px solid; }
+.rk-chip-sorot b { display: block; font-size: 0.86rem; font-weight: 800; margin-top: 2px; }
+.sorot-baik   { background: #dcfce7; border-color: #86efac; color: #166534; }
+.sorot-rendah { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+.sorot-rugi   { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+.rk-tbl { background: #fff; border: 1.5px solid #60a5fa; border-radius: 10px; overflow-x: auto; }
+.rk-tbl table { width: 100%; border-collapse: collapse; min-width: 520px; }
+.rk-tbl th { font-size: 0.74rem; font-weight: 800; padding: 9px 10px; text-align: right; white-space: nowrap; color: #1e3a8a; background: linear-gradient(180deg, #e6efff, #cfe0ff); border-bottom: 2px solid #3b82f6; }
+.rk-tbl td { font-size: 0.82rem; padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; color: #0f172a; }
+.rk-tbl th:first-child, .rk-tbl td:first-child { text-align: left; }
+.rk-tbl tbody tr:nth-child(even) td { background: #f6f9fd; }
+.rk-tbl tfoot td { font-weight: 800; background: #eaf2ff; border-top: 2px solid #3b82f6; border-bottom: none; }
+.rk-nama { font-weight: 700; }
+.rk-nama small { display: block; font-size: 0.68rem; font-weight: 600; color: #64748b; }
+.t-pend   { color: #1d4ed8 !important; font-weight: 700; }
+.t-servis { color: #c2410c !important; font-weight: 700; }
+.t-untung { color: #15803d !important; font-weight: 800; }
+.t-rugi   { color: #b91c1c !important; font-weight: 800; }
+.rk-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; color: #fff; }
+.rk-kosong { text-align: center !important; color: var(--muted); padding: 14px 8px !important; }
+
+.hbar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.hbar-name { width: 84px; flex-shrink: 0; text-align: right; font-size: 0.72rem; font-weight: 700; color: #475569; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar-track {
+    flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; border-left: 2px solid #94a3b8; padding: 2px 0;
+    background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), #dbe4f0 calc(20% - 1px), #dbe4f0 20%);
+}
+.hbar-fill { height: 22px; border-radius: 0 4px 4px 0; transition: width 0.4s ease; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; box-sizing: border-box; background: #94a3b8; }
+.hbar-fill.dalam { padding-right: 8px; }
+.hbar-fill.h-pend   { background: #2563eb; }
+.hbar-fill.h-servis { background: #ea580c; }
+.hbar-fill.h-bersih { background: #16a34a; }
+.hbar-fill.neg      { background: #dc2626; }
+.hbar-val { font-size: 0.74rem; font-weight: 800; color: #0f172a; white-space: nowrap; }
+.hbar-fill .hbar-val { color: #fff; }
+
+/* D. Cara membaca */
+.rk-catatan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-radius: 10px; background: #e8f1ff; border: 1px solid #bfdbfe; font-size: 0.76rem; font-weight: 600; color: #1e3a8a; }
+.rk-catatan-teks { color: #475569; }
+
+@media (max-width: 1100px) {
+    .rk-dua, .rk-dua.rk-bawah { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+    .rk-persamaan { grid-template-columns: minmax(0, 1fr); }
+    .rk-op { text-align: center; font-size: 1.5rem; }
+}
+@media (max-width: 600px) {
+    .rk-wawasan { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+    .rk-panel { border-radius: 6px !important; margin: 0 0 10px !important; }
+    .rk-banner { padding: 6px 12px !important; }
+    .rk-banner h3 { font-size: 12pt !important; }
+    .rk-banner p { font-size: 8pt !important; }
+    .rk-status { font-size: 8pt !important; padding: 2px 10px !important; box-shadow: none !important; }
+    .rk-isi { padding: 8px !important; gap: 8px !important; }
+    .rk-row { break-inside: avoid; }
+    .rk-persamaan { display: grid !important; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) !important; gap: 6px !important; }
+    .rk-op { font-size: 14pt !important; }
+    .rk-kpi { padding: 6px 10px !important; border-radius: 6px !important; box-shadow: none !important; }
+    .rk-kpi-label { font-size: 7.5pt !important; }
+    .rk-kpi strong { font-size: 11.5pt !important; }
+    .rk-kpi small { font-size: 6.5pt !important; }
+    .rk-dua { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) !important; gap: 8px !important; }
+    .rk-dua.rk-bawah { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) !important; }
+    .rk-wawasan { gap: 6px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .rk-info { padding: 5px 8px !important; gap: 2px !important; }
+    .rk-info-label { font-size: 7pt !important; }
+    .rk-info strong { font-size: 10pt !important; }
+    .rk-info small { font-size: 6pt !important; }
+    .rk-gauge { height: 5px !important; }
+    .chart-box { padding: 5px 7px !important; }
+    .chart-title { font-size: 8pt !important; margin-bottom: 3px !important; }
+    .vbar-area { height: 85px !important; gap: 10px !important; }
+    .vbar-val, .hbar-val { font-size: 6.5pt !important; }
+    .vbar-legend { margin-top: 4px !important; }
+    .legend-item { font-size: 6.5pt !important; }
+    .hbar-name { font-size: 6.5pt !important; width: 56px !important; }
+    .hbar-fill { height: 11px !important; }
+    .hbar-row { margin-bottom: 3px !important; }
+    .rk-kiri, .rk-kanan { gap: 6px !important; }
+    .rk-sorot { gap: 6px !important; }
+    .rk-chip-sorot { padding: 3px 7px !important; font-size: 6.5pt !important; min-width: 0 !important; }
+    .rk-chip-sorot b { font-size: 7.5pt !important; }
+    .rk-tbl { overflow: visible !important; }
+    .rk-tbl table { min-width: 0 !important; }
+    .rk-tbl th { font-size: 6.5pt !important; padding: 3px 4px !important; }
+    .rk-tbl td { font-size: 7pt !important; padding: 3px 4px !important; }
+    .rk-nama small { font-size: 5.5pt !important; }
+    .rk-badge { font-size: 6pt !important; padding: 1px 5px !important; }
+    .rk-catatan { padding: 4px 8px !important; font-size: 6.5pt !important; gap: 4px 10px !important; }
+}
+
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
 @media (prefers-reduced-motion: reduce) {
     .btn-primary, .btn-secondary, .month-chip, .filter-card, .filter-field select,
     .stats-grid .stat-card, .stats-grid .stat-card::after, .stats-grid .card-ico,
-    .history-table tbody tr, .badge-nopol, .chip, .footer-note, .footer-note .ico {
+    .history-table tbody tr, .badge-nopol, .chip, .footer-note, .footer-note .ico,
+    .vbar, .hbar-fill {
         transition: none !important;
         transform: none !important;
     }
@@ -1138,7 +1646,7 @@ onUnmounted(() => {
     /* Kop berwarna */
     .print-kop {
         display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
-        background: linear-gradient(90deg, #1e3a8a, #1d4ed8 60%, #3b82f6); color: #fff;
+        background: #1d4ed8; color: #fff;
         border-bottom: 3px solid #f59e0b; border-radius: 6px 6px 0 0;
         padding: 10px 14px; margin-bottom: 10px;
     }
@@ -1347,5 +1855,134 @@ onUnmounted(() => {
     .page-container.page-container.page-container .table-wrapper .chip {
         border: 1px solid #000 !important; border-radius: 4px !important; background: #fff !important;
     }
+
+    /* =====================================================================
+       REVISI CETAK
+       1) Armada / Muatan / Kategori servis: teks biasa tanpa kotak
+       2) Kartu ringkasan: warna solid, tanpa gradasi
+       3) Kop: warna permanen (tidak hilang saat cetak ulang)
+       ===================================================================== */
+
+    /* 1) Tanpa kotak: plat nomor (armada), muatan, dan kategori servis */
+    .page-container.page-container.page-container .table-wrapper .badge-nopol,
+    .page-container.page-container.page-container .table-wrapper .chip {
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        font-weight: 600 !important;
+    }
+    .page-container.page-container.page-container .table-wrapper td > .badge-nopol.gap-left {
+        display: block !important;
+        margin: 2px 0 0 !important;
+        font-size: 7.5pt !important;
+    }
+
+    /* 2) Kartu ringkasan: warna solid.
+       Trik box-shadow inset membuat warna tetap tercetak walau
+       opsi "Background graphics" di dialog cetak browser mati/ter-reset. */
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-trip {
+        background: #dbeafe !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #dbeafe !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-tonase {
+        background: #1d4ed8 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-uj {
+        background: #dc2626 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #dc2626 !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-pend {
+        background: #15803d !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #15803d !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-servis {
+        background: #d97706 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #d97706 !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-bersih {
+        background: #1e3a8a !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1e3a8a !important;
+    }
+    .page-container.page-container.page-container .stats-grid .stat-card.kt-bersih.negatif {
+        background: #9f1239 !important; background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #9f1239 !important;
+    }
+
+    /* 3) Kop: warna biru permanen */
+    .page-container.page-container.page-container .print-kop {
+        background: #1e3a8a !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1e3a8a !important;
+        color: #fff !important;
+        border-bottom: 4px solid #f59e0b !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    .page-container.page-container.page-container .print-kop * {
+        background: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        color: #fff !important;
+    }
+    .page-container.page-container.page-container .print-kop p { color: #dbeafe !important; }
+    .page-container.page-container.page-container .print-kop p strong { color: #fff !important; }
+
+    /* 4) Rekap Histori: warna tetap tercetak (solid).
+       Selector diulang empat kali agar menang atas aturan hitam putih global di atas.
+       Trik box-shadow inset menjaga warna tetap tercetak walau "Background graphics" mati. */
+    .page-container.page-container.page-container.page-container .rk-banner { background: #1e3a8a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #1e3a8a !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-banner * { background: transparent !important; background-image: none !important; box-shadow: none !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-banner .rk-status.st-untung { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-badge.st-untung { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-banner .rk-status.st-tipis { background: #d97706 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #d97706 !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-badge.st-tipis { background: #d97706 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #d97706 !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-banner .rk-status.st-rugi { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-badge.st-rugi { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-banner .rk-status.st-nol { background: #64748b !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #64748b !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-badge.st-nol { background: #64748b !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #64748b !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-kpi.k-pend { background: #1d4ed8 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #1d4ed8 !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-kpi.k-servis { background: #ea580c !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #ea580c !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-kpi.k-untung { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-kpi.k-rugi { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-kpi * { background: transparent !important; background-image: none !important; box-shadow: none !important; color: #fff !important; }
+    .page-container.page-container.page-container.page-container .rk-op { color: #475569 !important; }
+    .page-container.page-container.page-container.page-container .rk-panel { border: 1px solid #1e3a8a !important; }
+    .page-container.page-container.page-container.page-container .rk-info, .page-container.page-container.page-container.page-container .chart-box, .page-container.page-container.page-container.page-container .rk-catatan { border-color: #cbd5e1 !important; }
+    .page-container.page-container.page-container.page-container .rk-info.i-hijau { border-left-color: #16a34a !important; }
+    .page-container.page-container.page-container.page-container .rk-info.i-kuning { border-left-color: #d97706 !important; }
+    .page-container.page-container.page-container.page-container .rk-info.i-merah { border-left-color: #dc2626 !important; }
+    .page-container.page-container.page-container.page-container .rk-info.i-biru { border-left-color: #2563eb !important; }
+    .page-container.page-container.page-container.page-container .i-hijau strong { color: #15803d !important; }
+    .page-container.page-container.page-container.page-container .i-kuning strong { color: #b45309 !important; }
+    .page-container.page-container.page-container.page-container .i-merah strong { color: #b91c1c !important; }
+    .page-container.page-container.page-container.page-container .i-biru strong { color: #1d4ed8 !important; }
+    .page-container.page-container.page-container.page-container .rk-gauge { background: #e2e8f0 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #e2e8f0 !important; }
+    .page-container.page-container.page-container.page-container .rk-gauge i { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; }
+    .page-container.page-container.page-container.page-container .i-kuning .rk-gauge i { background: #d97706 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #d97706 !important; }
+    .page-container.page-container.page-container.page-container .i-merah .rk-gauge i { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl { border: 1px solid #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl th { background: #dbe9f5 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dbe9f5 !important; border-color: #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl tfoot td { background: #e8f1fa !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #e8f1fa !important; border-color: #000 !important; }
+    .page-container.page-container.page-container.page-container .rk-tbl td { border-color: #999 !important; }
+    .page-container.page-container.page-container.page-container .t-pend { color: #1d4ed8 !important; }
+    .page-container.page-container.page-container.page-container .t-servis { color: #c2410c !important; }
+    .page-container.page-container.page-container.page-container .t-untung { color: #15803d !important; }
+    .page-container.page-container.page-container.page-container .t-rugi { color: #b91c1c !important; }
+    .page-container.page-container.page-container.page-container .rk-chip-sorot.sorot-baik { background: #dcfce7 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dcfce7 !important; color: #166534 !important; border-color: #86efac !important; }
+    .page-container.page-container.page-container.page-container .rk-chip-sorot.sorot-rendah { background: #fef3c7 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #fef3c7 !important; color: #92400e !important; border-color: #fcd34d !important; }
+    .page-container.page-container.page-container.page-container .rk-chip-sorot.sorot-rugi { background: #fee2e2 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #fee2e2 !important; color: #991b1b !important; border-color: #fca5a5 !important; }
+    .page-container.page-container.page-container.page-container .c-pend { background: #2563eb !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #2563eb !important; }
+    .page-container.page-container.page-container.page-container .c-servis { background: #ea580c !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #ea580c !important; }
+    .page-container.page-container.page-container.page-container .c-bersih { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; }
+    .page-container.page-container.page-container.page-container .c-bersih.c-neg { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.h-pend { background: #2563eb !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #2563eb !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.h-servis { background: #ea580c !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #ea580c !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.h-bersih { background: #16a34a !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #16a34a !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill.neg { background: #dc2626 !important; background-image: none !important; box-shadow: inset 0 0 0 1000px #dc2626 !important; }
+    .page-container.page-container.page-container.page-container .hbar-fill .hbar-val { color: #fff !important; }
+    .page-container.page-container.page-container.page-container .hbar-track, .page-container.page-container.page-container.page-container .vbar-area { border-color: #475569 !important; }
 }
 </style>

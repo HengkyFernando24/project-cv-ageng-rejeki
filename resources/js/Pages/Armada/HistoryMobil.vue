@@ -90,7 +90,7 @@
                     </span>
                     <span class="stat-label">Total Perjalanan</span>
                 </div>
-                <strong class="stat-value">{{ ringkas.trip }}</strong>
+                <strong class="stat-value">{{ ringkas.trip }}  Ritase</strong>
             </div>
             <div class="stat-card">
                 <div class="card-head">
@@ -217,7 +217,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(item, index) in dataTampil" :key="item.id" :data-id="item.id">
+                            <tr v-for="(item, index) in dataTampil" :key="item.id" :data-id="item.id" :class="{ 'row-removing': item.id === idBarisMenghapus }">
                                 <td class="text-gray">{{ index + 1 }}</td>
                                 <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
                                 <td class="font-bold">{{ item.nama_sopir }}</td>
@@ -294,7 +294,7 @@
         </transition>
 
         <!-- ===== MODAL KONFIRMASI HAPUS HISTORY ===== -->
-        <div v-if="showConfirmModal" class="modal-overlay" @click.self="batalHapus">
+        <div v-if="showConfirmModal" class="modal-overlay overlay-confirm" @click.self="batalHapus">
             <div class="modal-content confirm-modal">
                 <div class="header-confirm">
                     <div class="icon-confirm">
@@ -633,7 +633,7 @@
                     </button>
 
                     <ul class="kelola-list">
-                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item">
+                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item" :class="{ 'item-removing': tahunMenghapus === t.nama }">
                             <span class="kelola-name">
                                 {{ t.nama }}
                                 <span v-if="Number(t.nama) === filterTahun" class="chip chip-aktif">Sedang dipilih</span>
@@ -649,6 +649,32 @@
 
                 <div class="modal-actions">
                     <button class="btn-primary" @click="showKelolaTahun = false">Selesai</button>
+                </div>
+            </div>
+        </div>
+            <!-- ===== MODAL KONFIRMASI HAPUS TAHUN ===== -->
+        <div v-if="showConfirmTahun" class="modal-overlay overlay-confirm" @click.self="batalHapusTahun">
+            <div class="modal-content confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-tahun">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="judul-hapus-tahun" class="title-confirm">Hapus Pilihan Tahun</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <span class="tahun-chip">{{ tahunToDelete ? tahunToDelete.nama : '' }}</span>
+                    <p class="text-confirm">Yakin ingin menghapus tahun ini dari pilihan filter?<br>Data perjalanan tidak ikut terhapus.</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapusTahun">Batal</button>
+                    <button class="btn-danger" ref="tombolHapusTahun" @click="prosesHapusTahun">Ya, Hapus Tahun</button>
                 </div>
             </div>
         </div>
@@ -697,6 +723,8 @@ const tampilkanNotifikasi = (pesan, tipe = 'success') => {
 // --- LOGIKA MODAL KONFIRMASI HAPUS HISTORY ---
 const showConfirmModal = ref(false);
 const historyToDelete = ref(null);
+const idBarisMenghapus = ref(null);   // id baris yang sedang dianimasikan keluar
+const jeda = (ms) => new Promise(r => setTimeout(r, ms));
 
 const konfirmasiHapus = (id) => {
     historyToDelete.value = id;
@@ -709,21 +737,31 @@ const batalHapus = () => {
 };
 
 const prosesHapus = async () => {
-    if (!historyToDelete.value) return;
-    
+    const id = historyToDelete.value;
+    if (!id || idBarisMenghapus.value) return;
+
+    // Tutup modal dulu supaya animasi baris terlihat
+    showConfirmModal.value = false;
+    idBarisMenghapus.value = id;
+
     try {
-        await axios.delete(`/api/history-mobil/${historyToDelete.value}`);
-        fetchData(true);
+        // Request ke server dan animasi berjalan bersamaan
+        await Promise.all([
+            axios.delete(`/api/history-mobil/${id}`),
+            jeda(550)
+        ]);
+        await fetchData(true); // baris hilang dari data setelah animasi selesai
         tampilkanNotifikasi('Data perjalanan berhasil dihapus!', 'success');
     } catch (error) {
         tampilkanNotifikasi('Gagal menghapus history perjalanan karena suatu kesalahan.', 'error');
         console.error(error);
     } finally {
-        showConfirmModal.value = false;
+        idBarisMenghapus.value = null; // kalau gagal, baris kembali normal
         historyToDelete.value = null;
     }
 };
 // ----------------------------------------
+
 
 // Fungsi SINKRON untuk ambil plat dari URL
 const getNopolFromRoute = () => {
@@ -852,15 +890,44 @@ const tambahTahun = async (nilai) => {
     } catch (e) { tampilkanNotifikasi('Gagal menambah tahun. Pastikan API tersedia.', 'error'); }
 };
 
+const showConfirmTahun = ref(false);
+const tahunToDelete = ref(null);
+const tahunMenghapus = ref(null);      // nama tahun yang sedang dianimasikan keluar
+const tombolHapusTahun = ref(null);
+
 const hapusTahun = async (t) => {
-    if (!t.id) return;
-    if (!confirm(`Yakin hapus tahun ${t.nama} dari pilihan?`)) return;
+    if (!t.id || tahunMenghapus.value) return;
+    tahunToDelete.value = t;
+    showConfirmTahun.value = true;
+    await nextTick();
+    tombolHapusTahun.value?.focus();
+};
+
+const batalHapusTahun = () => {
+    showConfirmTahun.value = false;
+    tahunToDelete.value = null;
+};
+
+const prosesHapusTahun = async () => {
+    const t = tahunToDelete.value;
+    if (!t) return;
+    showConfirmTahun.value = false;
+    tahunToDelete.value = null;
+    tahunMenghapus.value = t.nama;
+
     try {
-        await axios.delete(`/api/tahun/${t.id}`);
+        await Promise.all([
+            axios.delete(`/api/tahun/${t.id}`),
+            jeda(500)
+        ]);
         if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI; // kembali ke tahun berjalan
         await fetchTahun();
         tampilkanNotifikasi(`Tahun ${t.nama} berhasil dihapus.`, 'success');
-    } catch (e) { tampilkanNotifikasi('Gagal menghapus tahun.', 'error'); }
+    } catch (e) {
+        tampilkanNotifikasi('Gagal menghapus tahun.', 'error');
+    } finally {
+        tahunMenghapus.value = null;
+    }
 };
 
 // Jumlah perjalanan per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
@@ -1301,7 +1368,8 @@ const pintasanKeyboard = (e) => {
     }
     // Esc menutup jendela paling atas
     if (e.key === 'Escape') {
-        if (showPeringatan.value) tutupPeringatan();
+        if (showConfirmTahun.value) batalHapusTahun();
+        else if (showPeringatan.value) tutupPeringatan();
         else if (kelolaAktif.value) tutupKelola();
         else if (showKelolaTahun.value) showKelolaTahun.value = false;
         else if (showModal.value) tutupModal();
@@ -2076,7 +2144,7 @@ onUnmounted(() => {
 /* Kartu 4 (hijau): ikon hijau di kotak putih */
 .stats-grid .stat-card.stat-green .card-ico { background: #ffffff !important; color: #15803d !important; }
 
-.stats-grid .stat-card .stat-label { font-size: 0.85rem; }
+.stats-grid .stat-card .stat-label { font-size: 1.15rem; }
 .stats-grid .stat-card .stat-value { font-size: 1.4rem; }
 
 /* Ikon judul tabel: kotak putih dengan ikon biru tua */
@@ -2824,5 +2892,116 @@ onUnmounted(() => {
 .badge-blue:hover {
     transform: none !important;
     box-shadow: 0 4px 12px -6px rgba(79, 70, 229, 0.5) !important; /* kembali ke bayangan awal */
+}
+/* =====================================================================
+   ===== HAPUS EFEK TIMBUL PADA JENDELA TAMBAH/EDIT PERJALANAN =====
+   Hanya isi modal. Tombol "Tambah Perjalanan" di halaman utama tidak disentuh.
+   ===================================================================== */
+
+/* Kotak section (Waktu & sopir, Rute, Muatan, Biaya, Catatan) */
+.form-section {
+    transition: none !important;
+}
+.form-section:hover {
+    transform: none !important;
+    box-shadow: 0 8px 20px -16px rgba(37, 99, 235, 0.5) !important; /* bayangan awal */
+    border-color: #c7d9f7 !important;                                /* border awal */
+}
+
+/* Ikon section tidak membesar/miring lagi */
+.section-ico {
+    transition: none !important;
+}
+.form-section:hover .section-ico {
+    transform: none !important;
+}
+
+/* Kartu "Pendapatan Bersih" */
+.result-card {
+    transition: none !important;
+}
+.result-card:hover,
+.result-card.is-negative:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+/* =====================================================================
+   ===== ANIMASI HAPUS: MODAL KONFIRMASI, BARIS TABEL, BARIS TAHUN =====
+   ===================================================================== */
+
+/* ----- Modal konfirmasi (hapus perjalanan & hapus tahun) ----- */
+.overlay-confirm {
+    z-index: 1300; /* di atas modal Kelola tahun (1100) dan pop up peringatan (1200) */
+    animation: overlay-fade 0.2s ease-out;
+}
+@keyframes overlay-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.confirm-modal {
+    animation: confirm-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes confirm-pop {
+    from { opacity: 0; transform: translateY(16px) scale(0.94); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* Ikon peringatan bergoyang sekali saat modal muncul */
+.confirm-modal .icon-confirm { animation: icon-goyang 0.7s ease 0.2s both; }
+@keyframes icon-goyang {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.18) rotate(-8deg); }
+    65%  { transform: scale(0.96) rotate(5deg); }
+    100% { transform: none; }
+}
+
+/* Label tahun di modal konfirmasi */
+.tahun-chip {
+    display: inline-block; margin-bottom: 12px; padding: 4px 16px; border-radius: 999px;
+    font-size: 1.1rem; font-weight: 800; letter-spacing: 0.02em;
+    background: #fee2e2; color: #b91c1c; border: 1px solid #fecdd3;
+}
+
+/* ----- Baris tabel yang dihapus: memerah, bergeser, memudar ----- */
+.history-table tbody tr.row-removing { pointer-events: none; }
+.history-table tbody tr.row-removing td {
+    animation: row-hapus 0.55s cubic-bezier(0.55, 0, 0.7, 0.2) forwards;
+}
+@keyframes row-hapus {
+    0%   { opacity: 1; transform: none;               box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0); }
+    35%  { opacity: 1; transform: translateX(-6px);   box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22); }
+    100% { opacity: 0; transform: translateX(70px);   box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22); }
+}
+
+/* ----- Baris tahun di modal Kelola tahun: meluncur keluar lalu menciut ----- */
+.kelola-item { overflow: hidden; }
+.kelola-item.item-removing {
+    pointer-events: none;
+    animation: item-hapus 0.5s ease forwards;
+}
+@keyframes item-hapus {
+    0%   { opacity: 1; transform: none; max-height: 64px; background: #fff; }
+    40%  { opacity: 0.6; transform: translateX(24px); max-height: 64px; background: #fee2e2; }
+    100% { opacity: 0; transform: translateX(70px); max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0; background: #fee2e2; }
+}
+
+/* Hormati pengguna yang mematikan animasi */
+@media (prefers-reduced-motion: reduce) {
+    .overlay-confirm,
+    .confirm-modal,
+    .confirm-modal .icon-confirm,
+    .history-table tbody tr.row-removing td,
+    .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+}
+/* =====================================================================
+   ===== IKON PERINGATAN MODAL KONFIRMASI HAPUS: MERAH =====
+   ===================================================================== */
+.icon-confirm {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.45);
+}
+
+/* Header modal ikut kemerahan supaya serasi dengan ikonnya */
+.header-confirm {
+    background: #fff5f5;
+    border-bottom-color: #fecdd3;
 }
 </style>

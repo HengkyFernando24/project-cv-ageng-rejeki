@@ -120,16 +120,23 @@
 
         </div>
 
-        <!-- User Profile -->
-<div class="user-profile">
-    <div class="avatar">
-        <img :src="'/images/logo-cvv.png'" alt="Logo CV Ageng Rejeki" class="avatar-img" />
-    </div>
-    <div class="user-info">
-        <h4>Administrator</h4>
-        <span>CV Ageng Rejeki</span>
-    </div>
-</div>
+        <!-- User Profile + Tombol Logout -->
+        <div class="user-profile">
+            <div class="avatar">
+                <img :src="'/images/logo-cvv.png'" alt="Logo CV Ageng Rejeki" class="avatar-img" />
+            </div>
+            <div class="user-info">
+                <h4>Administrator</h4>
+                <span>CV Ageng Rejeki</span>
+            </div>
+            <button class="btn-logout" title="Keluar" @click="konfirmasiLogout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+            </button>
+        </div>
 
         <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
         <transition name="toast-anim">
@@ -173,6 +180,46 @@
                 </div>
             </div>
         </div>
+
+        <!-- ===== MODAL KONFIRMASI LOGOUT (DENGAN ANIMASI POP-UP) ===== -->
+        <transition name="modal-fade">
+            <div v-if="showLogoutModal" class="modal-overlay" @click.self="batalLogout">
+                <div class="modal-content logout-modal">
+                    <div class="modal-header header-logout">
+                        <span class="modal-icon icon-logout">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h3>Konfirmasi Keluar</h3>
+                            <p class="modal-sub">Sesi Anda akan segera berakhir.</p>
+                        </div>
+                    </div>
+                    <div class="modal-body text-center py-4">
+                        <div class="logout-illustration">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                        </div>
+                        <p class="text-confirm">Apakah Anda yakin ingin keluar dari sistem manajemen armada CV Ageng Rejeki?</p>
+                    </div>
+                    <div class="modal-actions">
+                        <button class="btn-cancel" @click="batalLogout" :disabled="isLoadingLogout">Batal</button>
+                        <button class="btn-danger" @click="prosesLogout" :disabled="isLoadingLogout">
+                            <span v-if="isLoadingLogout" class="btn-loading">
+                                <span class="spinner"></span> Keluar...
+                            </span>
+                            <span v-else>Ya, Keluar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
 
         <!-- MODAL FORM (TAMBAH & EDIT) -->
         <div v-if="showModal" class="modal-overlay" @click.self="tutupModal">
@@ -284,6 +331,49 @@ const prosesHapus = async () => {
     } finally {
         showConfirmModal.value = false;
         armadaToDelete.value = null;
+    }
+};
+// ----------------------------------------
+
+// --- LOGIKA MODAL KONFIRMASI LOGOUT ---
+const showLogoutModal = ref(false);
+const isLoadingLogout = ref(false);
+
+const konfirmasiLogout = () => {
+    showLogoutModal.value = true;
+};
+
+const batalLogout = () => {
+    if (isLoadingLogout.value) return;
+    showLogoutModal.value = false;
+};
+
+const prosesLogout = async () => {
+    isLoadingLogout.value = true;
+
+    try {
+        // Coba endpoint logout (Laravel/Sanctum)
+        await axios.post('/api/logout');
+    } catch (error) {
+        // Tetap lanjut logout di sisi client meski endpoint gagal
+        console.warn('Logout endpoint tidak tersedia, melanjutkan logout lokal.', error?.message);
+    } finally {
+        // Hapus token/session di sisi client
+        try {
+            localStorage.removeItem('token');
+            localStorage.removeItem('auth_token');
+            sessionStorage.clear();
+        } catch (_) { /* noop */ }
+
+        isLoadingLogout.value = false;
+        showLogoutModal.value = false;
+
+        tampilkanNotifikasi('Anda telah berhasil keluar.', 'success');
+
+        // Beri jeda singkat agar toast terlihat, lalu redirect
+        setTimeout(() => {
+            window.location.href = '/login';
+        }, 900);
     }
 };
 // ----------------------------------------
@@ -652,25 +742,51 @@ onUnmounted(() => {
 .avatar {
     width: 38px;
     height: 38px;
-    border-radius: 50%; /* Tetap berbentuk bulat */
+    border-radius: 50%;
     background-color: #fff;
     display: flex;
     justify-content: center;
     align-items: center;
     flex-shrink: 0;
-    overflow: hidden; /* Memastikan gambar tidak keluar dari lingkaran */
-    padding: 4px; /* Memberi jarak agar logo tidak menempel ke tepi */
+    overflow: hidden;
+    padding: 4px;
     box-sizing: border-box;
 }
-
-/* Tambahan CSS baru untuk gambarnya */
 .avatar-img {
     width: 100%;
     height: 100%;
-    object-fit: contain; /* Memastikan logo tidak gepeng/terpotong */
+    object-fit: contain;
 }
-.user-info h4 { margin: 0; font-size: 0.9rem; font-weight: 700; }
-.user-info span { font-size: 0.75rem; opacity: 0.8; }
+.user-info { flex: 1; min-width: 0; }
+.user-info h4 { margin: 0; font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-info span { font-size: 0.75rem; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+/* ===== TOMBOL LOGOUT DI PROFIL ===== */
+.btn-logout {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+.btn-logout:hover {
+    background-color: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: 0 6px 14px -4px rgba(239, 68, 68, 0.55);
+}
+.btn-logout:active { transform: scale(0.96); }
+.btn-logout:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.btn-logout svg { width: 17px; height: 17px; }
 
 /* ===== NOTIFIKASI TOAST CUSTOM ===== */
 .custom-toast {
@@ -769,8 +885,80 @@ onUnmounted(() => {
 .text-center { text-align: center; }
 .text-confirm { font-size: 0.9rem; color: #334155; line-height: 1.5; margin: 0; font-weight: 500; }
 
-.btn-danger { background-color: #EF4444; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease; }
-.btn-danger:hover { background-color: #DC2626; }
+.btn-danger { background-color: #EF4444; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35); transition: background-color 0.15s ease, transform 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-danger:hover:not(:disabled) { background-color: #DC2626; }
+.btn-danger:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* ===== Modal Logout (dengan animasi pop-up) ===== */
+.logout-modal {
+    width: 380px;
+    animation: logout-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes logout-pop {
+    0%   { opacity: 0; transform: scale(0.7) translateY(28px); }
+    55%  { opacity: 1; transform: scale(1.04) translateY(-4px); }
+    75%  { transform: scale(0.985) translateY(1px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.header-logout {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecdd3 100%);
+    border-bottom: 1px solid #fca5a5;
+}
+.icon-logout {
+    background: #ef4444;
+    box-shadow: 0 4px 10px -2px rgba(239, 68, 68, 0.5);
+    animation: logout-icon-pulse 1.8s ease-in-out infinite;
+}
+@keyframes logout-icon-pulse {
+    0%, 100% { box-shadow: 0 4px 10px -2px rgba(239, 68, 68, 0.5), 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    50%      { box-shadow: 0 4px 10px -2px rgba(239, 68, 68, 0.5), 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+.header-logout h3 { color: #991B1B; }
+.header-logout .modal-sub { color: #b91c1c; }
+
+.logout-illustration {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #dc2626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: logout-illustration-float 2.4s ease-in-out infinite;
+}
+.logout-illustration svg { width: 32px; height: 32px; }
+@keyframes logout-illustration-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+}
+
+/* Transisi overlay (fade) untuk modal logout */
+.modal-fade-enter-active { transition: opacity 0.25s ease; }
+.modal-fade-leave-active { transition: opacity 0.2s ease; }
+.modal-fade-enter-from,
+.modal-fade-leave-to { opacity: 0; }
+.modal-fade-leave-active .logout-modal {
+    animation: logout-pop-out 0.2s ease forwards;
+}
+@keyframes logout-pop-out {
+    to { opacity: 0; transform: scale(0.9) translateY(10px); }
+}
+
+/* Spinner loading */
+.btn-loading { display: inline-flex; align-items: center; gap: 8px; }
+.spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ===== Modal Tambah/Edit (Primary) ===== */
 .modal-header {
@@ -816,7 +1004,8 @@ onUnmounted(() => {
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid #e2e8f0; margin-top: 8px; }
 .btn-cancel { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; transition: background-color 0.15s ease; }
-.btn-cancel:hover { background-color: #f1f5f9; }
+.btn-cancel:hover:not(:disabled) { background-color: #f1f5f9; }
+.btn-cancel:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-save { background-color: #2563eb; color: white; border: none; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; font-family: inherit; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); transition: background-color 0.15s ease; }
 .btn-save:hover { background-color: #1d4ed8; }
 </style>

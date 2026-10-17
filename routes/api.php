@@ -10,27 +10,37 @@ use App\Http\Controllers\AsalController;
 use App\Http\Controllers\TujuanController;
 use App\Http\Controllers\TahunController;
 use App\Http\Controllers\KategoriServisController;
+use App\Http\Controllers\AuthController;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Rute yang BISA diakses tanpa login (Public)
+Route::post('/login', [AuthController::class, 'login']);
 
+// Rute yang WAJIB login (Protected)
+Route::middleware('auth:sanctum')->group(function () {
+    
+    // Auth & User
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
 
-Route::get('/armadas', [ArmadaController::class, 'index']);
-Route::post('/armadas', [ArmadaController::class, 'store']);
-Route::put('/armadas/{id}', [ArmadaController::class, 'update']);
-Route::delete('/armadas/{id}', [ArmadaController::class, 'destroy']);
+    // Rute Armada
+    Route::get('/armadas', [ArmadaController::class, 'index']);
+    Route::post('/armadas', [ArmadaController::class, 'store']);
+    Route::put('/armadas/{id}', [ArmadaController::class, 'update']);
+    Route::delete('/armadas/{id}', [ArmadaController::class, 'destroy']);
 
-// Rute BARU untuk History Mobil
-Route::get('/history-mobil', [HistoryMobilController::class, 'index']);
-Route::post('/history-mobil', [HistoryMobilController::class, 'store']);
-Route::put('/history-mobil/{id}', [HistoryMobilController::class, 'update']);
-Route::delete('/history-mobil/{id}', [HistoryMobilController::class, 'destroy']);
+    // Rute History Mobil
+    Route::get('/history-mobil', [HistoryMobilController::class, 'index']);
+    Route::post('/history-mobil', [HistoryMobilController::class, 'store']);
+    Route::put('/history-mobil/{id}', [HistoryMobilController::class, 'update']);
+    Route::delete('/history-mobil/{id}', [HistoryMobilController::class, 'destroy']);
 
-// Gunakan apiResource agar lebih ringkas
-Route::apiResource('rekap-servis', RekapServisController::class);
-Route::apiResource('kategori-servis', KategoriServisController::class); // Diubah jadi apiResource agar seragam
-Route::apiResource('muatan', MuatanController::class);
-Route::apiResource('asal', AsalController::class);
-Route::apiResource('tujuan', TujuanController::class);
-Route::apiResource('tahun', TahunController::class);
+    // Rute Resource Lainnya
+    Route::apiResource('rekap-servis', RekapServisController::class);
+    Route::apiResource('kategori-servis', KategoriServisController::class); 
+    Route::apiResource('muatan', MuatanController::class);
+    Route::apiResource('asal', AsalController::class);
+    Route::apiResource('tujuan', TujuanController::class);
+    Route::apiResource('tahun', TahunController::class);
+});

@@ -1,30 +1,43 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import MainLayout from '../Layouts/MainLayout.vue';
 
-// Import Halaman Utama
+// KEMBALIKAN KE PATH ASLI: File ini ada langsung di dalam folder 'Pages'
+import Login from '../Pages/Login.vue'; 
 import Dashboard from '../Pages/Dashboard.vue';
-
 import Rincian from '../Pages/Rincian.vue';
 
-// Import Halaman-halaman dari folder Armada
-
+// File ini yang benar-benar ada di dalam folder 'Armada'
 import HistoryMobil from '../Pages/Armada/HistoryMobil.vue';
 import RekapServis from '../Pages/Armada/RekapServis.vue';
 import Laporan from '../Pages/Armada/Laporan.vue';
 
 const routes = [
+    // --- RUTE LOGIN ---
+    {
+        path: '/login',
+        name: 'Login',
+        component: Login,
+        meta: { requiresAuth: false } 
+    },
+
+    // --- RUTE UTAMA ---
     {
         path: '/',
-        component: MainLayout, // Semua halaman dibungkus oleh Sidebar & Header
+        component: MainLayout, 
+        meta: { requiresAuth: true }, 
         children: [
+            // Jika user buka web awal '/', langsung arahkan ke '/dashboard'
             {
                 path: '',
+                redirect: '/dashboard'
+            },
+            // Path dashboard yang dicari oleh Login.vue
+            {
+                path: 'dashboard', 
                 name: 'Dashboard',
                 component: Dashboard
             },
             // --- RUTE ARMADA ---
-            
-             
             {
                 path: 'armada/history',
                 name: 'HistoryMobil',
@@ -40,14 +53,16 @@ const routes = [
                 name: 'Laporan',
                 component: Laporan
             },
-            // -------------------
-            
             {
                 path: 'rincian',
                 name: 'Rincian',
                 component: Rincian
             },
-            { path: 'armada/:nopol', name: 'HistoryMobil', component: HistoryMobil },
+            { 
+                path: 'armada/:nopol', 
+                name: 'DetailHistoryMobil', 
+                component: HistoryMobil 
+            },
         ]
     }
 ];
@@ -55,6 +70,18 @@ const routes = [
 const router = createRouter({
     history: createWebHistory(),
     routes,
+});
+
+// --- Route Guard ---
+router.beforeEach((to, from) => {
+    const isAuthenticated = localStorage.getItem('auth_token');
+
+    if (to.meta.requiresAuth && !isAuthenticated) {
+        return { name: 'Login' }; 
+    } 
+    else if (to.name === 'Login' && isAuthenticated) {
+        return { name: 'Dashboard' };
+    } 
 });
 
 export default router;

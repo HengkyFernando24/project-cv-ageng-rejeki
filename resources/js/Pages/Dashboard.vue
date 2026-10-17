@@ -254,7 +254,7 @@ onUnmounted(() => {
     <div class="bg-[linear-gradient(135deg,#1e3a8a,#1d4ed8_55%,#3b82f6)] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center text-white shadow-lg">
       <div class="space-y-3">
         <span class="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">
-          Desa Sidomulyo | BK 9, Belitang (Ogan Komering Ulu Timur, Sumatra Selatan)
+          Desa Sidomulyo | BK 9, Belitang Ogan Komering Ulu Timur, Sumatra Selatan
         </span>
         <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide">
           Ringkasan Operasional CV Ageng Rejeki

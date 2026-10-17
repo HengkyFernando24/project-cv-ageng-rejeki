@@ -1,10 +1,11 @@
 import axios from 'axios';
 import { ref, computed } from 'vue';
 
-const KUNCI_TOKEN = 'ageng_rejeki_token';
-const KUNCI_USER = 'ageng_rejeki_user';
+// 1. SAMAKAN KUNCI DENGAN Login.vue DAN router/index.js
+const KUNCI_TOKEN = 'auth_token'; 
+const KUNCI_USER = 'user_data';
 
-// ===== Penyimpanan browser (aman bila localStorage tidak tersedia) =====
+// ===== Penyimpanan browser =====
 const baca = (kunci) => {
   try { return localStorage.getItem(kunci); } catch { return null; }
 };
@@ -12,7 +13,7 @@ const tulis = (kunci, nilai) => {
   try {
     if (nilai === null) localStorage.removeItem(kunci);
     else localStorage.setItem(kunci, nilai);
-  } catch { /* penyimpanan browser tidak tersedia */ }
+  } catch { }
 };
 const urai = (teks) => {
   try { return JSON.parse(teks); } catch { return null; }
@@ -23,7 +24,7 @@ export const token = ref(baca(KUNCI_TOKEN) || '');
 export const pengguna = ref(urai(baca(KUNCI_USER)));
 export const sudahLogin = computed(() => token.value !== '');
 
-// ===== Header axios: semua request /api otomatis membawa token =====
+// ===== Header axios otomatis =====
 axios.defaults.headers.common.Accept = 'application/json';
 
 const pasangHeader = () => {
@@ -52,9 +53,7 @@ const keHalamanLogin = () => {
 };
 
 // ===== Dukungan fetch() bawaan browser =====
-// Bila ada halaman yang memakai fetch() (bukan axios), request ke /api tetap membawa token.
 const fetchAsli = window.fetch.bind(window);
-
 const alamatFetch = (input) => {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.href;
@@ -78,11 +77,12 @@ window.fetch = async (input, init = {}) => {
 };
 
 // ===== Aksi =====
-export const login = async (username, password) => {
-  const { data } = await axios.post('/api/login', { username, password });
-  token.value = data.token;
+// 2. SESUAIKAN DENGAN CONTROLLER LARAVEL (Gunakan 'name' dan 'access_token')
+export const login = async (name, password) => {
+  const { data } = await axios.post('/api/login', { name, password });
+  token.value = data.access_token; // Diambil dari Sanctum return
   pengguna.value = data.user;
-  tulis(KUNCI_TOKEN, data.token);
+  tulis(KUNCI_TOKEN, data.access_token);
   tulis(KUNCI_USER, JSON.stringify(data.user));
   pasangHeader();
 };
@@ -90,13 +90,24 @@ export const login = async (username, password) => {
 export const logout = async () => {
   try {
     await axios.post('/api/logout');
-  } catch { /* token mungkin sudah kedaluwarsa, tetap lanjut keluar */ }
+  } catch { }
   hapus();
 };
 
-// Bila server menjawab 401 (token tidak valid / kedaluwarsa), kembalikan ke halaman login
+// ===== Interceptor Axios =====
 export const pasangInterceptor = (router) => {
   routerAktif = router;
+
+  // 3. TAMBAHKAN REQUEST INTERCEPTOR (Penting untuk mencegah 401 saat refresh)
+  axios.interceptors.request.use(config => {
+    const currentToken = baca(KUNCI_TOKEN);
+    if (currentToken) {
+      config.headers.Authorization = `Bearer ${currentToken}`;
+    }
+    return config;
+  }, error => Promise.reject(error));
+
+  // Response Interceptor bawaan Anda (sudah benar)
   axios.interceptors.response.use(
     (respons) => respons,
     (galat) => {

@@ -1,26 +1,29 @@
+```vue
 <template>
     <div class="layout-container">
-        <!-- Panggil Sidebar (Diberi class no-print agar hilang saat dicetak) -->
+        <!-- Sidebar -->
         <Sidebar class="no-print" />
 
         <!-- Area Konten Sebelah Kanan -->
         <div class="main-content">
+<<<<<<< HEAD
              
             <!-- ====== BAGIAN HEADER (Diberi class no-print agar hilang saat dicetak) ====== -->
             <!-- Tambahkan class dinamis 'is-scrolled' berdasarkan nilai state -->
+=======
+
+            <!-- HEADER -->
+>>>>>>> 8e3452fb152a26447d49cc8e35ab9aa5cb155cfa
             <header class="header no-print" :class="{ 'is-scrolled': isScrolled }">
-                <!-- Bagian Kiri: Judul dan Subjudul -->
                 <div class="header-left">
                     <h1 class="header-title">MANAJEMEN ARMADA CV AGENG REJEKI</h1>
                     <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap dan Biaya Operasional dalam Satu Ruang</p>
                 </div>
 
-                <!-- Bagian Kanan: Sapaan & Waktu -->
                 <div class="header-right">
-
-                    <!-- 0. Sapaan Otomatis (Pagi/Siang/Sore/Malam) sesuai jam perangkat pengguna -->
+                    <!-- Sapaan Otomatis -->
                     <div class="greeting-widget" :class="`greet-${greeting.key}`" :title="`${greeting.title}!`">
-                        <!-- Ikon Pagi (matahari terbit) -->
+                        <!-- Ikon Pagi -->
                         <svg v-if="greeting.key === 'pagi'" class="greeting-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17 18a5 5 0 0 0-10 0"></path>
                             <line x1="12" y1="2" x2="12" y2="9"></line>
@@ -31,7 +34,8 @@
                             <line x1="23" y1="22" x2="1" y2="22"></line>
                             <polyline points="8 6 12 2 16 6"></polyline>
                         </svg>
-                        <!-- Ikon Siang (matahari) -->
+
+                        <!-- Ikon Siang -->
                         <svg v-else-if="greeting.key === 'siang'" class="greeting-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="5"></circle>
                             <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -43,7 +47,8 @@
                             <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
                             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
                         </svg>
-                        <!-- Ikon Sore (matahari terbenam) -->
+
+                        <!-- Ikon Sore -->
                         <svg v-else-if="greeting.key === 'sore'" class="greeting-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17 18a5 5 0 0 0-10 0"></path>
                             <line x1="12" y1="9" x2="12" y2="2"></line>
@@ -54,7 +59,8 @@
                             <line x1="23" y1="22" x2="1" y2="22"></line>
                             <polyline points="16 5 12 9 8 5"></polyline>
                         </svg>
-                        <!-- Ikon Malam (bulan) -->
+
+                        <!-- Ikon Malam -->
                         <svg v-else class="greeting-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                         </svg>
@@ -65,28 +71,27 @@
                         </div>
                     </div>
 
-                    <!-- 1. Tanggal & Waktu Live (Berjalan per detik) -->
+                    <!-- Tanggal dan Waktu -->
                     <div class="header-datetime">
                         <svg class="time-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"></circle>
                             <polyline points="12 6 12 12 16 14"></polyline>
                         </svg>
+
                         <div class="datetime-text">
                             <span class="time">{{ currentTime }}</span>
                             <span class="date">{{ currentDate }}</span>
                         </div>
                     </div>
-
                 </div>
             </header>
-            <!-- ====== AKHIR BAGIAN HEADER ====== -->
 
-            <!-- Di sinilah Halaman (Pages) akan dimunculkan dan di-scroll -->
+            <!-- Area Halaman -->
             <div class="page-content" @scroll="handleScroll">
                 <router-view></router-view>
             </div>
-            
-            <!-- ====== BAGIAN FOOTER ====== -->
+
+            <!-- FOOTER -->
             <footer class="app-footer no-print">
                 <p>Copyright &copy; {{ currentYear }} CV AGENG REJEKI x INFORMATIKA ANGKATAN 2023 UNIVERSITAS NURUL HUDA</p>
             </footer>
@@ -99,88 +104,79 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import Sidebar from '../Components/Sidebar.vue';
 
-// --- State untuk mendeteksi scroll ---
+// State Scroll
 const isScrolled = ref(false);
 
-// Fungsi yang dipanggil saat area konten di-scroll
 const handleScroll = (e) => {
-    // Jika scroll dari atas lebih dari 10px, set true (munculkan bayangan)
-    if (e.target.scrollTop > 10) {
-        isScrolled.value = true;
-    } else {
-        isScrolled.value = false;
-    }
+    isScrolled.value = e.target.scrollTop > 10;
 };
 
-// --- Tahun Dinamis untuk Footer ---
+// Tahun Footer
 const currentYear = new Date().getFullYear();
 
-// --- Logika Sapaan Berdasarkan Jam ---
-// Pagi  : 05.00 - 10.59
-// Siang : 11.00 - 14.59
-// Sore  : 15.00 - 17.59
-// Malam : 18.00 - 04.59
+// Sapaan Berdasarkan Waktu
 const getGreeting = (hour) => {
     if (hour >= 5 && hour < 11) {
-        return { key: 'pagi', title: 'Selamat Pagi', sub: 'Semangat Memulai Hari!' };
+        return { key: 'pagi', title: 'Selamat Pagi', sub: 'Semangat Memulai Hari' };
     }
+
     if (hour >= 11 && hour < 15) {
-        return { key: 'siang', title: 'Selamat Siang', sub: 'Tetap Semangat Bekerja!' };
+        return { key: 'siang', title: 'Selamat Siang', sub: 'Tetap Semangat Bekerja' };
     }
+
     if (hour >= 15 && hour < 18) {
         return { key: 'sore', title: 'Selamat Sore', sub: 'Sebentar Lagi Waktunya Pulang' };
     }
+
     return { key: 'malam', title: 'Selamat Malam', sub: 'Terima Kasih Atas Kerja Kerasnya' };
 };
 
 const greeting = ref(getGreeting(new Date().getHours()));
 
-// --- Logika Tanggal & Jam Live ---
+// Tanggal dan Jam Live
 const currentTime = ref('');
 const currentDate = ref('');
 let timer = null;
 
 const updateTime = () => {
     const now = new Date();
-    
-    // Format Jam dengan Detik (Misal: 14:30:45)
-    currentTime.value = now.toLocaleTimeString('id-ID', { 
-        hour: '2-digit', 
+
+    currentTime.value = now.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
         minute: '2-digit',
         second: '2-digit'
-    }).replace(/\./g, ':'); // Beberapa browser memakai titik, ini diubah ke titik dua (:) semua
+    }).replace(/\./g, ':');
 
-    // Format Tanggal dengan Hari (Misal: Senin, 12 Okt 2026)
-    currentDate.value = now.toLocaleDateString('id-ID', { 
-        weekday: 'long', // Menambahkan nama hari
-        day: 'numeric', 
-        month: 'short', 
-        year: 'numeric' 
+    currentDate.value = now.toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
     });
 
-    // Perbarui sapaan otomatis (ikut berganti jika pengguna membiarkan halaman terbuka lintas waktu)
     const newGreeting = getGreeting(now.getHours());
+
     if (newGreeting.key !== greeting.value.key) {
         greeting.value = newGreeting;
     }
 };
 
 onMounted(() => {
-    updateTime(); // Panggil sekali saat dimuat
-    timer = setInterval(updateTime, 1000); // Perbarui setiap 1 detik (1000 ms)
+    updateTime();
+    timer = setInterval(updateTime, 1000);
 });
 
 onUnmounted(() => {
-    if (timer) clearInterval(timer); // Bersihkan timer jika komponen ditutup
+    if (timer) clearInterval(timer);
 });
 </script>
 
 <style scoped>
-/* Pengaturan Layout Utama */
+/* Layout Utama */
 .layout-container {
     display: flex;
     height: 100vh;
-    overflow: hidden; 
+    overflow: hidden;
     font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     background-color: #F4F6F9;
 }
@@ -191,33 +187,32 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     height: 100vh;
+    min-width: 0;
 }
 
-/* ====== STYLING UNTUK HEADER ====== */
+/* Header */
 .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    
-    /* KUNCI PENGATURAN POSISI (PADDING) */
-    /* Urutan: Atas, Kanan, Bawah, Kiri. Jarak kiri diperbesar jadi 62px */
-    padding: 16px 50px 16px 62px; 
-    
+    padding: 16px 50px 16px 62px;
     background-color: #F4F6F9;
     border-bottom: 1px solid #E2E8F0;
-    flex-shrink: 0; 
+    flex-shrink: 0;
     z-index: 10;
     transition: box-shadow 0.3s ease;
 }
 
 .header.is-scrolled {
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
-/* Bagian Kiri */
+/* Bagian Kiri Header */
 .header-left {
     min-width: 0;
 }
+
 .header-title {
     margin: 0;
     font-size: 22px;
@@ -225,6 +220,7 @@ onUnmounted(() => {
     color: #0F1C35;
     letter-spacing: -0.5px;
 }
+
 .header-subtitle {
     margin: 4px 0 0 0;
     font-size: 13px;
@@ -232,7 +228,7 @@ onUnmounted(() => {
     font-weight: 500;
 }
 
-/* Bagian Kanan */
+/* Bagian Kanan Header */
 .header-right {
     display: flex;
     align-items: center;
@@ -243,7 +239,6 @@ onUnmounted(() => {
 
 /* Widget Sapaan */
 .greeting-widget {
-    /* Warna default (Pagi). Diganti otomatis oleh class .greet-* di bawah */
     --g-bg: #ECFDF5;
     --g-border: #D1FAE5;
     --g-icon: #10B981;
@@ -257,25 +252,29 @@ onUnmounted(() => {
     border: 1px solid var(--g-border);
     padding: 8px 14px;
     border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
     transition: background-color 0.4s ease, border-color 0.4s ease;
 }
+
 .greeting-icon {
     width: 22px;
     height: 22px;
     flex-shrink: 0;
     color: var(--g-icon);
 }
+
 .greeting-text {
     display: flex;
     flex-direction: column;
 }
+
 .greeting-title {
     font-size: 13px;
     font-weight: 700;
     color: var(--g-title);
     line-height: 1.2;
 }
+
 .greeting-sub {
     font-size: 11px;
     font-weight: 600;
@@ -283,7 +282,7 @@ onUnmounted(() => {
     line-height: 1.2;
 }
 
-/* Warna sapaan per waktu */
+/* Warna Sapaan */
 .greet-pagi {
     --g-bg: #ECFDF5;
     --g-border: #D1FAE5;
@@ -291,6 +290,7 @@ onUnmounted(() => {
     --g-title: #047857;
     --g-sub: #059669;
 }
+
 .greet-siang {
     --g-bg: #EFF6FF;
     --g-border: #DBEAFE;
@@ -298,6 +298,7 @@ onUnmounted(() => {
     --g-title: #1E40AF;
     --g-sub: #3B82F6;
 }
+
 .greet-sore {
     --g-bg: #FFF1F2;
     --g-border: #FFE4E6;
@@ -305,6 +306,7 @@ onUnmounted(() => {
     --g-title: #BE123C;
     --g-sub: #E11D48;
 }
+
 .greet-malam {
     --g-bg: #EEF2FF;
     --g-border: #E0E7FF;
@@ -323,19 +325,22 @@ onUnmounted(() => {
     border: 1px solid #E2E8F0;
     padding: 8px 14px;
     border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-    min-width: 140px; 
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    min-width: 140px;
 }
+
 .time-icon {
     width: 20px;
     height: 20px;
     color: #2563EB;
     flex-shrink: 0;
 }
+
 .datetime-text {
     display: flex;
     flex-direction: column;
 }
+
 .datetime-text .time {
     font-size: 14px;
     font-weight: 800;
@@ -343,6 +348,7 @@ onUnmounted(() => {
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
+
 .datetime-text .date {
     font-size: 11px;
     font-weight: 600;
@@ -350,40 +356,55 @@ onUnmounted(() => {
     line-height: 1.2;
 }
 
-/* Layar lebih sempit: sembunyikan kalimat kecil di sapaan agar header tidak sesak */
+/* Responsif Header */
 @media (max-width: 1366px) {
     .greeting-sub {
         display: none;
     }
 }
 
-/* Area Konten Bawah (YANG BISA DI-SCROLL) */
+/* Area Konten */
 .page-content {
     padding: 30px;
-    background-color: #ffffff;
-    flex: 1; 
-    overflow-y: auto; 
+    background-color: #FFFFFF;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
-/* ====== STYLING FOOTER ====== */
+/* Footer */
 .app-footer {
+    position: relative;
     text-align: center;
     padding: 12px 20px;
     background-color: #F4F6F9;
-    border-top: 1px solid #E2E8F0;
+    border-top: none;
     color: #64748B;
     font-size: 13px;
     font-weight: 600;
-    flex-shrink: 0; 
+    flex-shrink: 0;
 }
+
+/* Garis Biru Tipis Dekoratif di Atas Footer */
+.app-footer::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0px;
+    background-color: #2563EB;
+    pointer-events: none;
+}
+
 .app-footer p {
     margin: 0;
     letter-spacing: 0.5px;
 }
 
-/* ====== TAMBAHAN KHUSUS MODE PRINT / CETAK ====== */
+/* Mode Print / Cetak */
 @media print {
-    .header, 
+    .header,
     aside,
     .no-print {
         display: none !important;
@@ -392,13 +413,13 @@ onUnmounted(() => {
     .main-content {
         margin-left: 0 !important;
         width: 100% !important;
-        height: auto !important; 
+        height: auto !important;
     }
 
     .page-content {
         padding: 0 !important;
         background-color: transparent !important;
-        overflow-y: visible !important; 
+        overflow-y: visible !important;
     }
 
     @page {
@@ -407,3 +428,4 @@ onUnmounted(() => {
     }
 }
 </style>
+```

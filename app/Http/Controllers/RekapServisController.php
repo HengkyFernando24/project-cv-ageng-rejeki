@@ -57,7 +57,7 @@ class RekapServisController extends Controller
             'tarif_jasa'   => 'nullable|integer|min:0',
             'keterangan'   => 'nullable|string|max:255',
         ]);
-
+   
         $data['nopol']        = trim($data['nopol']);
         $data['harga_barang'] = (int) ($data['harga_barang'] ?? 0);
         $data['tarif_jasa']   = (int) ($data['tarif_jasa'] ?? 0);

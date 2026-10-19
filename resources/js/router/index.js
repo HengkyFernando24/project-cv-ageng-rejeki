@@ -2,7 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 import MainLayout from '../Layouts/MainLayout.vue';
 
 // KEMBALIKAN KE PATH ASLI: File ini ada langsung di dalam folder 'Pages'
-import Login from '../Pages/Login.vue'; 
+import Login from '../Pages/Login.vue';
+import GantiPassword from "../Pages/GantiPassword.vue"; 
 import Dashboard from '../Pages/Dashboard.vue';
 import Rincian from '../Pages/Rincian.vue';
 
@@ -19,7 +20,12 @@ const routes = [
         component: Login,
         meta: { requiresAuth: false } 
     },
-
+// di dalam children MainLayout (atau array routes):
+{
+    path: "/ganti-password",
+    name: "ganti-password",
+    component: GantiPassword,
+},
     // --- RUTE UTAMA ---
     {
         path: '/',

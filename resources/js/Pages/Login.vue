@@ -40,7 +40,7 @@
                 </div>
                 <h2 class="login-title">CV Ageng Rejeki</h2>
                 <p class="login-subtitle">
-                    Silakan masuk ke panel manajemen armada
+                    Silakan Masuk ke Sistem Manajemen Armada
                 </p>
             </div>
 
@@ -285,11 +285,13 @@ const handleLogin = async () => {
             router.push("/dashboard");
         }, 1500);
     } catch (error) {
-        if (error.response && error.response.status === 401) {
-            errorMessage.value = error.response.data.message;
-        } else {
-            errorMessage.value = "Terjadi kesalahan pada server.";
-        }
+    if (error.response?.status === 401 || error.response?.status === 422) {
+        errorMessage.value = error.response.data.message;
+    } else if (error.response?.status === 429) {
+        errorMessage.value = "Terlalu banyak percobaan, coba lagi sebentar.";
+    } else {
+        errorMessage.value = "Terjadi kesalahan pada server.";
+    }
     } finally {
         isLoading.value = false;
     }
@@ -299,6 +301,7 @@ const handleLogin = async () => {
 <style scoped>
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
+/* ============ WRAPPER & BACKGROUND ============ */
 .login-wrapper {
     min-height: 100vh;
     display: flex;
@@ -310,14 +313,19 @@ const handleLogin = async () => {
     padding: 20px;
     background: linear-gradient(
         135deg,
-        #0284c7 0%,
-        #0077b6 40%,
-        #005580 75%,
-        #003d66 100%
+        #0a2540 0%,
+        #0b4a8f 45%,
+        #0ea5e9 100%
     );
+    background-size: 200% 200%;
+    animation: bgShift 14s ease-in-out infinite alternate;
 }
 
-/* Background Network & Wave Animation */
+@keyframes bgShift {
+    from { background-position: 0% 50%; }
+    to   { background-position: 100% 50%; }
+}
+
 .network-bg {
     position: absolute;
     inset: 0;
@@ -329,24 +337,24 @@ const handleLogin = async () => {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(
-            to right,
-            rgba(255, 255, 255, 0.08) 1px,
-            transparent 1px
-        ),
-        linear-gradient(
-            to bottom,
-            rgba(255, 255, 255, 0.08) 1px,
-            transparent 1px
-        );
-    background-size: 36px 36px;
+        linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(circle at center, #000 20%, transparent 75%);
+    mask-image: radial-gradient(circle at center, #000 20%, transparent 75%);
+    animation: gridDrift 20s linear infinite;
 }
 
+@keyframes gridDrift {
+    to { background-position: 40px 40px; }
+}
+
+/* kurangi kabut agar warna tidak pudar */
 .wave {
     position: absolute;
     width: 200%;
     height: 200%;
-    opacity: 0.3;
+    opacity: 0.18;
     border-radius: 40%;
     top: -50%;
     left: -50%;
@@ -358,20 +366,16 @@ const handleLogin = async () => {
 }
 
 .wave-2 {
-    background: radial-gradient(circle, #0284c7 0%, transparent 65%);
+    background: radial-gradient(circle, #0ea5e9 0%, transparent 65%);
     animation: rotateWave 28s infinite linear reverse;
 }
 
 @keyframes rotateWave {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
 }
 
-/* Ambient Floating Bubbles */
+/* ============ AMBIENT BUBBLES ============ */
 .ambient-bubbles {
     position: absolute;
     inset: 0;
@@ -383,120 +387,39 @@ const handleLogin = async () => {
     bottom: -60px;
     background: radial-gradient(
         circle at 30% 30%,
-        rgba(255, 255, 255, 0.85),
-        rgba(56, 189, 248, 0.4)
+        rgba(255, 255, 255, 0.6),
+        rgba(56, 189, 248, 0.25)
     );
-    border: 1px solid rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.45);
     border-radius: 50%;
     box-shadow:
-        0 0 20px rgba(255, 255, 255, 0.5),
-        inset 0 0 10px rgba(255, 255, 255, 0.8);
+        0 0 20px rgba(125, 211, 252, 0.35),
+        inset 0 0 10px rgba(255, 255, 255, 0.5);
     animation: floatAmbient 10s infinite ease-in-out;
 }
 
-.ambient-bubble:nth-child(1) {
-    left: 8%;
-    width: 44px;
-    height: 44px;
-    animation-duration: 9s;
-    animation-delay: 0s;
-}
-.ambient-bubble:nth-child(2) {
-    left: 18%;
-    width: 24px;
-    height: 24px;
-    animation-duration: 13s;
-    animation-delay: 2s;
-}
-.ambient-bubble:nth-child(3) {
-    left: 32%;
-    width: 52px;
-    height: 52px;
-    animation-duration: 10s;
-    animation-delay: 4s;
-}
-.ambient-bubble:nth-child(4) {
-    left: 48%;
-    width: 32px;
-    height: 32px;
-    animation-duration: 12s;
-    animation-delay: 1s;
-}
-.ambient-bubble:nth-child(5) {
-    left: 62%;
-    width: 58px;
-    height: 58px;
-    animation-duration: 14s;
-    animation-delay: 3s;
-}
-.ambient-bubble:nth-child(6) {
-    left: 74%;
-    width: 28px;
-    height: 28px;
-    animation-duration: 8s;
-    animation-delay: 5s;
-}
-.ambient-bubble:nth-child(7) {
-    left: 84%;
-    width: 48px;
-    height: 48px;
-    animation-duration: 11s;
-    animation-delay: 2s;
-}
-.ambient-bubble:nth-child(8) {
-    left: 93%;
-    width: 36px;
-    height: 36px;
-    animation-duration: 9s;
-    animation-delay: 6s;
-}
-.ambient-bubble:nth-child(9) {
-    left: 4%;
-    width: 28px;
-    height: 28px;
-    animation-duration: 15s;
-    animation-delay: 3s;
-}
-.ambient-bubble:nth-child(10) {
-    left: 40%;
-    width: 22px;
-    height: 22px;
-    animation-duration: 10s;
-    animation-delay: 7s;
-}
-.ambient-bubble:nth-child(11) {
-    left: 56%;
-    width: 40px;
-    height: 40px;
-    animation-duration: 12s;
-    animation-delay: 4s;
-}
-.ambient-bubble:nth-child(12) {
-    left: 78%;
-    width: 26px;
-    height: 26px;
-    animation-duration: 8s;
-    animation-delay: 1s;
-}
+.ambient-bubble:nth-child(1)  { left: 8%;  width: 44px; height: 44px; animation-duration: 9s;  animation-delay: 0s; }
+.ambient-bubble:nth-child(2)  { left: 18%; width: 24px; height: 24px; animation-duration: 13s; animation-delay: 2s; }
+.ambient-bubble:nth-child(3)  { left: 32%; width: 52px; height: 52px; animation-duration: 10s; animation-delay: 4s; }
+.ambient-bubble:nth-child(4)  { left: 48%; width: 32px; height: 32px; animation-duration: 12s; animation-delay: 1s; }
+.ambient-bubble:nth-child(5)  { left: 62%; width: 58px; height: 58px; animation-duration: 14s; animation-delay: 3s; }
+.ambient-bubble:nth-child(6)  { left: 74%; width: 28px; height: 28px; animation-duration: 8s;  animation-delay: 5s; }
+.ambient-bubble:nth-child(7)  { left: 84%; width: 48px; height: 48px; animation-duration: 11s; animation-delay: 2s; }
+.ambient-bubble:nth-child(8)  { left: 93%; width: 36px; height: 36px; animation-duration: 9s;  animation-delay: 6s; }
+.ambient-bubble:nth-child(9)  { left: 4%;  width: 28px; height: 28px; animation-duration: 15s; animation-delay: 3s; }
+.ambient-bubble:nth-child(10) { left: 40%; width: 22px; height: 22px; animation-duration: 10s; animation-delay: 7s; }
+.ambient-bubble:nth-child(11) { left: 56%; width: 40px; height: 40px; animation-duration: 12s; animation-delay: 4s; }
+.ambient-bubble:nth-child(12) { left: 78%; width: 26px; height: 26px; animation-duration: 8s;  animation-delay: 1s; }
 
 @keyframes floatAmbient {
-    0% {
-        transform: translateY(0) scale(0.7);
-        opacity: 0;
-    }
-    20% {
-        opacity: 0.9;
-    }
-    80% {
-        opacity: 0.9;
-    }
-    100% {
-        transform: translateY(-110vh) scale(1.3);
-        opacity: 0;
-    }
+    0%   { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
+    20%  { opacity: 0.9; }
+    50%  { transform: translateY(-55vh) translateX(18px) scale(1); }
+    80%  { opacity: 0.9; }
+    100% { transform: translateY(-110vh) translateX(-10px) scale(1.3); opacity: 0; }
 }
 
-/* Success Bubbles (Saat Login Berhasil) */
+/* ============ SUCCESS BUBBLES ============ */
 .success-bubbles-container {
     position: fixed;
     inset: 0;
@@ -515,70 +438,124 @@ const handleLogin = async () => {
 }
 
 @keyframes riseBubble {
-    0% {
-        transform: translateY(0) scale(0.5);
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(-110vh) scale(1.5);
-        opacity: 0;
-    }
+    0%   { transform: translateY(0) scale(0.5); opacity: 1; }
+    100% { transform: translateY(-110vh) scale(1.5); opacity: 0; }
 }
 
-/* Card Style */
+/* ============ CARD (GLASSMORPHISM) ============ */
 .login-card {
     position: relative;
     z-index: 10;
-    background: rgba(255, 255, 255, 0.97);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    padding: 42px 36px;
-    border-radius: 24px;
-    box-shadow: 0 25px 50px -12px rgba(0, 50, 90, 0.4);
+    background: #ffffff;
+    padding: 44px 38px;
+    border-radius: 28px;
+    /* MODIFIKASI: Menghilangkan efek bayangan timbul, hanya menyisakan border tipis */
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4); 
     width: 100%;
-    max-width: 410px;
-    transition:
-        transform 0.3s ease,
-        border-color 0.3s ease,
-        box-shadow 0.3s ease;
-    animation: cardIn 0.5s ease-out;
+    max-width: 420px;
+    /* MODIFIKASI: Menghapus transisi transform */
+    transition: box-shadow 0.4s ease; 
+    animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.card-success {
-    transform: scale(1.02);
-    border-color: #10b981;
-    box-shadow: 0 30px 60px -10px rgba(16, 185, 129, 0.4);
+.login-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 3px;
+    background: conic-gradient(
+        from var(--angle, 0deg),
+        #0ea5e9,
+        #0a2540,
+        #22d3ee,
+        #0369a1,
+        #0ea5e9
+    );
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: borderSpin 6s linear infinite;
+}
+
+@property --angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+@keyframes borderSpin {
+    to { --angle: 360deg; }
+}
+
+.login-card:hover {
+    /* MODIFIKASI: Menghapus efek translate (naik) dan bayangan tambahan saat di-hover */
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.card-success,
+.card-success:hover {
+    /* MODIFIKASI: Menghapus efek scale dan bayangan tebal */
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4);
+}
+
+.card-success::before {
+    background: conic-gradient(
+        from var(--angle, 0deg),
+        rgba(16, 185, 129, 0.2),
+        #34d399,
+        rgba(16, 185, 129, 0.2) 50%,
+        #34d399,
+        rgba(16, 185, 129, 0.2)
+    );
 }
 
 @keyframes cardIn {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(30px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* ============ LOGO & JUDUL ============ */
 .login-logo-container {
     text-align: center;
-    margin-bottom: 28px;
+    margin-bottom: 30px;
 }
 
 .logo-box {
-    width: 72px;
-    height: 72px;
-    background: #ffffff;
-    border-radius: 20px;
-    margin: 0 auto 14px;
+    width: 78px;
+    height: 78px;
+    background: #f0f9ff;
+    border-radius: 22px;
+    margin: 0 auto 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.25);
+    box-shadow:
+        0 10px 24px -6px rgba(3, 105, 161, 0.45),
+        0 0 0 4px #e0f2fe;
     overflow: hidden;
-    border: 1.5px solid #e0f2fe;
-    padding: 5px;
+    padding: 6px;
+    animation:
+        logoPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both,
+        logoFloat 4s ease-in-out 1s infinite;
+    transition: transform 0.3s ease;
+}
+
+.logo-box:hover {
+    transform: rotate(-6deg) scale(1.08);
+}
+
+@keyframes logoPop {
+    from { opacity: 0; transform: scale(0.4) rotate(-15deg); }
+    to   { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes logoFloat {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 0 -6px; }
 }
 
 .login-logo-img {
@@ -590,24 +567,40 @@ const handleLogin = async () => {
 .logo-fallback {
     font-weight: 800;
     color: #0284c7;
-    font-size: 1.25rem;
+    font-size: 1.3rem;
 }
 
 .login-title {
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     font-weight: 800;
-    color: #0f172a;
     margin: 0;
     letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #0a2540 0%, #0284c7 50%, #0a2540 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 5s linear infinite, fadeUp 0.6s ease 0.25s both;
+}
+
+@keyframes titleShine {
+    to { background-position: 200% center; }
 }
 
 .login-subtitle {
-    font-size: 0.82rem;
-    color: #64748b;
-    margin-top: 4px;
+    font-size: 0.84rem;
+    color: #475569;
+    margin-top: 6px;
     font-weight: 500;
+    animation: fadeUp 0.6s ease 0.35s both;
 }
 
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ FORM ============ */
 .login-form {
     display: flex;
     flex-direction: column;
@@ -617,13 +610,23 @@ const handleLogin = async () => {
 .input-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
+    animation: fadeUp 0.6s ease both;
 }
 
+.input-group:nth-child(1) { animation-delay: 0.4s; }
+.input-group:nth-child(2) { animation-delay: 0.5s; }
+
 .input-label {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    color: #334155;
+    color: #0f172a;
+    letter-spacing: 0.02em;
+    transition: color 0.2s ease;
+}
+
+.input-group:focus-within .input-label {
+    color: #0369a1;
 }
 
 .input-field-wrapper {
@@ -634,10 +637,13 @@ const handleLogin = async () => {
 
 .input-icon {
     position: absolute;
-    left: 14px;
-    color: #94a3b8;
+    left: 15px;
+    z-index: 1;               /* TAMBAH */
+    color: #64748b;
     display: flex;
     align-items: center;
+    transition: color 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
 }
 
 .input-icon svg {
@@ -645,25 +651,40 @@ const handleLogin = async () => {
     height: 18px;
 }
 
+.input-field-wrapper:focus-within .input-icon {
+    color: #0284c7;
+    transform: scale(1.15);
+}
+
 .custom-input {
     width: 100%;
-    padding: 12px 14px 12px 42px;
-    background: #f8fafc;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 12px;
+    padding: 13px 14px 13px 44px;
+    background: #f1f5f9;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
     font-size: 0.9rem;
     color: #0f172a;
     font-family: inherit;
-    transition: all 0.2s ease;
+    transition: all 0.25s ease;
     box-sizing: border-box;
 }
 
+.custom-input::placeholder {
+    color: #94a3b8;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.custom-input:focus::placeholder {
+    transform: translateX(6px);
+    opacity: 0.4;
+}
+
 .input-password {
-    padding-right: 42px;
+    padding-right: 46px;
 }
 
 .custom-input:hover {
-    border-color: #cbd5e1;
+    border-color: #38bdf8;
     background: #ffffff;
 }
 
@@ -671,29 +692,46 @@ const handleLogin = async () => {
     outline: none;
     background: #ffffff;
     border-color: #0284c7;
-    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.15);
+    box-shadow:
+        0 0 0 4px rgba(2, 132, 199, 0.2),
+        0 8px 20px -8px rgba(2, 132, 199, 0.5);
+    /* transform: translateY(-1px);  <-- HAPUS */
+}
+
+
+/* Autofill browser agar tidak jadi putih/kuning */
+.custom-input:-webkit-autofill,
+.custom-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #0f172a;
+    -webkit-box-shadow: 0 0 0 1000px #f1f5f9 inset;
+    transition: background-color 9999s ease-in-out 0s;
+    caret-color: #0f172a;
 }
 
 .toggle-password-btn {
     position: absolute;
     right: 12px;
+     z-index: 1;   
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #64748b;
     cursor: pointer;
-    padding: 4px;
+    padding: 5px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    transition:
-        color 0.2s ease,
-        background-color 0.2s ease;
+    border-radius: 8px;
+    transition: all 0.2s ease;
 }
 
 .toggle-password-btn:hover {
-    color: #0284c7;
-    background-color: #f0f9ff;
+    color: #0369a1;
+    background-color: #e0f2fe;
+    transform: scale(1.1);
+}
+
+.toggle-password-btn:active {
+    transform: scale(0.92);
 }
 
 .toggle-password-btn svg {
@@ -701,16 +739,16 @@ const handleLogin = async () => {
     height: 18px;
 }
 
-/* Alert Notifikasi Sukses Login */
+/* ============ ALERT ============ */
 .success-alert {
     display: flex;
     align-items: center;
     gap: 8px;
     background: #ecfdf5;
-    border: 1px solid #a7f3d0;
+    border: 1.5px solid #10b981;
     color: #065f46;
-    padding: 10px 14px;
-    border-radius: 10px;
+    padding: 11px 14px;
+    border-radius: 12px;
     font-size: 0.84rem;
     font-weight: 700;
 }
@@ -719,67 +757,104 @@ const handleLogin = async () => {
     width: 20px;
     height: 20px;
     flex-shrink: 0;
-    color: #10b981;
+    color: #059669;
 }
 
-/* Alert Notifikasi Error */
 .error-alert {
     display: flex;
     align-items: center;
     gap: 8px;
     background: #fef2f2;
-    border: 1px solid #fee2e2;
-    color: #dc2626;
-    padding: 10px 14px;
-    border-radius: 10px;
+    border: 1.5px solid #ef4444;
+    color: #991b1b;
+    padding: 11px 14px;
+    border-radius: 12px;
     font-size: 0.82rem;
     font-weight: 600;
+    animation: shake 0.45s ease;
 }
 
 .error-alert svg {
     width: 16px;
     height: 16px;
     flex-shrink: 0;
+    color: #dc2626;
 }
 
-/* Tombol Submit */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+
+/* ============ TOMBOL SUBMIT ============ */
 .submit-btn {
+    position: relative;
+    overflow: hidden;
     width: 100%;
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-    color: white;
+    background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 55%, #0a2540 100%);
+    background-size: 200% 200%;
+    color: #ffffff;
     font-weight: 700;
-    padding: 13px;
-    border-radius: 12px;
+    padding: 14px;
+    border-radius: 14px;
     border: none;
     cursor: pointer;
-    font-size: 0.92rem;
+    font-size: 0.93rem;
     font-family: inherit;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-    transition: all 0.25s ease;
+    letter-spacing: 0.01em;
+    box-shadow:
+        0 10px 24px -6px rgba(3, 105, 161, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     margin-top: 6px;
+    animation: fadeUp 0.6s ease 0.6s both;
+}
+
+/* Efek kilau yang menyapu saat hover */
+.submit-btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -80%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(
+        120deg,
+        transparent,
+        rgba(255, 255, 255, 0.45),
+        transparent
+    );
+    transform: skewX(-20deg);
+    pointer-events: none;
 }
 
 .submit-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45);
+    background-position: 100% 100%;
+    transform: translateY(-2px);
+    box-shadow: 0 16px 30px -6px rgba(2, 132, 199, 0.85);
+}
+
+.submit-btn:hover:not(:disabled)::before {
+    left: 130%;
+    transition: left 0.7s ease;
+}
+
+.submit-btn:active:not(:disabled) {
+    transform: translateY(0) scale(0.98);
 }
 
 .submit-btn.btn-success {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
-    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4) !important;
-}
-
-.submit-btn:active:not(:disabled) {
-    transform: translateY(0);
+    box-shadow: 0 8px 22px -6px rgba(16, 185, 129, 0.6) !important;
 }
 
 .submit-btn:disabled {
-    opacity: 0.9;
+    opacity: 0.92;
     cursor: not-allowed;
 }
 
@@ -793,17 +868,35 @@ const handleLogin = async () => {
 }
 
 @keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
+/* ============ TRANSISI VUE ============ */
 .fade-enter-active,
 .fade-leave-active {
-    transition: opacity 0.3s ease;
+    transition: opacity 0.3s ease, transform 0.3s ease;
 }
 .fade-enter-from,
 .fade-leave-to {
     opacity: 0;
+    transform: translateY(-6px);
+}
+
+/* ============ RESPONSIF & AKSESIBILITAS ============ */
+@media (max-width: 480px) {
+    .login-card {
+        padding: 34px 24px;
+        border-radius: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 </style>

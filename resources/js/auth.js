@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { ref, computed } from 'vue';
 
-// 1. SAMAKAN KUNCI DENGAN Login.vue DAN router/index.js
-const KUNCI_TOKEN = 'auth_token'; 
+// Samakan kunci dengan Login.vue dan router/index.js
+const KUNCI_TOKEN = 'auth_token';
 const KUNCI_USER = 'user_data';
 
 // ===== Penyimpanan browser =====
@@ -77,10 +77,9 @@ window.fetch = async (input, init = {}) => {
 };
 
 // ===== Aksi =====
-// 2. SESUAIKAN DENGAN CONTROLLER LARAVEL (Gunakan 'name' dan 'access_token')
 export const login = async (name, password) => {
   const { data } = await axios.post('/api/login', { name, password });
-  token.value = data.access_token; // Diambil dari Sanctum return
+  token.value = data.access_token;
   pengguna.value = data.user;
   tulis(KUNCI_TOKEN, data.access_token);
   tulis(KUNCI_USER, JSON.stringify(data.user));
@@ -98,21 +97,32 @@ export const logout = async () => {
 export const pasangInterceptor = (router) => {
   routerAktif = router;
 
-  // 3. TAMBAHKAN REQUEST INTERCEPTOR (Penting untuk mencegah 401 saat refresh)
-  axios.interceptors.request.use(config => {
-    const currentToken = baca(KUNCI_TOKEN);
-    if (currentToken) {
-      config.headers.Authorization = `Bearer ${currentToken}`;
+  // Selalu ambil token terbaru dari localStorage
+  axios.interceptors.request.use(
+  (config) => {
+    // Jangan kirim token ke endpoint login
+    if (config.url && config.url.includes('/api/login')) {
+      delete config.headers.Authorization;
+      return config;
+    }
+    const tokenSekarang = baca(KUNCI_TOKEN);
+    if (tokenSekarang) {
+      config.headers.Authorization = `Bearer ${tokenSekarang}`;
     }
     return config;
-  }, error => Promise.reject(error));
+  },
+  (error) => Promise.reject(error)
+);
 
-  // Response Interceptor bawaan Anda (sudah benar)
-  axios.interceptors.response.use(
-    (respons) => respons,
-    (galat) => {
-      if (galat.response?.status === 401 && sudahLogin.value) keHalamanLogin();
-      return Promise.reject(galat);
+  // Jika token ditolak server (401), arahkan ke halaman login
+axios.interceptors.response.use(
+  (respons) => respons,
+  (galat) => {
+    const urlLogin = galat.config?.url?.includes('/api/login');
+    if (galat.response?.status === 401 && sudahLogin.value && !urlLogin) {
+      keHalamanLogin();
     }
-  );
+    return Promise.reject(galat);
+  }
+);
 };

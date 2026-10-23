@@ -24,9 +24,9 @@
                     <svg class="ico" :class="{ spin: memuat }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
                     Segarkan
                 </button>
-                <button class="btn-secondary" @click="exportCsv" :disabled="perjalananTampil.length === 0 && servisTampil.length === 0">
+                <button class="btn-secondary" @click="exportExcel" :disabled="perjalananTampil.length === 0 && servisTampil.length === 0">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
-                    Export CSV
+                    Export Excel
                 </button>
                 <button class="btn-primary" @click="cetak">
                     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
@@ -821,52 +821,192 @@ const grafikArmada = computed(() => {
 const tanggalCetak = computed(() => { const d = new Date(); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; });
 const cetak = () => window.print();
 
-const exportCsv = () => {
-    const esc = (v) => `"${(v ?? '').toString().replace(/"/g, '""')}"`;
+// Export Excel (.xls): isi file berupa tabel berwarna yang tampilannya mengikuti halaman ini.
+// Tidak butuh library tambahan. Angka disimpan sebagai angka asli supaya bisa dijumlah di Excel.
+const exportExcel = () => {
+    const h = (v) => (v ?? '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const r = ringkas.value;
+    const KOL = 12;
+
+    // Format angka Excel
+    const F_RP = 'mso-number-format:"\\0022Rp \\0022\\#\\,\\#\\#0;\\-\\0022Rp \\0022\\#\\,\\#\\#0";';
+    const F_KG = 'mso-number-format:"\\#\\,\\#\\#0\\ \\0022Kg\\0022";';
+    const F_INT = 'mso-number-format:"0";';
+    const F_TXT = 'mso-number-format:"\\@";';
+
+    // Warna: disamakan dengan tampilan halaman
+    const BIRU = 'color:#1d4ed8;font-weight:bold;';
+    const MERAH = 'color:#dc2626;font-weight:bold;';
+    const HIJAU = 'color:#16a34a;font-weight:bold;';
+    const JASA = 'color:#b45309;font-weight:bold;';
+    const ABU = 'color:#64748b;';
+    const ZEBRA = 'background:#f5f9ff;';
+    const BERSIH = (v) => (v < 0 ? MERAH : HIJAU);
+
+    const GARIS = 'border:.5pt solid #cbd5e1;';
+    const DASAR = 'font-family:Calibri,Arial,sans-serif;font-size:11pt;text-align:center;vertical-align:middle;';
+    const td = (isi, gaya, span) => '<td' + (span > 1 ? ' colspan=' + span : '') + " style='" + GARIS + DASAR + (gaya || '') + "'>" + isi + '</td>';
     const baris = [];
+    const tr = (sel, tinggi) => baris.push('<tr' + (tinggi ? " style='height:" + tinggi + "pt'" : '') + '>' + sel.join('') + '</tr>');
+    const jeda = () => baris.push('<tr><td colspan=' + KOL + " style='border:none;height:10pt'></td></tr>");
 
-    baris.push(['RINCIAN KESELURUHAN ARMADA - CV AGENG REJEKI']);
-    baris.push(['Periode', labelPeriode.value]);
-    baris.push(['Armada', labelArmada.value]);
-    baris.push([]);
+    const judulTabel = (teks) => tr([td(h(teks), 'background:#1d4ed8;color:#ffffff;font-weight:bold;font-size:12pt;text-align:left;', KOL)], 22);
+    const kepala = (daftar) => tr(daftar.map(([teks, warna, span]) => td(h(teks), 'background:#dbeafe;font-weight:bold;border-bottom:1.5pt solid #60a5fa;white-space:normal;color:' + (warna || '#1e3a8a') + ';', span)), 24);
+    const barisKosong = (teks) => tr([td(h(teks), 'color:#64748b;height:28pt;', KOL)]);
+    const totalSel = (isi, gaya, span) => td(isi, 'background:#dbeafe;font-weight:bold;color:#1e3a8a;border-top:1.5pt solid #60a5fa;' + (gaya || ''), span);
 
-    baris.push(['RINGKASAN']);
-    baris.push(['Total Perjalanan', r.trip]);
-    baris.push(['Total Tonase (Kg)', r.tonase]);
-    baris.push(['Ongkos Mobil', r.ongkos]);
-    baris.push(['Uang Jalan', r.uj]);
-    baris.push(['Pendapatan Perjalanan', r.pend]);
-    baris.push(['Biaya Servis', r.servis]);
-    baris.push(['Pendapatan Bersih', r.bersih]);
-    baris.push([]);
+    // ----- Kop -----
+    tr([td('RINCIAN KESELURUHAN ARMADA - CV AGENG REJEKI', 'background:#1e3a8a;color:#ffffff;font-weight:bold;font-size:16pt;text-align:left;', KOL)], 30);
+    tr([td('Rincian Keseluruhan Perjalanan, Servis dan Pendapatan Armada', 'background:#1e3a8a;color:#dbeafe;text-align:left;', KOL)], 18);
+    tr([td('Periode', 'background:#eaf2ff;font-weight:bold;color:#1e3a8a;text-align:left;', 2), td(h(labelPeriode.value), 'text-align:left;font-weight:bold;', 10)]);
+    tr([td('Armada', 'background:#eaf2ff;font-weight:bold;color:#1e3a8a;text-align:left;', 2), td(h(labelArmada.value), 'text-align:left;font-weight:bold;', 10)]);
+    tr([td('Tanggal Cetak', 'background:#eaf2ff;font-weight:bold;color:#1e3a8a;text-align:left;', 2), td(h(tanggalCetak.value), F_TXT + 'text-align:left;font-weight:bold;', 10)]);
+    jeda();
 
-    baris.push(['REKAP PER ARMADA']);
-    baris.push(['Armada', 'Plat', 'Sopir Tetap', 'Ritase', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih']);
-    rekapArmada.value.forEach(a => baris.push([a.nama, a.plat, a.sopir, a.trip, a.tonase, a.ongkos, a.uj, a.pend, a.servis, a.bersih]));
-    baris.push([]);
+    // ----- Kartu ringkasan (6 kartu, warna sama dengan halaman) -----
+    const WARNA_KARTU = {
+        'kt-trip': ['#dbeafe', '#0f172a'],
+        'kt-tonase': ['#1d4ed8', '#ffffff'],
+        'kt-uj': ['#dc2626', '#ffffff'],
+        'kt-pend': ['#15803d', '#ffffff'],
+        'kt-servis': ['#d97706', '#ffffff'],
+        'kt-bersih': ['#1e3a8a', '#ffffff'],
+        'kt-bersih negatif': ['#9f1239', '#ffffff']
+    };
+    const kartuWarna = (k) => WARNA_KARTU[k.kelas] || ['#dbeafe', '#0f172a'];
+    tr(kartu.value.map(k => td(h(k.label), 'background:' + kartuWarna(k)[0] + ';color:' + kartuWarna(k)[1] + ';font-weight:bold;', 2)), 20);
+    tr(kartu.value.map(k => td(h(k.nilai), 'background:' + kartuWarna(k)[0] + ';color:' + kartuWarna(k)[1] + ';font-weight:bold;font-size:14pt;', 2)), 26);
+    tr(kartu.value.map(k => td(h(k.catatan || ' '), 'background:' + kartuWarna(k)[0] + ';color:' + kartuWarna(k)[1] + ';font-size:9pt;white-space:normal;', 2)), 20);
+    jeda();
 
-    baris.push(['SEMUA PERJALANAN']);
-    baris.push(['No', 'Tanggal', 'Armada', 'Nopol', 'Sopir', 'Asal', 'Tujuan', 'Muatan', 'Tonase (Kg)', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan']);
-    perjalananTampil.value.forEach((i, idx) => baris.push([
-        idx + 1, tanggalPendek(i.tanggal), namaArmada(i.nopol), i.nopol, i.nama_sopir, i.asal, i.tujuan, i.muatan,
-        num(i.tonase), num(i.ongkos), num(i.uang_jalan), i.sumber_uang_jalan, num(i.pendapatan), i.keterangan || ''
-    ]));
-    baris.push([]);
+    // ----- 1. Rekap per armada -----
+    judulTabel('Rekap Per Armada · ' + labelPeriode.value);
+    kepala([['No'], ['Plat Nomor'], ['Armada'], ['Sopir Tetap'], ['Ritase'], ['Tonase'], ['Ongkos Mobil', '#1d4ed8'], ['Uang Jalan', '#dc2626'], ['Pendapatan', '#16a34a'], ['Servis', '#b45309'], ['Pendapatan Bersih', '#16a34a', 2]]);
+    if (rekapArmada.value.length === 0) barisKosong('Belum ada armada terdaftar.');
+    rekapArmada.value.forEach((a, i) => {
+        const z = i % 2 ? ZEBRA : '';
+        tr([
+            td(i + 1, z + ABU),
+            td(h(a.plat), z + F_TXT + 'font-weight:bold;color:#1e3a8a;'),
+            td(h(a.nama), z + 'font-weight:bold;'),
+            td(h(a.sopir || '-'), z),
+            td(a.trip, z + F_INT),
+            td(num(a.tonase), z + F_KG + BIRU),
+            td(num(a.ongkos), z + F_RP + BIRU),
+            td(num(a.uj), z + F_RP + MERAH),
+            td(num(a.pend), z + F_RP + HIJAU),
+            td(num(a.servis), z + F_RP + JASA),
+            td(num(a.bersih), z + F_RP + BERSIH(a.bersih), 2)
+        ]);
+    });
+    if (rekapArmada.value.length) {
+        tr([
+            totalSel('Total ' + h(labelPeriode.value), 'text-align:right;', 4),
+            totalSel(r.trip, F_INT),
+            totalSel(num(r.tonase), F_KG),
+            totalSel(num(r.ongkos), F_RP + 'color:#1d4ed8;'),
+            totalSel(num(r.uj), F_RP + 'color:#dc2626;'),
+            totalSel(num(r.pend), F_RP + 'color:#15803d;'),
+            totalSel(num(r.servis), F_RP + 'color:#b45309;'),
+            totalSel(num(r.bersih), F_RP + (r.bersih < 0 ? 'color:#dc2626;' : 'color:#15803d;'), 2)
+        ]);
+    }
+    jeda();
 
-    baris.push(['SEMUA SERVIS']);
-    baris.push(['No', 'Tanggal', 'Armada', 'Nopol', 'Sopir', 'Kategori', 'Deskripsi', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan']);
-    servisTampil.value.forEach((s, idx) => baris.push([
-        idx + 1, tanggalPendek(s.tanggal), namaArmada(s.nopol), s.nopol, sopirServis(s), s.kategori, s.deskripsi,
-        num(s.harga_barang), num(s.tarif_jasa), totalServis(s), s.keterangan || ''
-    ]));
+    // ----- 2. Semua perjalanan -----
+    judulTabel('Semua Perjalanan · ' + labelPeriode.value);
+    kepala([['No'], ['Tanggal'], ['Armada'], ['Sopir'], ['Rute'], ['Muatan'], ['Tonase'], ['Ongkos Mobil', '#1d4ed8'], ['Uang Jalan', '#dc2626'], ['Sumber Uang Jalan'], ['Pendapatan', '#16a34a'], ['Keterangan']]);
+    if (perjalananTampil.value.length === 0) barisKosong('Tidak ada perjalanan pada periode ini.');
+    perjalananTampil.value.forEach((i, idx) => {
+        const z = idx % 2 ? ZEBRA : '';
+        tr([
+            td(idx + 1, z + ABU),
+            td(h(tanggalPendek(i.tanggal)), z + F_TXT + BIRU),
+            td(h(namaArmada(i.nopol)) + ' · ' + h(i.nopol), z + 'font-weight:bold;'),
+            td(h(i.nama_sopir || '-'), z + 'font-weight:bold;'),
+            td(h(i.asal) + ' → ' + h(i.tujuan), z + 'font-weight:bold;'),
+            td(h(i.muatan), z + 'color:#0f766e;'),
+            td(num(i.tonase), z + F_KG + BIRU),
+            td(num(i.ongkos), z + F_RP + BIRU),
+            td(num(i.uang_jalan), z + F_RP + MERAH),
+            td(h(i.sumber_uang_jalan), z + 'color:#3730a3;font-weight:bold;'),
+            td(num(i.pendapatan), z + F_RP + HIJAU),
+            td(h(i.keterangan || '-'), z + 'white-space:normal;')
+        ]);
+    });
+    if (perjalananTampil.value.length) {
+        tr([
+            totalSel('Total ' + h(labelPeriode.value), 'text-align:right;', 6),
+            totalSel(num(r.tonase), F_KG),
+            totalSel(num(r.ongkos), F_RP + 'color:#1d4ed8;'),
+            totalSel(num(r.uj), F_RP + 'color:#dc2626;'),
+            totalSel(''),
+            totalSel(num(r.pend), F_RP + 'color:#15803d;'),
+            totalSel('')
+        ]);
+    }
+    jeda();
 
-    const csv = '\ufeff' + baris.map(row => row.map(esc).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `rincian-keseluruhan-${filterTahun.value}${filterBulan.value ? '-' + String(filterBulan.value).padStart(2, '0') : ''}.csv`;
-    a.click();
+    // ----- 3. Semua servis -----
+    judulTabel('Semua Servis · ' + labelPeriode.value);
+    kepala([['No'], ['Tanggal'], ['Armada'], ['Sopir'], ['Kategori'], ['Deskripsi / Perbaikan'], ['Harga Barang', '#1d4ed8'], ['Tarif Jasa', '#b45309'], ['Total Biaya', '#dc2626'], ['Keterangan', '', 3]]);
+    if (servisTampil.value.length === 0) barisKosong('Tidak ada servis pada periode ini.');
+    servisTampil.value.forEach((s, idx) => {
+        const z = idx % 2 ? ZEBRA : '';
+        tr([
+            td(idx + 1, z + ABU),
+            td(h(tanggalPendek(s.tanggal)), z + F_TXT + BIRU),
+            td(h(namaArmada(s.nopol)) + ' · ' + h(s.nopol), z + 'font-weight:bold;'),
+            td(h(sopirServis(s)), z + 'font-weight:bold;'),
+            td(h(s.kategori), z + 'color:#0f766e;'),
+            td(h(s.deskripsi), z + 'white-space:normal;'),
+            td(num(s.harga_barang), z + F_RP + BIRU),
+            td(num(s.tarif_jasa), z + F_RP + JASA),
+            td(totalServis(s), z + F_RP + MERAH),
+            td(h(s.keterangan || '-'), z + 'white-space:normal;', 3)
+        ]);
+    });
+    if (servisTampil.value.length) {
+        tr([
+            totalSel('Total ' + h(labelPeriode.value), 'text-align:right;', 6),
+            totalSel(num(r.barang), F_RP + 'color:#1d4ed8;'),
+            totalSel(num(r.jasa), F_RP + 'color:#b45309;'),
+            totalSel(num(r.servis), F_RP + 'color:#dc2626;'),
+            totalSel('', '', 3)
+        ]);
+    }
+    jeda();
+
+    // ----- 4. Rekap Histori (ringkasan untung / rugi) -----
+    const a = analisa.value;
+    judulTabel('Rekap Histori Mobil Kantor · ' + labelArmada.value + ' / ' + labelPeriode.value);
+    const labelRk = (teks) => td(h(teks), 'background:#eaf2ff;font-weight:bold;color:#1e3a8a;text-align:left;', 3);
+    tr([labelRk('Pendapatan'), td(num(r.pend), F_RP + BIRU, 3)]);
+    tr([labelRk('Pengeluaran (biaya servis)'), td(num(r.servis), F_RP + 'color:#c2410c;font-weight:bold;', 3)]);
+    tr([labelRk(r.bersih < 0 ? 'Rugi' : 'Keuntungan'), td(num(r.bersih), F_RP + BERSIH(r.bersih), 3)]);
+    tr([labelRk('Margin Keuntungan'), td(a.ada ? h(pct(a.margin)) : '-', 'font-weight:bold;', 3)]);
+    tr([labelRk('Beban Servis'), td(a.ada ? h(pct(a.rasio)) : '-', 'font-weight:bold;', 3)]);
+    tr([labelRk('Status'), td(h(a.status.teks), 'font-weight:bold;color:#ffffff;background:' + ({ 'st-untung': '#16a34a', 'st-tipis': '#d97706', 'st-rugi': '#dc2626' }[a.status.kelas] || '#64748b') + ';', 3)]);
+    jeda();
+
+    tr([td('Cara membaca: Pendapatan = ongkos mobil dikurangi uang jalan. Pendapatan bersih = pendapatan perjalanan dikurangi biaya servis.', 'background:#eff6ff;color:#1e3a8a;text-align:left;font-size:9pt;white-space:normal;', KOL)], 24);
+
+    // Lebar kolom (piksel)
+    const lebar = [45, 110, 200, 160, 210, 160, 140, 140, 140, 170, 140, 210];
+    const colgroup = '<colgroup>' + lebar.map(w => '<col width=' + w + '>').join('') + '</colgroup>';
+
+    const html = '\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">'
+        + '<head><meta charset="utf-8">'
+        + '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Rincian</x:Name><x:WorksheetOptions><x:Print><x:ValidPrinterInfo/></x:Print></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->'
+        + '</head><body>'
+        + "<table border=0 cellspacing=0 cellpadding=3 style='border-collapse:collapse'>" + colgroup + baris.join('') + '</table>'
+        + '</body></html>';
+
+    const url = URL.createObjectURL(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `rincian-keseluruhan-${filterTahun.value}${filterBulan.value ? '-' + String(filterBulan.value).padStart(2, '0') : ''}.xls`;
+    link.click();
     URL.revokeObjectURL(url);
 };
 

@@ -472,7 +472,7 @@ onUnmounted(() => {
 
       <!-- Tabel ukuran tetap: selalu pas selebar kartu, tanpa scroll horizontal -->
       <div class="tabel-tetap">
-        <table class="w-full table-fixed text-left border-collapse">
+        <table class="w-full table-fixed text-center border-collapse">
           <colgroup>
             <col style="width: 7%">
             <col style="width: 16%">
@@ -486,7 +486,7 @@ onUnmounted(() => {
           </colgroup>
           <thead>
             <tr class="bg-[linear-gradient(180deg,#eaf2ff,#cfe0ff)] border-b border-blue-200 text-[10px] xl:text-[11px] text-[#1e3a8a] uppercase tracking-wider font-bold">
-              <th class="py-4 px-2 pl-4 xl:pl-6">Rank</th>
+              <th class="py-4 px-2">Rank</th>
               <th class="py-4 px-2 text-center">Armada</th>
               <th class="py-4 px-2 text-center">Sopir</th>
               <th class="py-4 px-2 text-center">Jumlah Ritase</th>
@@ -504,7 +504,7 @@ onUnmounted(() => {
 
             <template v-for="(row, index) in tableData" :key="row.plat">
               <tr class="dashboard-table-row border-b border-blue-50 hover:bg-[linear-gradient(90deg,#d9e8ff,#eaf2ff)]">
-                <td class="py-4 px-2 pl-4 xl:pl-6">
+                <td class="py-4 px-2">
                   <button
                     @click="handleRankClick(row)"
                     :aria-expanded="barisTerbuka === row.plat"
@@ -517,9 +517,9 @@ onUnmounted(() => {
                 </td>
 
                 <td class="py-4 px-2 font-bold text-[#1e3a8a]">
-                  <div class="flex items-center min-w-0">
+                  <div class="flex items-center justify-center min-w-0">
                     <svg class="w-5 h-5 text-blue-600 mr-2 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" /><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" /></svg>
-                    <div class="min-w-0 break-words">
+                    <div class="min-w-0 break-words text-center">
                       {{ row.armada }}
                       <span class="block text-[11px] font-semibold text-gray-400">{{ row.plat }}</span>
                     </div>
@@ -537,7 +537,7 @@ onUnmounted(() => {
 
               <!-- Rincian singkat saat rank diklik -->
               <tr v-if="barisTerbuka === row.plat" class="bg-[linear-gradient(90deg,#e8f1ff,#f8fbff)] border-b border-blue-100">
-                <td colspan="9" class="px-6 py-4">
+                <td colspan="9" class="px-6 py-4 text-left">
                   <p class="text-xs font-bold text-[#1e3a8a] mb-2">
                     Perjalanan terakhir {{ row.armada }} · {{ labelPeriode }}
                   </p>

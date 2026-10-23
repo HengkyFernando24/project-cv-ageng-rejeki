@@ -809,16 +809,19 @@ const tambahTahun = async (nilai) => {
     const teks = String(nilai ?? tahunBaru.value).trim();
     const y = parseInt(teks, 10);
     if (!/^\d{4}$/.test(teks) || y < 2000 || y > 2100) {
-        alert('Masukkan tahun 4 angka, misalnya 2027.'); return;
+        tampilkanNotifikasi('Masukkan tahun 4 angka, misalnya 2027.', 'error'); return;
     }
     if ((listTahun.value || []).some(t => parseInt(t.nama, 10) === y)) {
-        alert(`Tahun ${y} sudah ada di daftar.`); return;
+        tampilkanNotifikasi(`Tahun ${y} sudah ada di daftar.`, 'error'); return;
     }
     try {
         await axios.post('/api/tahun', { nama: String(y) });
         tahunBaru.value = '';
         await fetchTahun();
-    } catch (e) { alert('Gagal menambah tahun. Pastikan fitur tahun sudah dipasang di server.'); }
+        tampilkanNotifikasi(`Tahun ${y} berhasil ditambahkan!`, 'success');
+    } catch (e) {
+        tampilkanNotifikasi('Gagal menambah tahun. Pastikan API tersedia.', 'error');
+    }
 };
 
 const showConfirmTahun = ref(false);
@@ -948,7 +951,10 @@ const tambahKategori = async () => {
         await axios.post(KATEGORI_API, { nama });
         namaBaru.value = '';
         await muatKategori();
-    } catch (e) { alert('Gagal menambah, mungkin nama sudah ada!'); }
+        tampilkanNotifikasi(`Kategori "${nama}" berhasil ditambahkan!`, 'success');
+    } catch (e) {
+        tampilkanNotifikasi(pesanServer(e, 'Gagal menambah, mungkin nama sudah ada!'), 'error');
+    }
 };
 
 const mulaiEdit = (item) => { editId.value = item.id; editNama.value = item.nama; };
@@ -962,7 +968,10 @@ const simpanEdit = async (item) => {
         editId.value = null;
         await muatKategori();
         await fetchData(true);
-    } catch (e) { alert('Gagal mengedit data, mungkin nama sudah ada!'); }
+        tampilkanNotifikasi(`Kategori berhasil diubah menjadi "${nama}".`, 'success');
+    } catch (e) {
+        tampilkanNotifikasi(pesanServer(e, 'Gagal mengedit data, mungkin nama sudah ada!'), 'error');
+    }
 };
 
 // Mengubah dari confirm() menjadi Modal Kustom
@@ -1130,8 +1139,13 @@ const simpanData = async () => {
 
     menyimpan.value = true;
     try {
-        if (isEdit.value) await axios.put(`/api/rekap-servis/${form.value.id}`, form.value);
-        else await axios.post('/api/rekap-servis', form.value);
+        if (isEdit.value) {
+    await axios.put(`/api/rekap-servis/${form.value.id}`, form.value);
+    tampilkanNotifikasi('Data servis berhasil diperbarui!', 'success');
+} else {
+    await axios.post('/api/rekap-servis', form.value);
+    tampilkanNotifikasi('Data servis baru berhasil ditambahkan!', 'success');
+}
 
         const baruDitambah = !isEdit.value;
         const idEdit = form.value.id;
@@ -1148,8 +1162,9 @@ const simpanData = async () => {
             : idEdit;
         if (idSorot) sorotBaris(idSorot);
     } catch (error) {
-        alert(pesanServer(error, 'Terjadi kesalahan saat menyimpan data.'));
-    } finally {
+    tampilkanNotifikasi(pesanServer(error, 'Terjadi kesalahan saat menyimpan data servis.'), 'error');
+    console.error(error);
+} finally {
         menyimpan.value = false;
     }
 };

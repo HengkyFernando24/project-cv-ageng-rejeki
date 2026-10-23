@@ -203,7 +203,9 @@ const komposisi = computed(() => {
 
 // ===== Badge peringkat (gradasi) =====
 const getRankBadgeClass = (index) => {
-  if (index === 0) return 'bg-[linear-gradient(135deg,#dcfce7,#bbf7d0)] text-green-600 border-green-300 hover:brightness-95';
+  if (index === 0) return 'bg-[linear-gradient(135deg,#fef9c3,#fde047)] text-[#a16207] border-yellow-400 hover:brightness-95';   // emas
+  if (index === 1) return 'bg-[linear-gradient(135deg,#f1f5f9,#cbd5e1)] text-slate-600 border-slate-400 hover:brightness-95';      // perak
+  if (index === 2) return 'bg-[linear-gradient(135deg,#fde2c8,#e9a972)] text-[#7c2d12] border-[#b45309] hover:brightness-95';      // perunggu
   if (index === tableData.value.length - 1) return 'bg-[linear-gradient(135deg,#fee2e2,#fecaca)] text-red-600 border-red-300 hover:brightness-95';
   return 'bg-[linear-gradient(135deg,#ffedd5,#fed7aa)] text-[#d97706] border-orange-300 hover:brightness-95';
 };
@@ -248,7 +250,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="font-jakarta min-h-screen bg-[linear-gradient(180deg,#f4f7fb,#e3edfb)] p-6 pb-20">
+  <div class="font-jakarta min-h-screen bg-[linear-gradient(180deg,#e0edff,#d4e6ff)] p-6 pb-20">
 
     <!-- 1. HEADER BANNER -->
     <div class="bg-[linear-gradient(135deg,#1e3a8a,#1d4ed8_55%,#3b82f6)] rounded-2xl p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center text-white shadow-lg">
@@ -348,7 +350,7 @@ onUnmounted(() => {
 
     <!-- 3. GRAFIK -->
     <div class="mt-6">
-      <div class="w-full bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] p-6 rounded-2xl shadow-sm border border-blue-100 flex flex-col">
+      <div class="w-full bg-[linear-gradient(180deg,#f5f9ff,#e6f0ff)] p-6 rounded-2xl shadow-sm border-2 border-blue-300 flex flex-col">
         <div class="mb-6">
           <h2 class="text-lg font-bold text-gray-800">Perbandingan Keuangan Per Armada</h2>
           <p class="text-sm text-gray-500">Berdasarkan data operasional armada dan sopir tetap, {{ labelPeriode }}</p>
@@ -401,7 +403,7 @@ onUnmounted(() => {
     <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
 
       <!-- Pendapatan bersih per armada -->
-      <div class="bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] p-6 rounded-2xl shadow-sm border border-blue-100">
+      <div class="bg-[linear-gradient(180deg,#f5f9ff,#e6f0ff)] p-6 rounded-2xl shadow-sm border-2 border-blue-300">
         <h2 class="text-base font-bold text-[#1e3a8a] pl-3 border-l-[3px] border-[#2563eb]">Pendapatan bersih per armada</h2>
         <p class="text-xs text-gray-500 mt-1.5 mb-5 ml-[15px]">{{ labelJudul }}</p>
 
@@ -422,7 +424,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Ke mana ongkos mobil terpakai -->
-      <div class="bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] p-6 rounded-2xl shadow-sm border border-blue-100">
+      <div class="bg-[linear-gradient(180deg,#f5f9ff,#e6f0ff)] p-6 rounded-2xl shadow-sm border-2 border-blue-300">
         <h2 class="text-base font-bold text-[#1e3a8a] pl-3 border-l-[3px] border-[#2563eb]">Ke mana ongkos mobil terpakai</h2>
         <p class="text-xs text-gray-500 mt-1.5 mb-5 ml-[15px]">{{ labelJudul }}</p>
 
@@ -456,8 +458,8 @@ onUnmounted(() => {
     </div>
 
     <!-- 4. TABEL PERFORMA & PERINGKAT -->
-    <div class="mt-6 bg-[linear-gradient(180deg,#ffffff,#f3f8ff)] rounded-2xl shadow-sm border border-blue-100 overflow-hidden">
-      <div class="p-6 border-b border-blue-100 bg-[linear-gradient(90deg,#eaf2ff,#ffffff)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="mt-6 bg-[linear-gradient(180deg,#f5f9ff,#e6f0ff)] rounded-2xl shadow-sm border-2 border-blue-300 overflow-hidden">
+      <div class="p-6 border-b border-blue-100 bg-[linear-gradient(90deg,#d6e6ff,#e8f1ff)] flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 class="text-lg font-bold text-[#1e3a8a]">Performa dan Peringkat Seluruh Armada / Sopir</h2>
           <p class="text-sm text-gray-500 mt-1">Ranking dihitung berdasarkan pendapatan bersih (ongkos − uang jalan − biaya servis). Klik nomor rank untuk melihat perjalanan terakhir.</p>
@@ -468,56 +470,69 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[900px]">
+      <!-- Tabel ukuran tetap: selalu pas selebar kartu, tanpa scroll horizontal -->
+      <div class="tabel-tetap">
+        <table class="w-full table-fixed text-left border-collapse">
+          <colgroup>
+            <col style="width: 7%">
+            <col style="width: 16%">
+            <col style="width: 10%">
+            <col style="width: 10%">
+            <col style="width: 10%">
+            <col style="width: 12%">
+            <col style="width: 13%">
+            <col style="width: 11%">
+            <col style="width: 11%">
+          </colgroup>
           <thead>
-            <tr class="bg-[linear-gradient(180deg,#eaf2ff,#cfe0ff)] border-b border-blue-200 text-[11px] text-[#1e3a8a] uppercase tracking-wider font-bold">
-              <th class="py-4 px-4 pl-6 w-20">Rank</th>
-              <th class="py-4 px-4 text-center">Armada</th>
-              <th class="py-4 px-4 text -center">Sopir</th>
-              <th class="py-4 px-4 text-center">Jumlah Ritase</th>
-              <th class="py-4 px-4 text-center">Total Tonase</th>
-              <th class="py-4 px-4">Uang Jalan</th>
-              <th class="py-4 px-4">Ongkos Mobil</th>
-              <th class="py-4 px-4">Total Servis</th>
-              <th class="py-4 px-4">Pendapatan</th>
+            <tr class="bg-[linear-gradient(180deg,#eaf2ff,#cfe0ff)] border-b border-blue-200 text-[10px] xl:text-[11px] text-[#1e3a8a] uppercase tracking-wider font-bold">
+              <th class="py-4 px-2 pl-4 xl:pl-6">Rank</th>
+              <th class="py-4 px-2 text-center">Armada</th>
+              <th class="py-4 px-2 text-center">Sopir</th>
+              <th class="py-4 px-2 text-center">Jumlah Ritase</th>
+              <th class="py-4 px-2 text-center">Total Tonase</th>
+              <th class="py-4 px-2">Uang Jalan</th>
+              <th class="py-4 px-2">Ongkos Mobil</th>
+              <th class="py-4 px-2">Total Servis</th>
+              <th class="py-4 px-2">Pendapatan</th>
             </tr>
           </thead>
-          <tbody class="text-sm">
+          <tbody class="text-xs xl:text-sm">
             <tr v-if="siap && tableData.length === 0">
               <td colspan="9" class="py-10 text-center text-gray-400">Belum ada armada terdaftar.</td>
             </tr>
 
             <template v-for="(row, index) in tableData" :key="row.plat">
-              <tr class="dashboard-table-row border-b border-blue-50 hover:bg-[linear-gradient(90deg,#eff6ff,#ffffff)] transition-all duration-300 ease-out">
-                <td class="py-4 px-4 pl-6">
+              <tr class="dashboard-table-row border-b border-blue-50 hover:bg-[linear-gradient(90deg,#d9e8ff,#eaf2ff)]">
+                <td class="py-4 px-2 pl-4 xl:pl-6">
                   <button
                     @click="handleRankClick(row)"
                     :aria-expanded="barisTerbuka === row.plat"
-                    :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-block text-center min-w-[32px] cursor-pointer transition', getRankBadgeClass(index)]"
+                    :class="['px-2.5 py-1 rounded-full text-xs font-bold border inline-flex items-center justify-center gap-1 min-w-[32px] cursor-pointer transition', getRankBadgeClass(index)]"
                     title="Klik untuk melihat perjalanan terakhir armada ini"
                   >
-                    #{{ index + 1 }}
+                    <svg v-if="index < 3" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                    {{ index + 1 }}
                   </button>
                 </td>
 
-                <td class="py-4 px-4 font-bold text-[#1e3a8a] whitespace-nowrap">
-                  <div class="flex items-center">
-                    <svg class="w-5 h-5 text-blue-600 mr-2.5" fill="currentColor" viewBox="0 0 20 20"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" /><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" /></svg>
-                    <div>
+                <td class="py-4 px-2 font-bold text-[#1e3a8a]">
+                  <div class="flex items-center min-w-0">
+                    <svg class="w-5 h-5 text-blue-600 mr-2 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" /><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" /></svg>
+                    <div class="min-w-0 break-words">
                       {{ row.armada }}
                       <span class="block text-[11px] font-semibold text-gray-400">{{ row.plat }}</span>
                     </div>
                   </div>
                 </td>
 
-                <td class="py-4 px-4 font-medium text-gray-700 whitespace-nowrap">{{ row.sopir }}</td>
-                <td class="py-4 px-4 text-center font-bold text-purple-600 whitespace-nowrap">{{ row.trip }} Ritase</td>
-                <td class="py-4 px-4 text-center font-bold text-blue-500 whitespace-nowrap">{{ formatTon(row.tonase) }} Ton</td>
-                <td class="py-4 px-4 font-extrabold text-gray-800 whitespace-nowrap">{{ formatRupiah(row.uj) }}</td>
-                <td class="py-4 px-4 font-extrabold text-[#d97706] whitespace-nowrap">{{ formatRupiah(row.ongkos) }}</td>
-                <td class="py-4 px-4 font-extrabold text-red-500 whitespace-nowrap">{{ formatRupiah(row.servis) }}</td>
-                <td class="py-4 px-4 font-extrabold whitespace-nowrap" :class="row.bersih < 0 ? 'text-red-600' : 'text-green-500'">{{ formatRupiah(row.bersih) }}</td>
+                <td class="py-4 px-2 text-center font-medium text-gray-700 break-words">{{ row.sopir }}</td>
+                <td class="py-4 px-2 text-center font-bold text-purple-600">{{ row.trip }} Ritase</td>
+                <td class="py-4 px-2 text-center font-bold text-blue-500">{{ formatTon(row.tonase) }} Ton</td>
+                <td class="py-4 px-2 font-extrabold text-gray-800 break-words">{{ formatRupiah(row.uj) }}</td>
+                <td class="py-4 px-2 font-extrabold text-[#d97706] break-words">{{ formatRupiah(row.ongkos) }}</td>
+                <td class="py-4 px-2 font-extrabold text-red-500 break-words">{{ formatRupiah(row.servis) }}</td>
+                <td class="py-4 px-2 font-extrabold break-words" :class="row.bersih < 0 ? 'text-red-600' : 'text-green-500'">{{ formatRupiah(row.bersih) }}</td>
               </tr>
 
               <!-- Rincian singkat saat rank diklik -->
@@ -571,18 +586,25 @@ onUnmounted(() => {
   font-family: inherit;
 }
 
+/* Pembungkus tabel: tidak ada scroll sama sekali, jadi tidak bisa muncul/hilang scrollbar saat hover */
+.tabel-tetap {
+  width: 100%;
+  overflow: visible;
+}
+
+/* Efek timbul: hanya naik + bayangan (tanpa scale) agar ukuran baris tidak berubah */
 .dashboard-table-row {
   position: relative;
   transition:
     transform 250ms ease,
     box-shadow 250ms ease,
     background-color 250ms ease;
+  will-change: transform;
 }
 
 .dashboard-table-row:hover {
-  position: relative;
   z-index: 1;
-  transform: translateY(-3px) scale(1.002);
+  transform: translateY(-2px);
   box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.28);
 }
 

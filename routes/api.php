@@ -11,18 +11,21 @@ use App\Http\Controllers\TujuanController;
 use App\Http\Controllers\TahunController;
 use App\Http\Controllers\KategoriServisController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Api\ChangePasswordController;
 
 // Rute yang BISA diakses tanpa login (Public)
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 // Rute yang WAJIB login (Protected)
 Route::middleware('auth:sanctum')->group(function () {
-    
+
     // Auth & User
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
+    Route::post('/change-password', [ChangePasswordController::class, 'update'])
+        ->middleware('throttle:5,1'); // maks 5 percobaan per menit
 
     // Rute Armada
     Route::get('/armadas', [ArmadaController::class, 'index']);
@@ -38,7 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Rute Resource Lainnya
     Route::apiResource('rekap-servis', RekapServisController::class);
-    Route::apiResource('kategori-servis', KategoriServisController::class); 
+    Route::apiResource('kategori-servis', KategoriServisController::class);
     Route::apiResource('muatan', MuatanController::class);
     Route::apiResource('asal', AsalController::class);
     Route::apiResource('tujuan', TujuanController::class);

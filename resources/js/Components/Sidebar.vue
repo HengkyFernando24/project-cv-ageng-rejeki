@@ -23,14 +23,29 @@
 
         <!-- Navigation Menu -->
         <div class="menu-container">
-            
-           <!-- 1. DASHBOARD -->
-<router-link to="/" class="menu-item" :class="{ 'active': isDashboardActive }">
-    <span class="menu-icon-tile">
-        <svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-    </span>
-    Dashboard
-</router-link>
+            <!-- 1. DASHBOARD -->
+            <router-link
+                to="/"
+                class="menu-item"
+                :class="{ active: isDashboardActive }"
+            >
+                <span class="menu-icon-tile">
+                    <svg
+                        class="menu-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+                        ></path>
+                    </svg>
+                </span>
+                Dashboard
+            </router-link>
 
             <!-- 2. JUDUL DAFTAR ARMADA -->
             <div class="section-title">
@@ -285,7 +300,7 @@
             </router-link>
         </div>
 
-        <!-- User Profile + Tombol Logout -->
+        <!-- User Profile + Tombol Ganti Password & Logout -->
         <div class="user-profile">
             <div class="avatar">
                 <img
@@ -298,20 +313,52 @@
                 <h4>Administrator</h4>
                 <span>CV Ageng Rejeki</span>
             </div>
-            <button class="btn-logout" title="Keluar" @click="konfirmasiLogout">
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+
+            <div class="profile-actions">
+                <!-- Tombol Ganti Password (ikon kunci) -->
+                <router-link
+                    to="/ganti-password"
+                    class="btn-profile btn-password"
+                    :class="{ active: route.path === '/ganti-password' }"
+                    title="Ganti Password"
+                    aria-label="Ganti Password"
                 >
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                    <polyline points="16 17 21 12 16 7" />
-                    <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-            </button>
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <circle cx="7.5" cy="15.5" r="4.5" />
+                        <path d="M10.7 12.3L21 2" />
+                        <path d="M16 7l3 3" />
+                        <path d="M14 9l2 2" />
+                    </svg>
+                </router-link>
+
+                <!-- Tombol Logout -->
+                <button
+                    class="btn-profile btn-logout"
+                    title="Keluar"
+                    aria-label="Keluar"
+                    @click="konfirmasiLogout"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
@@ -564,7 +611,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 
@@ -572,10 +619,10 @@ const route = useRoute();
 const router = useRouter();
 const isDashboardActive = computed(() => {
     return (
-        route.path === '/' || 
-        route.path === '/dashboard' || 
-        route.name === 'dashboard' ||
-        route.name === 'Dashboard'
+        route.path === "/" ||
+        route.path === "/dashboard" ||
+        route.name === "dashboard" ||
+        route.name === "Dashboard"
     );
 });
 
@@ -674,6 +721,7 @@ const prosesLogout = async () => {
         try {
             localStorage.removeItem("token");
             localStorage.removeItem("auth_token");
+            localStorage.removeItem("user_data");
             sessionStorage.clear();
         } catch (_) {
             /* noop */
@@ -1181,11 +1229,11 @@ onUnmounted(() => {
 
 /* Profil */
 .user-profile {
-    padding: 14px 18px;
+    padding: 14px 16px;
     border-top: 1px solid rgba(255, 255, 255, 0.15);
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     background-color: rgba(15, 23, 42, 0.18);
 }
 .avatar {
@@ -1227,8 +1275,14 @@ onUnmounted(() => {
     display: block;
 }
 
-/* ===== TOMBOL LOGOUT DI PROFIL ===== */
-.btn-logout {
+/* ===== GRUP TOMBOL DI PROFIL (GANTI PASSWORD + LOGOUT) ===== */
+.profile-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.btn-profile {
     width: 34px;
     height: 34px;
     border-radius: 10px;
@@ -1241,29 +1295,48 @@ onUnmounted(() => {
     cursor: pointer;
     flex-shrink: 0;
     padding: 0;
+    text-decoration: none;
     transition:
         background-color 0.2s ease,
         border-color 0.2s ease,
         transform 0.2s ease,
-        color 0.2s ease;
+        color 0.2s ease,
+        box-shadow 0.2s ease;
 }
+.btn-profile svg {
+    width: 17px;
+    height: 17px;
+}
+.btn-profile:active {
+    transform: scale(0.96);
+}
+.btn-profile:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+/* Ganti Password */
+.btn-password:hover {
+    background-color: #fff;
+    border-color: #fff;
+    color: var(--blue);
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.4);
+}
+.btn-password.active {
+    background-color: #fff;
+    border-color: #fff;
+    color: var(--blue);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+}
+
+/* Logout */
 .btn-logout:hover {
     background-color: #ef4444;
     border-color: #ef4444;
     color: #fff;
     transform: translateY(-1px) scale(1.05);
     box-shadow: 0 6px 14px -4px rgba(239, 68, 68, 0.55);
-}
-.btn-logout:active {
-    transform: scale(0.96);
-}
-.btn-logout:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-}
-.btn-logout svg {
-    width: 17px;
-    height: 17px;
 }
 
 /* ===== NOTIFIKASI TOAST CUSTOM ===== */
@@ -1283,7 +1356,6 @@ onUnmounted(() => {
     max-width: 380px;
     border-left: 5px solid;
     font-family: "Plus Jakarta Sans", sans-serif;
-    /* PERBAIKAN: Menghindari blinking dan animasi dari pojok kanan atas */
     will-change: transform, opacity;
     transform-origin: top right;
     backface-visibility: hidden;
@@ -1354,13 +1426,15 @@ onUnmounted(() => {
     height: 16px;
 }
 
-/* PERBAIKAN: Animasi Toast spesifik (opacity & transform) */
 .toast-anim-enter-active {
-    transition: opacity 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), 
-                transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition:
+        opacity 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+        transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 .toast-anim-leave-active {
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
 }
 .toast-anim-enter-from {
     opacity: 0;

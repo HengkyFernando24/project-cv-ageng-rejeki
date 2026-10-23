@@ -570,7 +570,8 @@
                                 <span class="kelola-name">{{ item.nama }}</span>
                                 <div class="kelola-actions">
                                     <button type="button" class="btn-edit-sm" @click="mulaiEdit(item)">Ubah nama</button>
-                                    <button type="button" class="btn-delete-sm" @click="hapusPilihan(item)">Hapus</button>
+                                    <!-- Menghapus alert browser dan menggantinya dengan pop up buatan sendiri -->
+                                    <button type="button" class="btn-delete-sm" @click="konfirmasiHapusPilihan(item)">Hapus</button>
                                 </div>
                             </template>
                         </li>
@@ -601,6 +602,33 @@
                 </div>
                 <div class="modal-actions alert-actions">
                     <button type="button" class="btn-primary" ref="tombolPeringatan" @click="tutupPeringatan">Oke, saya lengkapi</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS PILIHAN (ASAL/TUJUAN/MUATAN) ===== -->
+        <div v-if="showConfirmPilihan" class="modal-overlay overlay-confirm" @click.self="batalHapusPilihan">
+            <div class="modal-content confirm-modal" role="alertdialog" aria-modal="true">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="title-confirm">Hapus Pilihan {{ cfg?.label }}</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <span class="tahun-chip">{{ pilihanToDelete ? pilihanToDelete.nama : '' }}</span>
+                    <p class="text-confirm">Yakin ingin menghapus pilihan ini dari daftar?<br>Data perjalanan tidak akan ikut terhapus.</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapusPilihan">Batal</button>
+                    <button class="btn-danger" @click="prosesHapusPilihan">Ya, Hapus Pilihan</button>
                 </div>
             </div>
         </div>
@@ -836,7 +864,7 @@ watch(dataHistory, (list) => {
 
 // ----- Kelola tahun (CRUD) -----
 const TAHUN_INI = sekarang.getFullYear();
-const listTahun = ref([]);            // tahun yang disimpan di database: [{ id, nama: '2027' }]
+const listTahun = ref([]);             // tahun yang disimpan di database: [{ id, nama: '2027' }]
 const showKelolaTahun = ref(false);
 const tahunBaru = ref('');
 
@@ -1045,14 +1073,38 @@ const simpanEdit = async (item) => {
     } catch (e) { tampilkanNotifikasi('Gagal mengedit data.', 'error'); }
 };
 
-const hapusPilihan = async (item) => {
-    if (!confirm(`Yakin hapus pilihan "${item.nama}"?`)) return;
+// ----- LOGIKA HAPUS PILIHAN BARU DENGAN POP UP ANIMASI -----
+const showConfirmPilihan = ref(false);
+const pilihanToDelete = ref(null);
+
+const konfirmasiHapusPilihan = (item) => {
+    pilihanToDelete.value = item;
+    showConfirmPilihan.value = true;
+};
+
+const batalHapusPilihan = () => {
+    showConfirmPilihan.value = false;
+    pilihanToDelete.value = null;
+};
+
+const prosesHapusPilihan = async () => {
+    const item = pilihanToDelete.value;
+    if (!item || !cfg.value) return;
+
+    // Tutup popup konfirmasi terlebih dahulu
+    showConfirmPilihan.value = false;
+
     try {
         await axios.delete(`${cfg.value.endpoint}/${item.id}`);
+        // Kosongkan form jika yang dihapus sedang dipilih
         if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = '';
         await muatUlang(kelolaAktif.value);
-        tampilkanNotifikasi('Pilihan berhasil dihapus.', 'success');
-    } catch (e) { tampilkanNotifikasi('Gagal menghapus data pilihan.', 'error'); }
+        tampilkanNotifikasi(`Pilihan ${cfg.value.label} berhasil dihapus.`, 'success');
+    } catch (e) { 
+        tampilkanNotifikasi(`Gagal menghapus data pilihan ${cfg.value.label}.`, 'error'); 
+    } finally {
+        pilihanToDelete.value = null;
+    }
 };
 
 // TARIK DATA BACKGROUND
@@ -1108,14 +1160,14 @@ watch([() => form.value.ongkos, () => form.value.uang_jalan], ([ongkosBaru, ujBa
 
 // ===== Kolom wajib isi (satu sumber untuk validasi, pesan error, dan pop up) =====
 const aturanWajib = [
-    { key: 'tanggal',           label: 'Tanggal',             pesan: 'Tanggal belum diisi.',                       ok: f => !!f.tanggal },
-    { key: 'asal',              label: 'Asal barang',         pesan: 'Pilih asal barang.',                         ok: f => !!f.asal },
-    { key: 'tujuan',            label: 'Tujuan barang',       pesan: 'Pilih tujuan barang.',                       ok: f => !!f.tujuan },
-    { key: 'muatan',            label: 'Jenis muatan',        pesan: 'Pilih jenis muatan.',                        ok: f => !!f.muatan },
-    { key: 'tonase',            label: 'Berat muatan (Kg)',   pesan: 'Isi berat muatan, harus lebih dari 0.',      ok: f => Number(f.tonase) > 0 },
+    { key: 'tanggal',           label: 'Tanggal',             pesan: 'Tanggal belum diisi.',                        ok: f => !!f.tanggal },
+    { key: 'asal',              label: 'Asal barang',         pesan: 'Pilih asal barang.',                          ok: f => !!f.asal },
+    { key: 'tujuan',            label: 'Tujuan barang',       pesan: 'Pilih tujuan barang.',                        ok: f => !!f.tujuan },
+    { key: 'muatan',            label: 'Jenis muatan',        pesan: 'Pilih jenis muatan.',                         ok: f => !!f.muatan },
+    { key: 'tonase',            label: 'Berat muatan (Kg)',   pesan: 'Isi berat muatan, harus lebih dari 0.',       ok: f => Number(f.tonase) > 0 },
     { key: 'ongkos',            label: 'Ongkos mobil',        pesan: 'Isi ongkos mobil (isi 0 jika tidak ada).',   ok: f => f.ongkos !== '' && f.ongkos != null },
     { key: 'uang_jalan',        label: 'Uang jalan',          pesan: 'Isi uang jalan (isi 0 jika tidak ada).',     ok: f => f.uang_jalan !== '' && f.uang_jalan != null },
-    { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                   ok: f => !!f.sumber_uang_jalan }
+    { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                    ok: f => !!f.sumber_uang_jalan }
 ];
 
 // Hapus pesan error begitu kolomnya sudah diisi
@@ -1366,9 +1418,10 @@ const pintasanKeyboard = (e) => {
         searchInput.value?.focus();
         return;
     }
-    // Esc menutup jendela paling atas
+    // Esc menutup jendela paling atas secara berurutan
     if (e.key === 'Escape') {
-        if (showConfirmTahun.value) batalHapusTahun();
+        if (showConfirmPilihan.value) batalHapusPilihan();
+        else if (showConfirmTahun.value) batalHapusTahun();
         else if (showPeringatan.value) tutupPeringatan();
         else if (kelolaAktif.value) tutupKelola();
         else if (showKelolaTahun.value) showKelolaTahun.value = false;
@@ -2929,7 +2982,7 @@ onUnmounted(() => {
    ===== ANIMASI HAPUS: MODAL KONFIRMASI, BARIS TABEL, BARIS TAHUN =====
    ===================================================================== */
 
-/* ----- Modal konfirmasi (hapus perjalanan & hapus tahun) ----- */
+/* ----- Modal konfirmasi (hapus perjalanan & hapus tahun & hapus pilihan) ----- */
 .overlay-confirm {
     z-index: 1300; /* di atas modal Kelola tahun (1100) dan pop up peringatan (1200) */
     animation: overlay-fade 0.2s ease-out;
@@ -2953,7 +3006,7 @@ onUnmounted(() => {
     100% { transform: none; }
 }
 
-/* Label tahun di modal konfirmasi */
+/* Label tahun/pilihan di modal konfirmasi */
 .tahun-chip {
     display: inline-block; margin-bottom: 12px; padding: 4px 16px; border-radius: 999px;
     font-size: 1.1rem; font-weight: 800; letter-spacing: 0.02em;
@@ -2966,7 +3019,7 @@ onUnmounted(() => {
     animation: row-hapus 0.55s cubic-bezier(0.55, 0, 0.7, 0.2) forwards;
 }
 @keyframes row-hapus {
-    0%   { opacity: 1; transform: none;               box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0); }
+    0%   { opacity: 1; transform: none;                box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0); }
     35%  { opacity: 1; transform: translateX(-6px);   box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22); }
     100% { opacity: 0; transform: translateX(70px);   box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22); }
 }

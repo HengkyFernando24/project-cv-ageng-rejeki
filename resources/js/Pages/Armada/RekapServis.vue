@@ -439,7 +439,8 @@
                     </div>
 
                     <ul class="kelola-list">
-                        <li v-for="item in listKategori" :key="item.id" class="kelola-item">
+                        <!-- Tambahkan animasi "item-removing" untuk pop-up hapus -->
+                        <li v-for="item in listKategori" :key="item.id" class="kelola-item" :class="{ 'item-removing': kategoriMenghapus === item.id }">
                             <template v-if="editId === item.id">
                                 <input
                                     type="text"
@@ -540,7 +541,8 @@
                 </div>
             </div>
         </div>
-                <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
+        
+        <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
         <transition name="toast-anim">
             <div v-if="toast.show" class="custom-toast" :class="toast.type">
                 <div class="toast-icon">
@@ -609,13 +611,37 @@
                 </div>
             </div>
         </div>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS KATEGORI ===== -->
+        <div v-if="showConfirmKategori" class="modal-overlay overlay-confirm" @click.self="batalHapusKategori">
+            <div class="modal-content confirm-modal" role="alertdialog" aria-modal="true">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="title-confirm">Hapus Kategori Servis</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <span class="tahun-chip">{{ kategoriToDelete ? kategoriToDelete.nama : '' }}</span>
+                    <p class="text-confirm">Yakin ingin menghapus kategori ini?<br>Catatan servis yang sudah ada tidak ikut terhapus.</p>
+                </div>
+                <div class="actions-confirm">
+                    <button class="btn-cancel" @click="batalHapusKategori">Batal</button>
+                    <button class="btn-danger" @click="prosesHapusKategori">Ya, Hapus Kategori</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 </template>
 
-<!--
-    Cache di <script> biasa (level modul), BUKAN di <script setup>, agar tidak ikut reset
-    setiap pindah menu -> halaman langsung tampil tanpa loading.
--->
 <script>
 let globalArmadas = null;
 let globalServis = null;
@@ -646,7 +672,7 @@ const jeda = (ms) => new Promise(r => setTimeout(r, ms));
 // --- LOGIKA MODAL KONFIRMASI HAPUS SERVIS ---
 const showConfirmModal = ref(false);
 const servisToDelete = ref(null);
-const idBarisMenghapus = ref(null);   // id baris yang sedang dianimasikan keluar
+const idBarisMenghapus = ref(null);
 
 const konfirmasiHapus = (id) => {
     servisToDelete.value = id;
@@ -666,12 +692,11 @@ const prosesHapus = async () => {
     idBarisMenghapus.value = id;
 
     try {
-        // Request ke server dan animasi berjalan bersamaan
         await Promise.all([
             axios.delete(`/api/rekap-servis/${id}`),
             jeda(550)
         ]);
-        await fetchData(true); // baris hilang dari data setelah animasi selesai
+        await fetchData(true);
         tampilkanNotifikasi('Catatan servis berhasil dihapus!', 'success');
     } catch (error) {
         tampilkanNotifikasi(pesanServer(error, 'Gagal menghapus data.'), 'error');
@@ -681,14 +706,12 @@ const prosesHapus = async () => {
     }
 };
 
-// Plat diambil dari URL (?plat=...) -> penghubung armada, sopir, dan data servis
 const getNopolFromRoute = () => {
     let nopol = route.params.nopol || route.query.plat || '';
     if (nopol === 'servis') nopol = route.query.plat || '';
     return nopol ? decodeURIComponent(nopol).trim() : '';
 };
 
-// Fungsi SINKRON: ambil data dari cache tanpa delay
 const getCachedArmada = (nopol) => {
     if (!globalArmadas) return { nama_armada: '', plat_nomor: nopol, nama_sopir: '' };
     return globalArmadas.find(a => (a.plat_nomor || '').trim().toLowerCase() === nopol.toLowerCase())
@@ -700,13 +723,12 @@ const getCachedServis = (nopol) => {
     return globalServis.filter(s => s.nopol && s.nopol.trim().toLowerCase() === nopol.toLowerCase());
 };
 
-// --- STATE AWAL (langsung dari cache, 0 kedipan) ---
 const currentNopol = getNopolFromRoute();
 const armadaSekarang = ref(getCachedArmada(currentNopol));
 const dataServis = ref(getCachedServis(currentNopol));
-const daftarArmada = ref(globalArmadas || []); // untuk pencarian armada
-const semuaServis = ref(globalServis || []);   // semua servis dari semua armada (untuk pencarian header)
-const siapTampil = ref(!!globalServis);        // supaya "data kosong" tidak muncul sebelum data pertama tiba
+const daftarArmada = ref(globalArmadas || []);
+const semuaServis = ref(globalServis || []);
+const siapTampil = ref(!!globalServis);
 
 const showModal = ref(false);
 const isEdit = ref(false);
@@ -718,23 +740,20 @@ const form = ref({
     harga_barang: 0, tarif_jasa: 0, total: 0, keterangan: ''
 });
 
-// ===== Urutan tanggal & filter periode (bulan / tahun) =====
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 const tabelRef = ref(null);
 const sekarang = new Date();
 const filterTahun = ref(sekarang.getFullYear());
-const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan dalam tahun itu
+const filterBulan = ref(sekarang.getMonth() + 1);
 let periodeSudahDiatur = false;
 
-// "2026-10-15" -> { y: 2026, m: 10 }
 const periodeDari = (tgl) => {
     const s = (tgl || '').toString();
     return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
 };
 
-// Urut tanggal naik (terlama di atas, terbaru di bawah). Tanggal sama -> id kecil di atas.
 const urutkan = (list) => [...list].sort((a, b) => {
     const ta = (a.tanggal || '').toString().slice(0, 10);
     const tb = (b.tanggal || '').toString().slice(0, 10);
@@ -742,7 +761,6 @@ const urutkan = (list) => [...list].sort((a, b) => {
     return (Number(a.id) || 0) - (Number(b.id) || 0);
 });
 
-// Saat data pertama tiba (atau pindah armada), langsung buka bulan terbaru yang ada isinya
 watch(dataServis, (list) => {
     if (periodeSudahDiatur || !siapTampil.value) return;
     periodeSudahDiatur = true;
@@ -753,7 +771,6 @@ watch(dataServis, (list) => {
     }
 }, { immediate: true });
 
-// ----- Kelola tahun (memakai /api/tahun yang sama dengan halaman History) -----
 const TAHUN_INI = sekarang.getFullYear();
 const listTahun = ref([]);
 const showKelolaTahun = ref(false);
@@ -806,7 +823,7 @@ const tambahTahun = async (nilai) => {
 
 const showConfirmTahun = ref(false);
 const tahunToDelete = ref(null);
-const tahunMenghapus = ref(null);      // nama tahun yang sedang dianimasikan keluar
+const tahunMenghapus = ref(null);
 const tombolHapusTahun = ref(null);
 
 const hapusTahun = async (t) => {
@@ -844,7 +861,6 @@ const prosesHapusTahun = async () => {
     }
 };
 
-// Jumlah servis per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
 const jumlahPerBulan = computed(() => {
     const arr = Array(13).fill(0);
     (dataServis.value || []).forEach(h => {
@@ -860,7 +876,6 @@ const labelPeriode = computed(() =>
         : `${NAMA_BULAN[filterBulan.value - 1]} ${filterTahun.value}`
 );
 
-// Data pada periode terpilih (sudah urut), dipakai untuk kartu ringkasan
 const dataPeriode = computed(() => urutkan(
     (dataServis.value || []).filter(h => {
         const p = periodeDari(h.tanggal);
@@ -870,14 +885,12 @@ const dataPeriode = computed(() => urutkan(
 
 const namaSopirDari = (item) => item.nama_sopir || armadaSekarang.value.nama_sopir || '-';
 
-// Data yang tampil di tabel: periode + pencarian deskripsi/kategori
 const cocokCari = (h, q) => [
     namaSopirDari(h), h.nopol, h.kategori, h.deskripsi, h.keterangan, formatTanggal(h.tanggal),
     h.harga_barang, h.tarif_jasa, h.total,
     formatNumber(h.harga_barang), formatNumber(h.tarif_jasa), formatNumber(h.total)
 ].some(v => (v ?? '').toString().toLowerCase().includes(q));
 
-// Data tabel = periode terpilih yang cocok dengan kata pencarian (semua kolom)
 const dataTampil = computed(() => {
     const q = cari.value.trim().toLowerCase();
     if (!q) return dataPeriode.value;
@@ -897,7 +910,6 @@ const totalTampil = computed(() => ({
     total: jumlahkan(dataTampil.value, 'total')
 }));
 
-// Gulir ke baris yang baru disimpan dan beri sorotan sebentar
 const sorotBaris = (id) => {
     const el = tabelRef.value?.querySelector(`tr[data-id="${id}"]`);
     if (!el) return;
@@ -906,13 +918,18 @@ const sorotBaris = (id) => {
     setTimeout(() => el.classList.remove('row-flash'), 2200);
 };
 
-// ===== Kelola kategori servis (CRUD ke /api/kategori-servis) =====
+// ===== Kelola kategori servis =====
 const KATEGORI_API = '/api/kategori-servis';
 const listKategori = ref([]);
 const kelolaAktif = ref(false);
 const namaBaru = ref('');
 const editId = ref(null);
 const editNama = ref('');
+
+// State untuk Modal Hapus Kategori
+const showConfirmKategori = ref(false);
+const kategoriToDelete = ref(null);
+const kategoriMenghapus = ref(null);
 
 const muatKategori = async () => {
     try {
@@ -944,25 +961,48 @@ const simpanEdit = async (item) => {
         if (form.value.kategori === item.nama) form.value.kategori = nama;
         editId.value = null;
         await muatKategori();
-        await fetchData(true); // server ikut mengganti nama kategori di catatan servis
+        await fetchData(true);
     } catch (e) { alert('Gagal mengedit data, mungkin nama sudah ada!'); }
 };
 
-const hapusKategori = async (item) => {
-    if (!confirm(`Yakin hapus kategori "${item.nama}"?`)) return;
-    try {
-        await axios.delete(`${KATEGORI_API}/${item.id}`);
-        if (form.value.kategori === item.nama) form.value.kategori = '';
-        await muatKategori();
-    } catch (e) { alert('Gagal menghapus data.'); }
+// Mengubah dari confirm() menjadi Modal Kustom
+const hapusKategori = (item) => {
+    kategoriToDelete.value = item;
+    showConfirmKategori.value = true;
 };
 
-// ===== Tarik data di background =====
+const batalHapusKategori = () => {
+    showConfirmKategori.value = false;
+    kategoriToDelete.value = null;
+};
+
+const prosesHapusKategori = async () => {
+    const item = kategoriToDelete.value;
+    if (!item || kategoriMenghapus.value) return;
+
+    showConfirmKategori.value = false;
+    kategoriMenghapus.value = item.id;
+
+    try {
+        await Promise.all([
+            axios.delete(`${KATEGORI_API}/${item.id}`),
+            jeda(500) // Animasi slide out
+        ]);
+        if (form.value.kategori === item.nama) form.value.kategori = '';
+        await muatKategori();
+        tampilkanNotifikasi(`Kategori "${item.nama}" berhasil dihapus.`, 'success');
+    } catch (e) {
+        tampilkanNotifikasi('Gagal menghapus kategori.', 'error');
+    } finally {
+        kategoriMenghapus.value = null;
+        kategoriToDelete.value = null;
+    }
+};
+
 const fetchData = async (forceRefresh = false) => {
     const nopolParam = getNopolFromRoute();
     if (!nopolParam) return;
 
-    // Ke database HANYA JIKA memori kosong atau dipaksa refresh
     if (!globalArmadas || !globalServis || forceRefresh) {
         try {
             const [resArmada, resServis] = await Promise.all([
@@ -983,10 +1023,9 @@ const fetchData = async (forceRefresh = false) => {
     }
 };
 
-// Klik armada di sidebar -> tampilan langsung berganti dari cache
 watch(() => [route.params.nopol, route.query.plat], () => {
     const newNopol = getNopolFromRoute();
-    if (!pendingFokus) { // armada berganti -> buka bulan terbaru milik armada ini
+    if (!pendingFokus) {
         periodeSudahDiatur = false;
         cari.value = '';
     }
@@ -995,35 +1034,31 @@ watch(() => [route.params.nopol, route.query.plat], () => {
         armadaSekarang.value = getCachedArmada(newNopol);
         dataServis.value = getCachedServis(newNopol);
     }
-    terapkanFokus(); // jika datang dari hasil pencarian header: buka bulan & sorot baris
+    terapkanFokus();
     fetchData();
 });
 
 const handleArmadaUpdate = () => fetchData(true);
 
-// Total otomatis = harga barang + tarif jasa
 watch([() => form.value.harga_barang, () => form.value.tarif_jasa], ([h, j]) => {
     form.value.total = (Number(h) || 0) + (Number(j) || 0);
 });
 
-// ===== Kolom wajib isi (satu sumber untuk validasi, pesan error, dan pop up) =====
 const adaIsi = (v) => v !== '' && v != null;
 const aturanWajib = [
-    { key: 'tanggal',      label: 'Tanggal',                              pesan: 'Tanggal belum diisi.',                            ok: f => !!f.tanggal },
-    { key: 'kategori',     label: 'Kategori servis',                      pesan: 'Pilih kategori servis.',                          ok: f => !!f.kategori },
-    { key: 'deskripsi',    label: 'Deskripsi / perbaikan',                pesan: 'Isi deskripsi perbaikan.',                        ok: f => !!(f.deskripsi || '').trim() },
-    { key: 'harga_barang', label: 'Harga barang (isi 0 jika tidak ada)',  pesan: 'Isi harga barang (isi 0 jika tidak ada).',        ok: f => adaIsi(f.harga_barang) },
-    { key: 'tarif_jasa',   label: 'Tarif jasa (isi 0 jika tidak ada)',    pesan: 'Isi tarif jasa (isi 0 jika tidak ada).',          ok: f => adaIsi(f.tarif_jasa) },
-    { key: 'total',        label: 'Total biaya harus lebih dari 0',       pesan: 'Harga barang atau tarif jasa harus lebih dari 0.',
+    { key: 'tanggal',      label: 'Tanggal',                                   pesan: 'Tanggal belum diisi.',                            ok: f => !!f.tanggal },
+    { key: 'kategori',     label: 'Kategori servis',                           pesan: 'Pilih kategori servis.',                          ok: f => !!f.kategori },
+    { key: 'deskripsi',    label: 'Deskripsi / perbaikan',                     pesan: 'Isi deskripsi perbaikan.',                        ok: f => !!(f.deskripsi || '').trim() },
+    { key: 'harga_barang', label: 'Harga barang (isi 0 jika tidak ada)',       pesan: 'Isi harga barang (isi 0 jika tidak ada).',        ok: f => adaIsi(f.harga_barang) },
+    { key: 'tarif_jasa',   label: 'Tarif jasa (isi 0 jika tidak ada)',         pesan: 'Isi tarif jasa (isi 0 jika tidak ada).',          ok: f => adaIsi(f.tarif_jasa) },
+    { key: 'total',        label: 'Total biaya harus lebih dari 0',            pesan: 'Harga barang atau tarif jasa harus lebih dari 0.',
       ok: f => !adaIsi(f.harga_barang) || !adaIsi(f.tarif_jasa) || (Number(f.harga_barang) || 0) + (Number(f.tarif_jasa) || 0) > 0 }
 ];
 
-// Hapus pesan error begitu kolomnya sudah diisi
 watch(() => JSON.stringify(form.value), () => {
     aturanWajib.forEach(a => { if (errors.value[a.key] && a.ok(form.value)) delete errors.value[a.key]; });
 });
 
-// Pop up "Data belum lengkap"
 const showPeringatan = ref(false);
 const daftarKurang = ref([]);
 const tombolPeringatan = ref(null);
@@ -1038,12 +1073,10 @@ const tutupPeringatan = async () => {
     }
 };
 
-// Penanda kalau sopir yang diisi berbeda dari sopir tetap
 const sopirBerbeda = computed(() =>
     (form.value.nama_sopir || '').trim() !== (armadaSekarang.value.nama_sopir || '').trim()
 );
 
-// ===== Modal tambah / edit =====
 const bukaModalTambah = () => {
     isEdit.value = false;
     errors.value = {};
@@ -1071,7 +1104,6 @@ const bukaModalEdit = (item) => {
 
 const tutupModal = () => { showModal.value = false; };
 
-// Ambil pesan error dari server (validasi Laravel) kalau ada
 const pesanServer = (error, bawaan) => {
     const err = error?.response?.data?.errors;
     if (err) return Object.values(err).flat().join('\n');
@@ -1079,7 +1111,6 @@ const pesanServer = (error, bawaan) => {
 };
 
 const simpanData = async () => {
-    // Cek semua kolom wajib. Yang kosong ditandai merah dan dimunculkan di pop up.
     const kurang = aturanWajib.filter(a => !a.ok(form.value));
     const e = {};
     kurang.forEach(a => { e[a.key] = a.pesan; });
@@ -1092,7 +1123,6 @@ const simpanData = async () => {
         return;
     }
 
-    // Kalau nama sopir dikosongkan, pakai sopir tetap
     if (!(form.value.nama_sopir || '').trim()) form.value.nama_sopir = armadaSekarang.value.nama_sopir;
     form.value.harga_barang = Number(form.value.harga_barang) || 0;
     form.value.tarif_jasa = Number(form.value.tarif_jasa) || 0;
@@ -1108,13 +1138,11 @@ const simpanData = async () => {
         const p = periodeDari(form.value.tanggal);
         tutupModal();
 
-        // Pindah ke bulan & tahun servis yang baru disimpan, supaya langsung terlihat
         if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
         cari.value = '';
         await fetchData(true);
         await nextTick();
 
-        // Servis baru = id terbesar di periode itu (posisinya paling bawah)
         const idSorot = baruDitambah
             ? dataTampil.value.reduce((mx, h) => Math.max(mx, Number(h.id) || 0), 0)
             : idEdit;
@@ -1126,9 +1154,6 @@ const simpanData = async () => {
     }
 };
 
-
-
-// ===== Formatter & Rupiah =====
 const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka || 0);
 const formatTanggal = (tgl) => {
     if (!tgl) return '-';
@@ -1138,12 +1163,10 @@ const formatTanggal = (tgl) => {
 const formatNumber = (num) => (num == null || num === '') ? '' : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const parseNumber = (str) => (!str) ? 0 : parseInt(str.toString().replace(/[^0-9]/g, ''), 10) || 0;
 
-// Kosong tetap '' (belum diisi), supaya bisa dibedakan dari angka 0 yang sengaja diketik
 const hargaDisplay = computed({ get: () => formatNumber(form.value.harga_barang), set: (val) => { form.value.harga_barang = (val === '' || val == null) ? '' : parseNumber(val); } });
 const jasaDisplay = computed({ get: () => formatNumber(form.value.tarif_jasa), set: (val) => { form.value.tarif_jasa = (val === '' || val == null) ? '' : parseNumber(val); } });
 const totalDisplay = computed(() => formatNumber(form.value.total));
 
-// ===== Pencarian supir / plat (pindah ke Rekap Servis armada yang dipilih) =====
 const searchQuery = ref('');
 const searchOpen = ref(false);
 const activeIndex = ref(0);
@@ -1160,7 +1183,6 @@ const hasilCari = computed(() => {
         .slice(0, 8);
 });
 
-// Pecah teks jadi bagian biasa & bagian yang cocok (highlight tanpa v-html)
 const pecah = (text) => {
     const t = (text || '').toString();
     const q = searchQuery.value.trim().toLowerCase();
@@ -1189,7 +1211,6 @@ const pilihDenganEnter = () => {
     if (h) fokusRekam(h);
 };
 
-// Pindah ke rekap servis armada (plat) lewat router; watch route akan memuat datanya
 const navigasiKePlat = (plat) => {
     const lama = route.params.nopol;
     if (lama && lama !== 'servis') {
@@ -1208,7 +1229,6 @@ const pilihArmada = (a) => {
     navigasiKePlat(plat);
 };
 
-// Hasil pencarian data servis dari SEMUA armada
 const hasilRekamSemua = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
     if (!q) return [];
@@ -1224,7 +1244,6 @@ const namaArmadaDari = (plat) => {
     return a ? a.nama_armada : '';
 };
 
-// Fokus ke satu servis hasil pencarian: pindah armada (bila perlu), buka bulannya, sorot barisnya
 let pendingFokus = null;
 const terapkanFokus = () => {
     if (!pendingFokus) return;
@@ -1258,9 +1277,9 @@ const pintasanKeyboard = (e) => {
         searchInput.value?.focus();
         return;
     }
-    // Esc menutup jendela paling atas
     if (e.key === 'Escape') {
         if (showConfirmTahun.value) batalHapusTahun();
+        else if (showConfirmKategori.value) batalHapusKategori(); // Ditambahkan untuk Escape Pop-up Kategori
         else if (showConfirmModal.value) batalHapus();
         else if (showPeringatan.value) tutupPeringatan();
         else if (kelolaAktif.value) tutupKelola();
@@ -1269,7 +1288,6 @@ const pintasanKeyboard = (e) => {
     }
 };
 
-// ===== Siklus hidup =====
 onMounted(() => {
     fetchData();
     muatKategori();

@@ -492,8 +492,10 @@
                                 <select v-model="form.sumber_uang_jalan">
                                     <option value="" disabled>Pilih sumber uang jalan</option>
                                     <option value="Keuangan Kendaraan">Keuangan Kendaraan</option>
-                                    <option value="CV.Ageng Rejeki">CV.Ageng Rejeki</option>
-                                    <option value="KEU BESAR">KEU BESAR</option>
+                                    <option value="CV Ageng Rejeki">CV Ageng Rejeki</option>
+                                    <option value="Keuangan Besar">Keuangan Besar</option>
+                                    <option value="Rental">Rental</option>
+                                    <option value="Lainnya (Cek Keterangan)">Lainnya (Tambahkan Keterangan)</option>
                                 </select>
                                 <p v-if="errors.sumber_uang_jalan" class="field-error">{{ errors.sumber_uang_jalan }}</p>
                             </div>
@@ -524,7 +526,7 @@
                 <div class="modal-actions">
                     <span class="actions-note"><span class="req">*</span> wajib diisi</span>
                     <button class="btn-secondary" @click="tutupModal">Batal</button>
-                    <button class="btn-primary" @click="simpanData">Simpan data</button>
+                    <button class="btn-primary" @click="simpanData">Simpan Data</button>
                 </div>
             </div>
         </div>

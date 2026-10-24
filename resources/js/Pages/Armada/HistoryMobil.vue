@@ -386,7 +386,7 @@
                                 <label>Asal Barang <span class="req">*</span></label>
                                 <div class="select-row">
                                     <select v-model="form.asal">
-                                        <option value="" disabled>Pilih asal</option>
+                                        <option value="" disabled>Pilih Asal</option>
                                         <option v-for="a in listAsal" :key="a.id" :value="a.nama">{{ a.nama }}</option>
                                     </select>
                                     <button type="button" class="btn-manage" title="Tambah, ubah, atau hapus pilihan asal" @click="bukaKelola('asal')">

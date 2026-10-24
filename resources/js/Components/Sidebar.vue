@@ -61,17 +61,20 @@
                     :id="'armada-' + item.id"
                     class="armada-accordion-item"
                 >
-                    <!-- Kartu armada -->
+                    <!-- Kartu armada: seluruh kartu bisa diklik untuk buka/tutup -->
                     <div
                         class="armada-header"
                         :class="{ expanded: terbuka(item) }"
+                        role="button"
+                        tabindex="0"
+                        :aria-expanded="terbuka(item)"
+                        @click="toggleArmada(item.id)"
+                        @keydown.enter.self.prevent="toggleArmada(item.id)"
+                        @keydown.space.self.prevent="toggleArmada(item.id)"
                     >
                         <!-- Baris 1: ikon + nama armada + aksi -->
                         <div class="armada-top">
-                            <div
-                                class="header-title"
-                                @click="toggleArmada(item.id)"
-                            >
+                            <div class="header-title">
                                 <span class="armada-tile">
                                     <svg
                                         class="bus-icon"
@@ -144,7 +147,6 @@
                                     fill="none"
                                     stroke="currentColor"
                                     viewBox="0 0 24 24"
-                                    @click="toggleArmada(item.id)"
                                 >
                                     <path
                                         stroke-linecap="round"
@@ -157,10 +159,7 @@
                         </div>
 
                         <!-- Baris 2 & 3: plat nomor (lebar penuh) + sopir -->
-                        <div
-                            class="armada-detail"
-                            @click="toggleArmada(item.id)"
-                        >
+                        <div class="armada-detail">
                             <span class="armada-plat">{{
                                 item.plat_nomor
                             }}</span>
@@ -183,15 +182,23 @@
                         </div>
                     </div>
 
-                    <!-- Sub-menu Dropdown (History Mobil & Rekap Servis) -->
+                    <!-- Sub-menu Dropdown (History Mobil, Rekap Servis, Laporan) -->
+                    <transition
+                        name="dropdown"
+                        @before-enter="onBeforeEnter"
+                        @enter="onEnter"
+                        @after-enter="onAfterEnter"
+                        @before-leave="onBeforeLeave"
+                        @leave="onLeave"
+                    >
                     <div v-if="terbuka(item)" class="sub-menu-dropdown">
                         <router-link
-                            :to="`/armada/history?plat=${item.plat_nomor}`"
+                            :to="`/armada/${item.id}/history`"
                             class="sub-link"
                             :class="{
                                 active:
-                                    route.path === '/armada/history' &&
-                                    route.query.plat === item.plat_nomor,
+                                    route.path ===
+                                    `/armada/${item.id}/history`,
                             }"
                         >
                             <svg
@@ -209,12 +216,12 @@
                         </router-link>
 
                         <router-link
-                            :to="`/armada/servis?plat=${item.plat_nomor}`"
+                            :to="`/armada/${item.id}/servis`"
                             class="sub-link"
                             :class="{
                                 active:
-                                    route.path === '/armada/servis' &&
-                                    route.query.plat === item.plat_nomor,
+                                    route.path ===
+                                    `/armada/${item.id}/servis`,
                             }"
                         >
                             <svg
@@ -233,12 +240,12 @@
                         </router-link>
 
                         <router-link
-                            :to="`/armada/laporan?plat=${item.plat_nomor}`"
+                            :to="`/armada/${item.id}/laporan`"
                             class="sub-link"
                             :class="{
                                 active:
-                                    route.path === '/armada/laporan' &&
-                                    route.query.plat === item.plat_nomor,
+                                    route.path ===
+                                    `/armada/${item.id}/laporan`,
                             }"
                         >
                             <svg
@@ -254,6 +261,7 @@
                             Laporan
                         </router-link>
                     </div>
+                    </transition>
                 </div>
 
                 <!-- Tombol Putus-Putus Tambah Armada Baru -->
@@ -611,7 +619,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "axios";
 
@@ -627,7 +635,52 @@ const isDashboardActive = computed(() => {
 });
 
 const armadas = ref([]);
-const activeArmadaId = ref(null);
+
+// --- DROPDOWN ARMADA ---
+// Daftar id armada yang dropdown-nya terbuka (disimpan sebagai string)
+const bukaIds = ref(new Set());
+
+const terbuka = (item) => bukaIds.value.has(String(item.id));
+
+const toggleArmada = (id) => {
+    const next = new Set(bukaIds.value);
+    const key = String(id);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    bukaIds.value = next;
+};
+
+// Animasi buka/tutup halus: tinggi dianimasikan dari 0 ke tinggi aslinya
+const onBeforeEnter = (el) => {
+    el.style.height = "0px";
+};
+const onEnter = (el) => {
+    void el.offsetHeight; // paksa browser menghitung ulang sebelum animasi
+    el.style.height = el.scrollHeight + "px";
+};
+const onAfterEnter = (el) => {
+    el.style.height = ""; // kembali otomatis agar tinggi menyesuaikan isi
+};
+const onBeforeLeave = (el) => {
+    el.style.height = el.scrollHeight + "px";
+};
+const onLeave = (el) => {
+    void el.offsetHeight;
+    el.style.height = "0px";
+};
+
+// Saat membuka halaman sebuah armada, dropdown-nya terbuka otomatis (sekali saja).
+// Setelah itu dropdown bebas dibuka atau ditutup.
+watch(
+    () => route.params.id,
+    (id) => {
+        if (!id) return;
+        const next = new Set(bukaIds.value);
+        next.add(String(id));
+        bukaIds.value = next;
+    },
+    { immediate: true },
+);
 
 const showModal = ref(false);
 const isEdit = ref(false);
@@ -678,6 +731,12 @@ const prosesHapus = async () => {
 
     try {
         await axios.delete(`/api/armadas/${armadaToDelete.value}`);
+
+        // Bersihkan status dropdown armada yang sudah dihapus
+        const next = new Set(bukaIds.value);
+        next.delete(String(armadaToDelete.value));
+        bukaIds.value = next;
+
         await fetchArmadas();
         kabarkanUpdate();
         tampilkanNotifikasi("Armada berhasil dihapus!", "success");
@@ -692,7 +751,6 @@ const prosesHapus = async () => {
         armadaToDelete.value = null;
     }
 };
-// ----------------------------------------
 
 // --- LOGIKA MODAL KONFIRMASI LOGOUT ---
 const showLogoutModal = ref(false);
@@ -735,18 +793,6 @@ const prosesLogout = async () => {
         setTimeout(() => {
             window.location.href = "/login";
         }, 900);
-    }
-};
-// ----------------------------------------
-
-const terbuka = (item) =>
-    activeArmadaId.value === item.id || route.query.plat === item.plat_nomor;
-
-const toggleArmada = (id) => {
-    if (activeArmadaId.value === id) {
-        activeArmadaId.value = null;
-    } else {
-        activeArmadaId.value = id;
     }
 };
 
@@ -822,8 +868,13 @@ const simpanArmada = async () => {
             kabarkanUpdate();
 
             if (armadaBaru) {
-                activeArmadaId.value = armadaBaru.id;
-                router.push(`/armada/history?plat=${armadaBaru.plat_nomor}`);
+                // Buka dropdown armada baru
+                const next = new Set(bukaIds.value);
+                next.add(String(armadaBaru.id));
+                bukaIds.value = next;
+
+                // URL bersih: pakai id armada
+                router.push(`/armada/${armadaBaru.id}/history`);
 
                 await nextTick();
                 document
@@ -923,6 +974,7 @@ onUnmounted(() => {
     overflow-y: auto;
     overflow-x: hidden;
     padding: 14px 12px;
+    scrollbar-gutter: stable; /* tambahan */
 }
 .menu-container::-webkit-scrollbar {
     width: 4px;
@@ -1017,10 +1069,16 @@ onUnmounted(() => {
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 12px;
     transition: background-color 0.15s ease;
+    cursor: pointer;
+    user-select: none;
 }
 .armada-header:hover,
 .armada-header.expanded {
     background-color: rgba(255, 255, 255, 0.18);
+}
+.armada-header:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
 }
 
 /* Baris 1: ikon + nama + aksi */
@@ -1034,7 +1092,6 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
     gap: 10px;
-    cursor: pointer;
     flex: 1;
     min-width: 0;
 }
@@ -1104,8 +1161,7 @@ onUnmounted(() => {
     width: 16px;
     height: 16px;
     margin-left: 2px;
-    transition: transform 0.2s ease;
-    cursor: pointer;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     opacity: 0.85;
     flex-shrink: 0;
 }
@@ -1119,7 +1175,6 @@ onUnmounted(() => {
     flex-direction: column;
     align-items: flex-start;
     gap: 7px;
-    cursor: pointer;
 }
 .armada-plat {
     display: inline-block;
@@ -1189,6 +1244,77 @@ onUnmounted(() => {
     color: var(--blue) !important;
     font-weight: 700;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+}
+
+/* Animasi dropdown: tinggi + fade + slide halus + isi muncul berurutan */
+.sub-menu-dropdown {
+    will-change: height, opacity;
+}
+
+/* Buka: easing "ease-out" yang lembut di akhir */
+.dropdown-enter-active {
+    overflow: hidden;
+    transition:
+        height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        margin 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease-out,
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tutup: sedikit lebih cepat supaya terasa responsif */
+.dropdown-leave-active {
+    overflow: hidden;
+    transition:
+        height 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        margin 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease-in,
+        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dropdown-enter-from,
+.dropdown-leave-to {
+    opacity: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    transform: translateY(-6px);
+}
+
+/* Sub-link muncul bergantian (stagger) saat dibuka */
+.dropdown-enter-active .sub-link {
+    transition:
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease-out,
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+.dropdown-leave-active .sub-link {
+    transition:
+        transform 0.2s ease-in,
+        opacity 0.15s ease-in;
+}
+.dropdown-enter-from .sub-link,
+.dropdown-leave-to .sub-link {
+    opacity: 0;
+    transform: translateX(-10px);
+}
+.dropdown-enter-active .sub-link:nth-child(1) {
+    transition-delay: 0.04s;
+}
+.dropdown-enter-active .sub-link:nth-child(2) {
+    transition-delay: 0.09s;
+}
+.dropdown-enter-active .sub-link:nth-child(3) {
+    transition-delay: 0.14s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dropdown-enter-active,
+    .dropdown-leave-active,
+    .dropdown-enter-active .sub-link,
+    .dropdown-leave-active .sub-link,
+    .chevron {
+        transition: none !important;
+    }
 }
 
 /* Tombol tambah */

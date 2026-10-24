@@ -744,7 +744,7 @@ const tampilkanNotifikasi = (pesan, tipe = 'success') => {
     toast.value.show = true;
 
     if (toastTimeout) clearTimeout(toastTimeout);
-    
+
     toastTimeout = setTimeout(() => {
         toast.value.show = false;
     }, 3500);
@@ -753,7 +753,7 @@ const tampilkanNotifikasi = (pesan, tipe = 'success') => {
 // --- LOGIKA MODAL KONFIRMASI HAPUS HISTORY ---
 const showConfirmModal = ref(false);
 const historyToDelete = ref(null);
-const idBarisMenghapus = ref(null);   // id baris yang sedang dianimasikan keluar
+const idBarisMenghapus = ref(null);
 const jeda = (ms) => new Promise(r => setTimeout(r, ms));
 
 const konfirmasiHapus = (id) => {
@@ -770,54 +770,49 @@ const prosesHapus = async () => {
     const id = historyToDelete.value;
     if (!id || idBarisMenghapus.value) return;
 
-    // Tutup modal dulu supaya animasi baris terlihat
     showConfirmModal.value = false;
     idBarisMenghapus.value = id;
 
     try {
-        // Request ke server dan animasi berjalan bersamaan
         await Promise.all([
             axios.delete(`/api/history-mobil/${id}`),
             jeda(550)
         ]);
-        await fetchData(true); // baris hilang dari data setelah animasi selesai
+        await fetchData(true);
         tampilkanNotifikasi('Data perjalanan berhasil dihapus!', 'success');
     } catch (error) {
         tampilkanNotifikasi('Gagal menghapus history perjalanan karena suatu kesalahan.', 'error');
         console.error(error);
     } finally {
-        idBarisMenghapus.value = null; // kalau gagal, baris kembali normal
+        idBarisMenghapus.value = null;
         historyToDelete.value = null;
     }
 };
-// ----------------------------------------
 
+// ===== URL bersih: /armada/:id/history, yang dibaca adalah id armada =====
+const getIdFromRoute = () => String(route.params.id ?? '').trim();
 
-// Fungsi SINKRON untuk ambil plat dari URL
-const getNopolFromRoute = () => {
-    let nopol = route.params.nopol || route.query.plat || '';
-    if (nopol === 'history') nopol = route.query.plat || '';
-    return nopol ? decodeURIComponent(nopol).trim() : '';
+const getCachedArmada = (id) => {
+    if (!globalArmadas) return { id, nama_armada: '', plat_nomor: '', nama_sopir: '' };
+    return globalArmadas.find(a => String(a.id) === id)
+        || { id, nama_armada: 'Tidak Ditemukan', plat_nomor: '', nama_sopir: '-' };
 };
 
-// Fungsi SINKRON untuk ambil data tanpa delay Async
-const getCachedArmada = (nopol) => {
-    if (!globalArmadas) return { nama_armada: '', plat_nomor: nopol, nama_sopir: '' };
-    return globalArmadas.find(a => a.plat_nomor.trim().toLowerCase() === nopol.toLowerCase()) || { nama_armada: 'Tidak Ditemukan', plat_nomor: nopol, nama_sopir: '-' };
-};
-
-const getCachedHistory = (nopol) => {
+// Perjalanan dicocokkan lewat plat milik armada tersebut
+const getCachedHistory = (id) => {
     if (!globalHistory) return [];
-    return globalHistory.filter(h => h.nopol && h.nopol.trim().toLowerCase() === nopol.toLowerCase());
+    const plat = (getCachedArmada(id).plat_nomor || '').trim().toLowerCase();
+    if (!plat) return [];
+    return globalHistory.filter(h => h.nopol && h.nopol.trim().toLowerCase() === plat);
 };
 
 // --- INISIALISASI STATE (langsung dari cache, 0 kedipan) ---
-const currentNopol = getNopolFromRoute();
-const armadaSekarang = ref(getCachedArmada(currentNopol));
-const dataHistory = ref(getCachedHistory(currentNopol));
-const daftarArmada = ref(globalArmadas || []); // untuk pencarian
-const semuaHistory = ref(globalHistory || []); // semua perjalanan dari semua armada (untuk pencarian header)
-const siapTampil = ref(!!globalHistory); // supaya "data kosong" tidak muncul sebelum data pertama tiba
+const currentId = getIdFromRoute();
+const armadaSekarang = ref(getCachedArmada(currentId));
+const dataHistory = ref(getCachedHistory(currentId));
+const daftarArmada = ref(globalArmadas || []);
+const semuaHistory = ref(globalHistory || []);
+const siapTampil = ref(!!globalHistory);
 
 const showModal = ref(false);
 const isEdit = ref(false);
@@ -834,18 +829,14 @@ const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', '
 const tabelRef = ref(null);
 const sekarang = new Date();
 const filterTahun = ref(sekarang.getFullYear());
-const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan dalam tahun itu
+const filterBulan = ref(sekarang.getMonth() + 1);
 let periodeSudahDiatur = false;
 
-// "2026-10-15" -> { y: 2026, m: 10 }
 const periodeDari = (tgl) => {
     const s = (tgl || '').toString();
     return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
 };
 
-// Urut tanggal naik (terlama di atas, terbaru di bawah).
-// Kalau tanggalnya sama, data yang diinput lebih dulu (id lebih kecil) tetap di atas,
-// sehingga perjalanan baru selalu muncul di paling bawah.
 const urutkan = (list) => [...list].sort((a, b) => {
     const ta = (a.tanggal || '').toString().slice(0, 10);
     const tb = (b.tanggal || '').toString().slice(0, 10);
@@ -853,7 +844,6 @@ const urutkan = (list) => [...list].sort((a, b) => {
     return (Number(a.id) || 0) - (Number(b.id) || 0);
 });
 
-// Saat data pertama tiba (atau pindah armada), langsung buka bulan terbaru yang ada isinya
 watch(dataHistory, (list) => {
     if (periodeSudahDiatur || !siapTampil.value) return;
     periodeSudahDiatur = true;
@@ -866,7 +856,7 @@ watch(dataHistory, (list) => {
 
 // ----- Kelola tahun (CRUD) -----
 const TAHUN_INI = sekarang.getFullYear();
-const listTahun = ref([]);             // tahun yang disimpan di database: [{ id, nama: '2027' }]
+const listTahun = ref([]);
 const showKelolaTahun = ref(false);
 const tahunBaru = ref('');
 
@@ -877,8 +867,6 @@ const fetchTahun = async () => {
     } catch (e) { console.error('Gagal mengambil daftar tahun:', e); }
 };
 
-// Pilihan tahun di filter = tahun dari database + tahun yang sudah punya data + tahun berjalan.
-// Jadi data lama tidak pernah "hilang" walau tahunnya belum didaftarkan.
 const tahunTersedia = computed(() => {
     const s = new Set([filterTahun.value, TAHUN_INI]);
     (listTahun.value || []).forEach(t => { const y = parseInt(t.nama, 10); if (y) s.add(y); });
@@ -888,7 +876,6 @@ const tahunTersedia = computed(() => {
 
 const jumlahTahun = (y) => (dataHistory.value || []).filter(h => periodeDari(h.tanggal).y === y).length;
 
-// Daftar di jendela Kelola tahun, lengkap dengan alasan kalau tidak boleh dihapus
 const daftarTahunKelola = computed(() => tahunTersedia.value.map(y => {
     const tersimpan = (listTahun.value || []).find(t => parseInt(t.nama, 10) === y);
     const jumlah = jumlahTahun(y);
@@ -899,7 +886,6 @@ const daftarTahunKelola = computed(() => tahunTersedia.value.map(y => {
     return { nama: String(y), id: tersimpan ? tersimpan.id : null, alasan };
 }));
 
-// Saran tahun berikutnya (tahun terbesar + 1)
 const tahunSaran = computed(() => Math.max(...tahunTersedia.value) + 1);
 const tahunSaranSudahAda = computed(() => (listTahun.value || []).some(t => parseInt(t.nama, 10) === tahunSaran.value));
 
@@ -922,7 +908,7 @@ const tambahTahun = async (nilai) => {
 
 const showConfirmTahun = ref(false);
 const tahunToDelete = ref(null);
-const tahunMenghapus = ref(null);      // nama tahun yang sedang dianimasikan keluar
+const tahunMenghapus = ref(null);
 const tombolHapusTahun = ref(null);
 
 const hapusTahun = async (t) => {
@@ -950,7 +936,7 @@ const prosesHapusTahun = async () => {
             axios.delete(`/api/tahun/${t.id}`),
             jeda(500)
         ]);
-        if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI; // kembali ke tahun berjalan
+        if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI;
         await fetchTahun();
         tampilkanNotifikasi(`Tahun ${t.nama} berhasil dihapus.`, 'success');
     } catch (e) {
@@ -960,7 +946,6 @@ const prosesHapusTahun = async () => {
     }
 };
 
-// Jumlah perjalanan per bulan pada tahun terpilih (indeks 0 = seluruh tahun)
 const jumlahPerBulan = computed(() => {
     const arr = Array(13).fill(0);
     (dataHistory.value || []).forEach(h => {
@@ -976,7 +961,6 @@ const labelPeriode = computed(() =>
         : `${NAMA_BULAN[filterBulan.value - 1]} ${filterTahun.value}`
 );
 
-// Data yang tampil di tabel: sudah difilter dan sudah diurutkan
 const dataPeriode = computed(() => urutkan(
     (dataHistory.value || []).filter(h => {
         const p = periodeDari(h.tanggal);
@@ -984,7 +968,6 @@ const dataPeriode = computed(() => urutkan(
     })
 ));
 
-// Pencarian di tabel: cocokkan teks ke semua kolom (sopir, nopol, asal, tujuan, muatan, dst.)
 const cari = ref('');
 const cocokCari = (h, q) => [
     h.nama_sopir, h.nopol, h.asal, h.tonase, h.tujuan, h.muatan, h.ongkos, h.uang_jalan,
@@ -992,25 +975,20 @@ const cocokCari = (h, q) => [
     formatNumber(h.ongkos), formatNumber(h.uang_jalan), formatNumber(h.pendapatan)
 ].some(v => (v ?? '').toString().toLowerCase().includes(q));
 
-// Data tabel = periode terpilih yang cocok dengan kata pencarian
 const dataTampil = computed(() => {
     const q = cari.value.trim().toLowerCase();
     if (!q) return dataPeriode.value;
-    // Saat mencari, cari di SEMUA data armada ini (semua bulan dan tahun)
     return urutkan((dataHistory.value || []).filter(h => cocokCari(h, q)));
 });
 
-// Label di atas tabel: periode terpilih, atau keterangan "semua periode" saat mencari
 const labelTampil = computed(() => cari.value.trim() ? 'semua periode (hasil pencarian)' : labelPeriode.value);
 
-// Total baris bawah tabel mengikuti data yang tampil (termasuk hasil pencarian)
 const totalTampil = computed(() => {
     const list = dataTampil.value || [];
     const sum = (k) => list.reduce((a, i) => a + (Number(i[k]) || 0), 0);
     return { ongkos: sum('ongkos'), uj: sum('uang_jalan'), pend: sum('pendapatan'), tonase: sum('tonase') };
 });
 
-// Gulir ke baris yang baru disimpan dan beri sorotan sebentar
 const sorotBaris = (id) => {
     const el = tabelRef.value?.querySelector(`tr[data-id="${id}"]`);
     if (!el) return;
@@ -1024,14 +1002,13 @@ const listAsal = ref([]);
 const listTujuan = ref([]);
 const listMuatan = ref([]);
 
-// Satu pengaturan untuk ketiga daftar, supaya logikanya tidak diulang
 const kelolaConfig = {
     asal:   { label: 'asal',   endpoint: '/api/asal',   list: listAsal,   field: 'asal' },
     tujuan: { label: 'tujuan', endpoint: '/api/tujuan', list: listTujuan, field: 'tujuan' },
     muatan: { label: 'muatan', endpoint: '/api/muatan', list: listMuatan, field: 'muatan' }
 };
 
-const kelolaAktif = ref(null);   // 'asal' | 'tujuan' | 'muatan' | null
+const kelolaAktif = ref(null);
 const namaBaru = ref('');
 const editId = ref(null);
 const editNama = ref('');
@@ -1067,7 +1044,6 @@ const simpanEdit = async (item) => {
     if (!nama || nama === item.nama) { editId.value = null; return; }
     try {
         await axios.put(`${cfg.value.endpoint}/${item.id}`, { nama });
-        // Jika yang diedit sedang dipilih di form, ikut diperbarui
         if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = nama;
         editId.value = null;
         await muatUlang(kelolaAktif.value);
@@ -1075,7 +1051,7 @@ const simpanEdit = async (item) => {
     } catch (e) { tampilkanNotifikasi('Gagal mengedit data.', 'error'); }
 };
 
-// ----- LOGIKA HAPUS PILIHAN BARU DENGAN POP UP ANIMASI -----
+// ----- LOGIKA HAPUS PILIHAN -----
 const showConfirmPilihan = ref(false);
 const pilihanToDelete = ref(null);
 
@@ -1093,17 +1069,15 @@ const prosesHapusPilihan = async () => {
     const item = pilihanToDelete.value;
     if (!item || !cfg.value) return;
 
-    // Tutup popup konfirmasi terlebih dahulu
     showConfirmPilihan.value = false;
 
     try {
         await axios.delete(`${cfg.value.endpoint}/${item.id}`);
-        // Kosongkan form jika yang dihapus sedang dipilih
         if (form.value[cfg.value.field] === item.nama) form.value[cfg.value.field] = '';
         await muatUlang(kelolaAktif.value);
         tampilkanNotifikasi(`Pilihan ${cfg.value.label} berhasil dihapus.`, 'success');
-    } catch (e) { 
-        tampilkanNotifikasi(`Gagal menghapus data pilihan ${cfg.value.label}.`, 'error'); 
+    } catch (e) {
+        tampilkanNotifikasi(`Gagal menghapus data pilihan ${cfg.value.label}.`, 'error');
     } finally {
         pilihanToDelete.value = null;
     }
@@ -1111,10 +1085,9 @@ const prosesHapusPilihan = async () => {
 
 // TARIK DATA BACKGROUND
 const fetchData = async (forceRefresh = false) => {
-    const nopolParam = getNopolFromRoute();
-    if (!nopolParam) return;
+    const idParam = getIdFromRoute();
+    if (!idParam) return;
 
-    // Cek database HANYA JIKA memori kosong atau dipaksa refresh
     if (!globalArmadas || !globalHistory || forceRefresh) {
         try {
             const [resArmada, resHistory] = await Promise.all([
@@ -1126,9 +1099,8 @@ const fetchData = async (forceRefresh = false) => {
             daftarArmada.value = globalArmadas;
             semuaHistory.value = globalHistory;
 
-            // Update state setelah database ditarik
-            armadaSekarang.value = getCachedArmada(nopolParam);
-            dataHistory.value = getCachedHistory(nopolParam);
+            armadaSekarang.value = getCachedArmada(idParam);
+            dataHistory.value = getCachedHistory(idParam);
             siapTampil.value = true;
         } catch (error) {
             console.error("Gagal sinkron data:", error);
@@ -1136,31 +1108,30 @@ const fetchData = async (forceRefresh = false) => {
     }
 };
 
-// DETEKSI KLIK DI SIDEBAR (seketika update state)
-watch(() => [route.params.nopol, route.query.plat], () => {
-    const newNopol = getNopolFromRoute();
-    if (!pendingFokus) { // armada berganti -> buka bulan terbaru milik armada ini
+// DETEKSI KLIK DI SIDEBAR (id armada berganti)
+watch(() => route.params.id, () => {
+    const newId = getIdFromRoute();
+    if (!pendingFokus) {
         periodeSudahDiatur = false;
         cari.value = '';
     }
 
     if (globalArmadas) {
-        armadaSekarang.value = getCachedArmada(newNopol);
-        dataHistory.value = getCachedHistory(newNopol);
+        armadaSekarang.value = getCachedArmada(newId);
+        dataHistory.value = getCachedHistory(newId);
     }
 
-    terapkanFokus(); // jika datang dari hasil pencarian header: buka bulan & sorot baris
-    fetchData(); // jalan di background
+    terapkanFokus();
+    fetchData();
 });
 
 const handleArmadaUpdate = () => fetchData(true);
 
-// Hitung otomatis pendapatan
 watch([() => form.value.ongkos, () => form.value.uang_jalan], ([ongkosBaru, ujBaru]) => {
     form.value.pendapatan = (ongkosBaru || 0) - (ujBaru || 0);
 });
 
-// ===== Kolom wajib isi (satu sumber untuk validasi, pesan error, dan pop up) =====
+// ===== Kolom wajib isi =====
 const aturanWajib = [
     { key: 'tanggal',           label: 'Tanggal',             pesan: 'Tanggal belum diisi.',                        ok: f => !!f.tanggal },
     { key: 'asal',              label: 'Asal barang',         pesan: 'Pilih asal barang.',                          ok: f => !!f.asal },
@@ -1172,7 +1143,6 @@ const aturanWajib = [
     { key: 'sumber_uang_jalan', label: 'Sumber uang jalan',   pesan: 'Pilih sumber uang jalan.',                    ok: f => !!f.sumber_uang_jalan }
 ];
 
-// Hapus pesan error begitu kolomnya sudah diisi
 watch(
     () => aturanWajib.map(a => form.value[a.key]),
     () => {
@@ -1180,7 +1150,6 @@ watch(
     }
 );
 
-// Pop up "Data belum lengkap"
 const showPeringatan = ref(false);
 const daftarKurang = ref([]);
 const tombolPeringatan = ref(null);
@@ -1188,7 +1157,6 @@ const tombolPeringatan = ref(null);
 const tutupPeringatan = async () => {
     showPeringatan.value = false;
     await nextTick();
-    // Gulir ke kolom pertama yang belum diisi
     const el = document.querySelector('.modal-body .has-error');
     if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1196,7 +1164,6 @@ const tutupPeringatan = async () => {
     }
 };
 
-// Penanda kalau sopir yang diisi berbeda dari sopir tetap
 const sopirBerbeda = computed(() =>
     (form.value.nama_sopir || '').trim() !== (armadaSekarang.value.nama_sopir || '').trim()
 );
@@ -1217,7 +1184,6 @@ const bukaModalEdit = (item) => { isEdit.value = true; errors.value = {}; form.v
 const tutupModal = () => { showModal.value = false; };
 
 const simpanData = async () => {
-    // Cek semua kolom wajib. Yang kosong ditandai merah dan dimunculkan di pop up.
     const kurang = aturanWajib.filter(a => !a.ok(form.value));
     const e = {};
     kurang.forEach(a => { e[a.key] = a.pesan; });
@@ -1230,7 +1196,6 @@ const simpanData = async () => {
         return;
     }
 
-    // Kalau nama sopir dikosongkan, pakai sopir tetap
     if (!(form.value.nama_sopir || '').trim()) form.value.nama_sopir = armadaSekarang.value.nama_sopir;
     form.value.ongkos = Number(form.value.ongkos) || 0;
     form.value.uang_jalan = Number(form.value.uang_jalan) || 0;
@@ -1250,19 +1215,17 @@ const simpanData = async () => {
         const p = periodeDari(form.value.tanggal);
         tutupModal();
 
-        // Pindah ke bulan & tahun perjalanan yang baru disimpan, supaya langsung terlihat
         if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
         await fetchData(true);
         await nextTick();
 
-        // Perjalanan baru = id terbesar di periode itu (posisinya paling bawah)
         const idSorot = baruDitambah
             ? dataPeriode.value.reduce((mx, h) => Math.max(mx, Number(h.id) || 0), 0)
             : idEdit;
         if (idSorot) sorotBaris(idSorot);
-    } catch (error) { 
+    } catch (error) {
         tampilkanNotifikasi('Terjadi kesalahan saat menyimpan data perjalanan.', 'error');
-        console.error(error); 
+        console.error(error);
     }
 };
 
@@ -1277,27 +1240,24 @@ const parseNumber = (str) => {
     return parseInt(str.toString().replace(/[^0-9]/g, ''), 10) || 0;
 };
 
-// Kosong tetap '' (belum diisi), supaya bisa dibedakan dari angka 0 yang sengaja diketik
-const ongkosDisplay = computed({ 
+const ongkosDisplay = computed({
     get: () => {
         if (form.value.ongkos === 0) return '0';
         return formatNumber(form.value.ongkos);
-    }, 
-    set: (val) => { 
+    },
+    set: (val) => {
         if (val === '' || val === null) {
-            form.value.ongkos = 0; // Jika dikosongkan, otomatis jadi 0 agar tidak error
+            form.value.ongkos = 0;
         } else {
             form.value.ongkos = parseNumber(val);
         }
-    } 
+    }
 });
-
 
 const uangJalanDisplay = computed({ get: () => formatNumber(form.value.uang_jalan), set: (val) => { form.value.uang_jalan = (val === '' || val == null) ? '' : parseNumber(val); } });
 
 const pendapatanDisplay = computed(() => formatNumber(form.value.pendapatan));
 
-// Ringkasan angka (hanya tampilan, dihitung dari data yang sudah ada)
 const ringkas = computed(() => {
     const list = dataPeriode.value || [];
     const sum = (k) => list.reduce((a, i) => a + (Number(i[k]) || 0), 0);
@@ -1321,7 +1281,6 @@ const hasilCari = computed(() => {
         .slice(0, 8);
 });
 
-// Pecah teks jadi bagian biasa & bagian yang cocok (untuk di-highlight tanpa v-html)
 const pecah = (text) => {
     const t = (text || '').toString();
     const q = searchQuery.value.trim().toLowerCase();
@@ -1350,27 +1309,18 @@ const pilihDenganEnter = () => {
     if (h) fokusRekam(h);
 };
 
-// Pindah ke history armada yang dipilih (watch route yang sudah ada akan langsung update tampilan)
-// Pindah ke history armada (plat) lewat router; watch route akan memuat datanya
-const navigasiKePlat = (plat) => {
-    const lama = route.params.nopol;
-    if (lama && lama !== 'history') {
-        if (route.name) return router.push({ name: route.name, params: { ...route.params, nopol: plat }, query: route.query });
-        return router.push({ path: route.path.replace(encodeURIComponent(lama), encodeURIComponent(plat)), query: route.query });
-    }
-    return router.push({ path: route.path, query: { ...route.query, plat } });
-};
+// Pindah armada: tetap di halaman yang sama, hanya id yang berganti
+const navigasiKeArmada = (id) =>
+    router.push({ name: route.name, params: { ...route.params, id } });
 
 const pilihArmada = (a) => {
-    const plat = (a.plat_nomor || '').trim();
-    if (!plat) return;
+    if (!a.id) return;
     searchQuery.value = '';
     searchOpen.value = false;
     searchInput.value?.blur();
-    navigasiKePlat(plat);
+    navigasiKeArmada(a.id);
 };
 
-// Hasil pencarian data perjalanan dari SEMUA armada
 const hasilRekamSemua = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
     if (!q) return [];
@@ -1386,7 +1336,6 @@ const namaArmadaDari = (plat) => {
     return a ? a.nama_armada : '';
 };
 
-// Fokus ke satu perjalanan hasil pencarian: pindah armada (bila perlu), buka bulannya, sorot barisnya
 let pendingFokus = null;
 const terapkanFokus = () => {
     if (!pendingFokus) return;
@@ -1400,15 +1349,16 @@ const terapkanFokus = () => {
 };
 
 const fokusRekam = (h) => {
-    const plat = (h.nopol || '').trim();
+    const plat = (h.nopol || '').trim().toLowerCase();
+    const arm = (daftarArmada.value || []).find(x => (x.plat_nomor || '').trim().toLowerCase() === plat);
+    if (!arm) return;
     const p = periodeDari(h.tanggal);
     searchQuery.value = '';
     searchOpen.value = false;
     searchInput.value?.blur();
-    pendingFokus = { id: h.id, y: p.y, m: p.m, nopol: plat };
-    const sama = plat.toLowerCase() === (armadaSekarang.value.plat_nomor || '').trim().toLowerCase();
-    if (sama) { terapkanFokus(); return; }
-    navigasiKePlat(plat);
+    pendingFokus = { id: h.id, y: p.y, m: p.m };
+    if (String(arm.id) === String(armadaSekarang.value.id)) { terapkanFokus(); return; }
+    navigasiKeArmada(arm.id);
 };
 
 const klikLuarSearch = (e) => {
@@ -1420,7 +1370,6 @@ const pintasanKeyboard = (e) => {
         searchInput.value?.focus();
         return;
     }
-    // Esc menutup jendela paling atas secara berurutan
     if (e.key === 'Escape') {
         if (showConfirmPilihan.value) batalHapusPilihan();
         else if (showConfirmTahun.value) batalHapusTahun();
@@ -1432,7 +1381,7 @@ const pintasanKeyboard = (e) => {
     }
 };
 
-// ===== Siklus hidup (semua dijadikan satu) =====
+// ===== Siklus hidup =====
 onMounted(() => {
     fetchData();
     muatUlang('asal');

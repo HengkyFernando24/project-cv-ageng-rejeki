@@ -412,38 +412,37 @@ import axios from 'axios';
 
 const route = useRoute();
 
-// Plat diambil dari URL (?plat=...) -> penghubung armada, sopir, perjalanan, dan servis
-const getNopolFromRoute = () => {
-    let nopol = route.params.nopol || route.query.plat || '';
-    if (nopol === 'laporan') nopol = route.query.plat || '';
-    return nopol ? decodeURIComponent(nopol).trim() : '';
-};
+// ===== URL bersih: /armada/:id/laporan, yang dibaca adalah id armada =====
+const getIdFromRoute = () => String(route.params.id ?? '').trim();
 
 const samaPlat = (a, b) => (a || '').toString().trim().toLowerCase() === (b || '').toString().trim().toLowerCase();
 
-const getCachedArmada = (nopol) => {
-    if (!globalArmadas) return { nama_armada: '', plat_nomor: nopol, nama_sopir: '' };
-    return globalArmadas.find(a => samaPlat(a.plat_nomor, nopol)) || { nama_armada: 'Tidak Ditemukan', plat_nomor: nopol, nama_sopir: '-' };
+const getCachedArmada = (id) => {
+    if (!globalArmadas) return { id, nama_armada: '', plat_nomor: '', nama_sopir: '' };
+    return globalArmadas.find(a => String(a.id) === id)
+        || { id, nama_armada: 'Tidak Ditemukan', plat_nomor: '', nama_sopir: '-' };
 };
-const getCachedHistory = (nopol) => {
+const getCachedHistory = (id) => {
     if (!globalHistory) return [];
-    return globalHistory.filter(h => h.nopol && samaPlat(h.nopol, nopol));
+    const plat = getCachedArmada(id).plat_nomor;
+    return plat ? globalHistory.filter(h => h.nopol && samaPlat(h.nopol, plat)) : [];
 };
-const getCachedServis = (nopol) => {
+const getCachedServis = (id) => {
     if (!globalServis) return [];
-    return globalServis.filter(s => s.nopol && samaPlat(s.nopol, nopol));
+    const plat = getCachedArmada(id).plat_nomor;
+    return plat ? globalServis.filter(s => s.nopol && samaPlat(s.nopol, plat)) : [];
 };
 
 // --- STATE (langsung dari cache, tanpa kedipan) ---
-const currentNopol = getNopolFromRoute();
-const armadaSekarang = ref(getCachedArmada(currentNopol));
-const dataHistory = ref(getCachedHistory(currentNopol));
-const dataServis = ref(getCachedServis(currentNopol));
+const currentId = getIdFromRoute();
+const armadaSekarang = ref(getCachedArmada(currentId));
+const dataHistory = ref(getCachedHistory(currentId));
+const dataServis = ref(getCachedServis(currentId));
 const siapTampil = ref(!!globalHistory && !!globalServis);
 
 const fetchData = async (forceRefresh = false) => {
-    const nopolParam = getNopolFromRoute();
-    if (!nopolParam) return;
+    const idParam = getIdFromRoute();
+    if (!idParam) return;
     if (!globalArmadas || !globalHistory || !globalServis || forceRefresh) {
         try {
             const [resArmada, resHistory, resServis] = await Promise.all([
@@ -454,10 +453,10 @@ const fetchData = async (forceRefresh = false) => {
             globalArmadas = resArmada.data;
             globalHistory = resHistory.data;
             globalServis = resServis.data;
-            const nopol = getNopolFromRoute();
-            armadaSekarang.value = getCachedArmada(nopol);
-            dataHistory.value = getCachedHistory(nopol);
-            dataServis.value = getCachedServis(nopol);
+            const id = getIdFromRoute();
+            armadaSekarang.value = getCachedArmada(id);
+            dataHistory.value = getCachedHistory(id);
+            dataServis.value = getCachedServis(id);
             siapTampil.value = true;
         } catch (error) {
             console.error('Gagal sinkron data laporan:', error);
@@ -466,8 +465,8 @@ const fetchData = async (forceRefresh = false) => {
 };
 
 // Klik armada lain di sidebar -> langsung ganti dari cache
-watch(() => [route.params.nopol, route.query.plat], () => {
-    const baru = getNopolFromRoute();
+watch(() => route.params.id, () => {
+    const baru = getIdFromRoute();
     if (globalArmadas) armadaSekarang.value = getCachedArmada(baru);
     if (globalHistory) dataHistory.value = getCachedHistory(baru);
     if (globalServis) dataServis.value = getCachedServis(baru);
@@ -477,7 +476,7 @@ watch(() => [route.params.nopol, route.query.plat], () => {
 // Sidebar mengirim kedua nama event ini saat armada ditambah/diubah/dihapus
 const handleUpdate = () => fetchData(true);
 onMounted(() => {
-    fetchData(true); // selalu ambil data terbaru, supaya perjalanan/servis yang baru dicatat ikut terhitung
+    fetchData(true);
     window.addEventListener('armadaUpdated', handleUpdate);
     window.addEventListener('armada-updated', handleUpdate);
 });
@@ -509,7 +508,6 @@ const setPeriode = (key) => {
     else if (key === 'tahun') { dari.value = iso(new Date(n.getFullYear(), 0, 1)); sampai.value = iso(new Date(n.getFullYear(), 11, 31)); }
 };
 
-// Periode yang sama dipakai untuk perjalanan DAN servis, lalu diurutkan dari tanggal terlama
 const dalamPeriode = (item) => {
     const t = (item.tanggal || '').toString().slice(0, 10);
     if (dari.value && t < dari.value) return false;
@@ -543,9 +541,7 @@ const labelPeriode = computed(() => {
 // ===== Perhitungan keuangan =====
 const num = (v) => Number(v) || 0;
 
-// Pendapatan satu perjalanan = ongkos mobil - uang jalan (sama dengan History Mobil)
 const pendapatanTrip = (i) => num(i.ongkos) - num(i.uang_jalan);
-// Biaya satu servis = harga barang + tarif jasa (sama dengan Rekap Servis)
 const totalServis = (s) => num(s.total) || (num(s.harga_barang) + num(s.tarif_jasa));
 
 const ringkas = computed(() => {
@@ -619,22 +615,15 @@ const perKategori = computed(() => kelompok(servisFilter.value, s => s.kategori,
 
 // ===== Cetak & Export =====
 const cetak = () => {
-    // 1. Simpan judul asli halaman
     const judulAsli = document.title;
-    
-    // 2. Ambil nama armada, jika kosong gunakan plat nomor
     const namaArmada = armadaSekarang.value.nama_armada || armadaSekarang.value.plat_nomor || 'Laporan';
-    
-    // 3. Ubah judul halaman menjadi nama armada
     document.title = namaArmada;
 
-    // 4. Fungsi untuk mengembalikan judul asli setelah dialog print ditutup
     const kembalikanJudul = () => {
         document.title = judulAsli;
         window.removeEventListener('afterprint', kembalikanJudul);
     };
 
-    // 5. Daftarkan fungsi pengembalian judul, lalu buka dialog print
     window.addEventListener('afterprint', kembalikanJudul);
     window.print();
 };
@@ -657,7 +646,7 @@ const exportCsv = () => {
     };
     const fmtNum = (v) => (v == null || v === '') ? '0' : num(v).toLocaleString('id-ID');
 
-    const COLS = 11; // jumlah kolom maksimum (dipakai sebagai acuan lebar tabel)
+    const COLS = 11;
 
     let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
     <head>

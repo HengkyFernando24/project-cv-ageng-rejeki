@@ -706,26 +706,25 @@ const prosesHapus = async () => {
     }
 };
 
-const getNopolFromRoute = () => {
-    let nopol = route.params.nopol || route.query.plat || '';
-    if (nopol === 'servis') nopol = route.query.plat || '';
-    return nopol ? decodeURIComponent(nopol).trim() : '';
+// ===== URL bersih: /armada/:id/servis, yang dibaca adalah id armada =====
+const getIdFromRoute = () => String(route.params.id ?? '').trim();
+
+const getCachedArmada = (id) => {
+    if (!globalArmadas) return { id, nama_armada: '', plat_nomor: '', nama_sopir: '' };
+    return globalArmadas.find(a => String(a.id) === id)
+        || { id, nama_armada: 'Tidak Ditemukan', plat_nomor: '', nama_sopir: '-' };
 };
 
-const getCachedArmada = (nopol) => {
-    if (!globalArmadas) return { nama_armada: '', plat_nomor: nopol, nama_sopir: '' };
-    return globalArmadas.find(a => (a.plat_nomor || '').trim().toLowerCase() === nopol.toLowerCase())
-        || { nama_armada: 'Tidak Ditemukan', plat_nomor: nopol, nama_sopir: '-' };
-};
-
-const getCachedServis = (nopol) => {
+const getCachedServis = (id) => {
     if (!globalServis) return [];
-    return globalServis.filter(s => s.nopol && s.nopol.trim().toLowerCase() === nopol.toLowerCase());
+    const plat = (getCachedArmada(id).plat_nomor || '').trim().toLowerCase();
+    if (!plat) return [];
+    return globalServis.filter(s => s.nopol && s.nopol.trim().toLowerCase() === plat);
 };
 
-const currentNopol = getNopolFromRoute();
-const armadaSekarang = ref(getCachedArmada(currentNopol));
-const dataServis = ref(getCachedServis(currentNopol));
+const currentId = getIdFromRoute();
+const armadaSekarang = ref(getCachedArmada(currentId));
+const dataServis = ref(getCachedServis(currentId));
 const daftarArmada = ref(globalArmadas || []);
 const semuaServis = ref(globalServis || []);
 const siapTampil = ref(!!globalServis);
@@ -929,7 +928,6 @@ const namaBaru = ref('');
 const editId = ref(null);
 const editNama = ref('');
 
-// State untuk Modal Hapus Kategori
 const showConfirmKategori = ref(false);
 const kategoriToDelete = ref(null);
 const kategoriMenghapus = ref(null);
@@ -974,7 +972,6 @@ const simpanEdit = async (item) => {
     }
 };
 
-// Mengubah dari confirm() menjadi Modal Kustom
 const hapusKategori = (item) => {
     kategoriToDelete.value = item;
     showConfirmKategori.value = true;
@@ -995,7 +992,7 @@ const prosesHapusKategori = async () => {
     try {
         await Promise.all([
             axios.delete(`${KATEGORI_API}/${item.id}`),
-            jeda(500) // Animasi slide out
+            jeda(500)
         ]);
         if (form.value.kategori === item.nama) form.value.kategori = '';
         await muatKategori();
@@ -1009,8 +1006,8 @@ const prosesHapusKategori = async () => {
 };
 
 const fetchData = async (forceRefresh = false) => {
-    const nopolParam = getNopolFromRoute();
-    if (!nopolParam) return;
+    const idParam = getIdFromRoute();
+    if (!idParam) return;
 
     if (!globalArmadas || !globalServis || forceRefresh) {
         try {
@@ -1023,8 +1020,8 @@ const fetchData = async (forceRefresh = false) => {
             daftarArmada.value = globalArmadas;
             semuaServis.value = globalServis;
 
-            armadaSekarang.value = getCachedArmada(nopolParam);
-            dataServis.value = getCachedServis(nopolParam);
+            armadaSekarang.value = getCachedArmada(idParam);
+            dataServis.value = getCachedServis(idParam);
             siapTampil.value = true;
         } catch (error) {
             console.error('Gagal sinkron data servis:', error);
@@ -1032,16 +1029,16 @@ const fetchData = async (forceRefresh = false) => {
     }
 };
 
-watch(() => [route.params.nopol, route.query.plat], () => {
-    const newNopol = getNopolFromRoute();
+watch(() => route.params.id, () => {
+    const newId = getIdFromRoute();
     if (!pendingFokus) {
         periodeSudahDiatur = false;
         cari.value = '';
     }
 
     if (globalArmadas) {
-        armadaSekarang.value = getCachedArmada(newNopol);
-        dataServis.value = getCachedServis(newNopol);
+        armadaSekarang.value = getCachedArmada(newId);
+        dataServis.value = getCachedServis(newId);
     }
     terapkanFokus();
     fetchData();
@@ -1140,12 +1137,12 @@ const simpanData = async () => {
     menyimpan.value = true;
     try {
         if (isEdit.value) {
-    await axios.put(`/api/rekap-servis/${form.value.id}`, form.value);
-    tampilkanNotifikasi('Data servis berhasil diperbarui!', 'success');
-} else {
-    await axios.post('/api/rekap-servis', form.value);
-    tampilkanNotifikasi('Data servis baru berhasil ditambahkan!', 'success');
-}
+            await axios.put(`/api/rekap-servis/${form.value.id}`, form.value);
+            tampilkanNotifikasi('Data servis berhasil diperbarui!', 'success');
+        } else {
+            await axios.post('/api/rekap-servis', form.value);
+            tampilkanNotifikasi('Data servis baru berhasil ditambahkan!', 'success');
+        }
 
         const baruDitambah = !isEdit.value;
         const idEdit = form.value.id;
@@ -1162,9 +1159,9 @@ const simpanData = async () => {
             : idEdit;
         if (idSorot) sorotBaris(idSorot);
     } catch (error) {
-    tampilkanNotifikasi(pesanServer(error, 'Terjadi kesalahan saat menyimpan data servis.'), 'error');
-    console.error(error);
-} finally {
+        tampilkanNotifikasi(pesanServer(error, 'Terjadi kesalahan saat menyimpan data servis.'), 'error');
+        console.error(error);
+    } finally {
         menyimpan.value = false;
     }
 };
@@ -1226,22 +1223,16 @@ const pilihDenganEnter = () => {
     if (h) fokusRekam(h);
 };
 
-const navigasiKePlat = (plat) => {
-    const lama = route.params.nopol;
-    if (lama && lama !== 'servis') {
-        if (route.name) return router.push({ name: route.name, params: { ...route.params, nopol: plat }, query: route.query });
-        return router.push({ path: route.path.replace(encodeURIComponent(lama), encodeURIComponent(plat)), query: route.query });
-    }
-    return router.push({ path: route.path, query: { ...route.query, plat } });
-};
+// Pindah armada: tetap di halaman yang sama, hanya id yang berganti
+const navigasiKeArmada = (id) =>
+    router.push({ name: route.name, params: { ...route.params, id } });
 
 const pilihArmada = (a) => {
-    const plat = (a.plat_nomor || '').trim();
-    if (!plat) return;
+    if (!a.id) return;
     searchQuery.value = '';
     searchOpen.value = false;
     searchInput.value?.blur();
-    navigasiKePlat(plat);
+    navigasiKeArmada(a.id);
 };
 
 const hasilRekamSemua = computed(() => {
@@ -1272,15 +1263,16 @@ const terapkanFokus = () => {
 };
 
 const fokusRekam = (h) => {
-    const plat = (h.nopol || '').trim();
+    const plat = (h.nopol || '').trim().toLowerCase();
+    const arm = (daftarArmada.value || []).find(x => (x.plat_nomor || '').trim().toLowerCase() === plat);
+    if (!arm) return;
     const p = periodeDari(h.tanggal);
     searchQuery.value = '';
     searchOpen.value = false;
     searchInput.value?.blur();
-    pendingFokus = { id: h.id, y: p.y, m: p.m, nopol: plat };
-    const sama = plat.toLowerCase() === (armadaSekarang.value.plat_nomor || '').trim().toLowerCase();
-    if (sama) { terapkanFokus(); return; }
-    navigasiKePlat(plat);
+    pendingFokus = { id: h.id, y: p.y, m: p.m };
+    if (String(arm.id) === String(armadaSekarang.value.id)) { terapkanFokus(); return; }
+    navigasiKeArmada(arm.id);
 };
 
 const klikLuarSearch = (e) => {
@@ -1294,7 +1286,7 @@ const pintasanKeyboard = (e) => {
     }
     if (e.key === 'Escape') {
         if (showConfirmTahun.value) batalHapusTahun();
-        else if (showConfirmKategori.value) batalHapusKategori(); // Ditambahkan untuk Escape Pop-up Kategori
+        else if (showConfirmKategori.value) batalHapusKategori();
         else if (showConfirmModal.value) batalHapus();
         else if (showPeringatan.value) tutupPeringatan();
         else if (kelolaAktif.value) tutupKelola();

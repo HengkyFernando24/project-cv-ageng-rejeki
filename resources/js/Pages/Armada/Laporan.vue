@@ -3009,4 +3009,199 @@ const exportCsv = () => {
         background-attachment: fixed !important;
     }
 }
+/* =====================================================================
+   RAPIKAN TABEL SAAT CETAK / PDF (TARUH PALING AKHIR)
+   - Lebar kolom dikunci, jadi semua armada hasilnya seragam
+   - Kolom pendek tidak boleh patah per huruf
+   - Hanya kolom teks panjang (rute, deskripsi, keterangan) yang turun baris
+   ===================================================================== */
+@media print {
+
+    /* ---------- Dasar: layout tetap ---------- */
+    html body .page-container .main-card .table-wrapper table.history-table {
+        table-layout: fixed !important;
+        width: 100% !important;
+    }
+
+    /* Semua sel: default tidak boleh patah di tengah kata */
+    html body .page-container .main-card .table-wrapper table.history-table th,
+    html body .page-container .main-card .table-wrapper table.history-table td {
+        word-break: normal !important;
+        overflow-wrap: break-word !important;
+        hyphens: none !important;
+        white-space: nowrap !important;
+        font-size: 8.5pt !important;
+        padding: 4px 5px !important;
+        vertical-align: middle !important;
+        line-height: 1.3 !important;
+    }
+
+    /* Judul kolom boleh 2 baris (antar kata), tidak antar huruf */
+    html body .page-container .main-card .table-wrapper table.history-table thead th {
+        white-space: normal !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        text-align: center !important;
+    }
+
+    /* ---------- Chip (Muatan / Kategori): hilangkan bubble ---------- */
+    html body .page-container .history-table .chip {
+        display: inline !important;
+        background: none !important;
+        background-image: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        font-weight: 700 !important;
+        color: #000 !important;
+        white-space: nowrap !important;
+    }
+
+    /* =================================================================
+       TABEL 1: REKAP PER BULAN (7 kolom)
+       ================================================================= */
+    html body .page-container table.history-table.table-bulan th:nth-child(1),
+    html body .page-container table.history-table.table-bulan td:nth-child(1) { width: 20% !important; }
+    html body .page-container table.history-table.table-bulan th:nth-child(2),
+    html body .page-container table.history-table.table-bulan td:nth-child(2) { width: 9% !important; }
+    html body .page-container table.history-table.table-bulan th:nth-child(3),
+    html body .page-container table.history-table.table-bulan td:nth-child(3) { width: 8% !important; }
+    html body .page-container table.history-table.table-bulan th:nth-child(4),
+    html body .page-container table.history-table.table-bulan td:nth-child(4),
+    html body .page-container table.history-table.table-bulan th:nth-child(5),
+    html body .page-container table.history-table.table-bulan td:nth-child(5),
+    html body .page-container table.history-table.table-bulan th:nth-child(6),
+    html body .page-container table.history-table.table-bulan td:nth-child(6),
+    html body .page-container table.history-table.table-bulan th:nth-child(7),
+    html body .page-container table.history-table.table-bulan td:nth-child(7) { width: 15.75% !important; }
+
+    /* =================================================================
+       TABEL 2: RINCIAN PERJALANAN (11 kolom)
+       Dikenali dari kolom ke-11 (Keterangan) + kolom ke-9 (Sumber)
+       ================================================================= */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(1),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(1)  { width: 3.5% !important; }  /* No */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(2),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(2)  { width: 8% !important; }    /* Tanggal */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(3),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(3)  { width: 7% !important; }    /* Sopir */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(4),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(4)  { width: 16% !important; }   /* Rute */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(5),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(5)  { width: 8% !important; }    /* Muatan */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(6),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(6)  { width: 8% !important; }    /* Tonase */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(7),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(7)  { width: 10% !important; }   /* Ongkos */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(8),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(8)  { width: 9% !important; }    /* Uang Jalan */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(9),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(9)  { width: 11% !important; }   /* Sumber */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(10),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(10) { width: 10% !important; }   /* Pendapatan */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(11),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(11) { width: 9.5% !important; }  /* Keterangan */
+
+    /* Rute & keterangan: boleh turun baris antar kata */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(4),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(9),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(11) {
+        white-space: normal !important;
+    }
+
+    /* =================================================================
+       TABEL 3: RINCIAN SERVIS (9 kolom)
+       Dikenali dari kolom ke-9 tanpa kolom ke-10
+       ================================================================= */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(1),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(1) { width: 3.5% !important; }  /* No */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(2),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(2) { width: 8.5% !important; }  /* Tanggal */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(3),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(3) { width: 7.5% !important; }  /* Sopir */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(4),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(4) { width: 9% !important; }    /* Kategori */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(5),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(5) { width: 24% !important; }   /* Deskripsi */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(6),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(6) { width: 10% !important; }   /* Harga Barang */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(7),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(7) { width: 9% !important; }    /* Tarif Jasa */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(8),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(8) { width: 10% !important; }   /* Total Biaya */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(9),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(9) { width: 19% !important; }   /* Keterangan */
+
+    /* Deskripsi & keterangan servis: boleh turun baris antar kata */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(5),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(9) {
+        white-space: normal !important;
+        word-break: normal !important;
+        overflow-wrap: break-word !important;
+        text-align: left !important;
+    }
+
+    /* Angka rupiah selalu satu baris */
+    html body .page-container .history-table td.num {
+        white-space: nowrap !important;
+        text-align: right !important;
+    }
+
+    /* Baris total: tetap satu baris & tidak terpotong halaman */
+    html body .page-container .history-table tfoot td {
+        white-space: nowrap !important;
+    }
+
+    /* Header tabel diulang tiap halaman, baris tidak terpotong */
+    html body .page-container .history-table thead { display: table-header-group !important; }
+    html body .page-container .history-table tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* Judul tabel jangan terpisah dari tabelnya */
+    html body .page-container .table-title {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+    }
+}
+/* =====================================================================
+   RATA TENGAH KOLOM TERTENTU SAAT CETAK (TARUH PALING AKHIR)
+   - Rincian Perjalanan : Sopir (3), Muatan (5), Sumber Uang Jalan (9)
+   - Rincian Servis     : Sopir (3), Kategori (4)
+   ===================================================================== */
+@media print {
+
+    /* ---------- Rincian Perjalanan (11 kolom) ---------- */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(3),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(5),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(9) {
+        text-align: center !important;
+    }
+
+    /* ---------- Rincian Servis (9 kolom) ---------- */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(3),
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(4) {
+        text-align: center !important;
+    }
+}
+/* =====================================================================
+   KETERANGAN = RATA TENGAH SAAT CETAK (TARUH PALING AKHIR)
+   - Rincian Perjalanan : Keterangan (kolom 11)
+   - Rincian Servis     : Keterangan (kolom 9)
+   ===================================================================== */
+@media print {
+
+    /* ---------- Rincian Perjalanan (11 kolom) ---------- */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(11) {
+        text-align: center !important;
+    }
+
+    /* ---------- Rincian Servis (9 kolom) ---------- */
+    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(9) {
+        text-align: center !important;
+    }
+}
 </style>

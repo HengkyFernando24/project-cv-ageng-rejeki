@@ -2639,5 +2639,56 @@ onUnmounted(() => {
 }
 /* Kartu analisa terakhir melebar penuh bila jumlahnya ganjil (tidak ada kotak kosong) */
 .page-container .rk-wawasan .rk-info:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* =====================================================================
+   CETAK: JUDUL KOLOM TABEL (No, Armada, Sopir Tetap, dst) = BIRU, TEKS PUTIH
+   Hanya thead di 3 tabel (Rekap Per Armada, Semua Perjalanan, Semua Servis).
+   Isi tabel tetap hitam putih. Taruh PALING AKHIR.
+   Trik box-shadow inset menjaga warna tetap tercetak walau
+   "Background graphics" di dialog cetak mati.
+   ===================================================================== */
+@media print {
 
+    .page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th,
+    .page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th.num {
+        background-color: #1d4ed8 !important;
+        background-image: none !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: 800 !important;
+        text-align: center !important;
+        border-right: 0.5pt solid rgba(255, 255, 255, 0.45) !important;
+        border-bottom: 0.5pt solid #1e3a8a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Sel terakhir: tanpa garis kanan */
+    .page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th:last-child {
+        border-right: 0 !important;
+    }
+}
+/* =====================================================================
+   CETAK: GARIS PEMBATAS ANTARA BAR JUDUL TABEL DAN JUDUL KOLOM
+   Berlaku untuk 3 tabel: Rekap Per Armada, Semua Perjalanan, Semua Servis.
+   Taruh PALING AKHIR.
+   ===================================================================== */
+@media print {
+
+    /* Garis di bawah bar judul tabel */
+    .page-container.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .table-title {
+        border-bottom: 1pt solid rgba(255, 255, 255, 0.75) !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* Garis di atas judul kolom (cadangan, supaya garis tetap tampak walau tabel pindah halaman) */
+    .page-container.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th {
+        border-top: 1pt solid rgba(255, 255, 255, 0.75) !important;
+    }
+
+    /* Garis pemisah antar judul kolom tetap terlihat */
+    .page-container.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table thead th:not(:last-child) {
+        border-right: 0.75pt solid rgba(255, 255, 255, 0.75) !important;
+    }
+}
 </style>

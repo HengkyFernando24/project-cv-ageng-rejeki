@@ -2,6 +2,8 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Import controller yang berada BUKAN di dalam folder Api
 use App\Http\Controllers\ArmadaController;
 use App\Http\Controllers\HistoryMobilController;
 use App\Http\Controllers\RekapServisController;
@@ -11,6 +13,9 @@ use App\Http\Controllers\TujuanController;
 use App\Http\Controllers\TahunController;
 use App\Http\Controllers\KategoriServisController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\GajiKuliController;
+
+// Import controller yang khusus berada di dalam folder Api
 use App\Http\Controllers\Api\ChangePasswordController;
 
 // Rute yang BISA diakses tanpa login (Public)
@@ -46,4 +51,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('asal', AsalController::class);
     Route::apiResource('tujuan', TujuanController::class);
     Route::apiResource('tahun', TahunController::class);
+
+    // Rute Gaji Kuli
+    Route::get('/gaji-kuli', [GajiKuliController::class, 'index']);
+    Route::post('/gaji-kuli', [GajiKuliController::class, 'store']);
+    Route::delete('/gaji-kuli/{id}', [GajiKuliController::class, 'destroy']);
+    Route::put('/gaji-kuli/{id}', [GajiKuliController::class, 'update']);
+
 });

@@ -226,12 +226,44 @@
                                 <td class="font-bold text-orange num">{{ formatRupiah(item.tarif_jasa) }}</td>
                                 <td class="font-bold text-green num">{{ formatRupiah(item.total) }}</td>
                                 <td>{{ item.keterangan || '-' }}</td>
+                                
                                 <td class="sticky-col">
-                                    <div class="action-buttons">
-                                        <button class="btn-edit-sm" @click="bukaModalEdit(item)">Edit</button>
-                                        <button class="btn-delete-sm" @click="konfirmasiHapus(item.id)">Hapus</button>
-                                    </div>
-                                </td>
+    <div class="action-buttons">
+        <button
+            class="btn-icon btn-edit-sm"
+            @click="bukaModalEdit(item)"
+            title="Edit"
+            aria-label="Edit"
+        >
+            <!-- Icon Pencil -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+            </svg>
+        </button>
+
+        <button
+            class="btn-icon btn-delete-sm"
+            @click="konfirmasiHapus(item.id)"
+            title="Hapus"
+            aria-label="Hapus"
+        >
+            <!-- Icon Trash -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6"/>
+                <path d="M14 11v6"/>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+        </button>
+    </div>
+</td>
+
                             </tr>
                             <tr v-if="dataTampil.length === 0 && siapTampil">
                                 <td colspan="11" class="empty-state">
@@ -2923,5 +2955,34 @@ onUnmounted(() => {
     
     /* Memastikan background menempel dengan benar */
     background-attachment: fixed !important;
+}
+/* Tombol Edit - biru */
+.btn-icon.btn-edit-sm {
+    background: #3b82f6 !important; 
+    background-image: none !important; /* Menghapus gradasi pastel lama */
+    color: #ffffff !important;
+}
+.btn-icon.btn-edit-sm:hover {
+    background: #2563eb !important;
+    background-image: none !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4);
+}
+
+/* Tombol Hapus - merah */
+.btn-icon.btn-delete-sm {
+    background: #ef4444 !important;
+    background-image: none !important; /* Menghapus gradasi pastel lama */
+    color: #ffffff !important;
+}
+.btn-icon.btn-delete-sm:hover {
+    background: #dc2626 !important;
+    background-image: none !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
+}
+
+.btn-icon:active {
+    transform: translateY(0);
 }
 </style>

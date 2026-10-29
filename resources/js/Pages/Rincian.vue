@@ -2691,4 +2691,22 @@ onUnmounted(() => {
         border-right: 0.75pt solid rgba(255, 255, 255, 0.75) !important;
     }
 }
+/* =====================================================================
+   CETAK: KOLOM RITASE (Rekap Per Armada) = RATA TENGAH
+   Taruh PALING AKHIR.
+   ===================================================================== */
+@media print {
+
+    /* Isi kolom Ritase (kolom ke-4) */
+    .page-container.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table.table-rekap tbody td:nth-child(4),
+    .page-container.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table.table-rekap tbody td.num:nth-child(4) {
+        text-align: center !important;
+    }
+
+    /* Angka total Ritase di baris Total.
+       Kolom ke-4 di baris total adalah Ritase karena label "Total" memakai colspan 3 */
+    .page-container.page-container.page-container.page-container.page-container.page-container.page-container .table-wrapper .history-table.table-rekap tfoot td:nth-child(2) {
+        text-align: center !important;
+    }
+}
 </style>

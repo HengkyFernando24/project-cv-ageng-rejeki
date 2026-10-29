@@ -40,7 +40,8 @@
                 </div>
                 <h2 class="login-title">CV Ageng Rejeki</h2>
                 <p class="login-subtitle">
-                    Silakan Masuk ke Sistem Manajemen Armada
+                    Masukkan nama pengguna dan kata sandi untuk masuk ke
+                    dashboard.
                 </p>
             </div>
 

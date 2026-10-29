@@ -17,7 +17,7 @@
             </div>
             <div class="logo-text">
                 <h2>CV Ageng Rejeki</h2>
-                <span>Manajemen Armada</span>
+                <span>Manajemen Armada & Gaji Kuli</span>
             </div>
         </div>
 
@@ -306,6 +306,31 @@
                 </span>
                 Rincian Global
             </router-link>
+
+            <!-- 4. KULI (menu utama; sub-menu ada di dalam halaman Kuli) -->
+            <router-link
+                to="/kuli"
+                class="menu-item menu-gap"
+                :class="{ active: isKuliActive }"
+            >
+                <span class="menu-icon-tile">
+                    <svg
+                        class="menu-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                </span>
+                Kuli
+            </router-link>
         </div>
 
         <!-- User Profile + Tombol Ganti Password & Logout -->
@@ -516,8 +541,7 @@
                             </svg>
                         </div>
                         <p class="text-confirm">
-                            Apakah Anda yakin ingin keluar dari sistem manajemen
-                            armada CV Ageng Rejeki?
+                            Apakah Anda yakin ingin keluar dari sistem CV Ageng Rejeki?
                         </p>
                     </div>
                     <div class="modal-actions">
@@ -649,6 +673,10 @@ const toggleArmada = (id) => {
     else next.add(key);
     bukaIds.value = next;
 };
+
+// --- MENU KULI ---
+// Menu Kuli aktif jika halaman yang dibuka berada di bawah /kuli
+const isKuliActive = computed(() => route.path.startsWith("/kuli"));
 
 // Animasi buka/tutup halus: tinggi dianimasikan dari 0 ke tinggi aslinya
 const onBeforeEnter = (el) => {
@@ -1024,6 +1052,11 @@ onUnmounted(() => {
 .menu-icon {
     width: 19px;
     height: 19px;
+}
+
+/* Jarak menu Kuli dari menu di atasnya */
+.menu-gap {
+    margin-top: 8px;
 }
 
 .section-title {

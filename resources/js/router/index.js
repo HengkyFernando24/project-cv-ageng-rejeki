@@ -10,6 +10,12 @@ import HistoryMobil from '../Pages/Armada/HistoryMobil.vue';
 import RekapServis from '../Pages/Armada/RekapServis.vue';
 import Laporan from '../Pages/Armada/Laporan.vue';
 
+// --- Halaman Kuli: induk (tab) + 3 halaman isi ---
+import Index from '../Pages/Kuli/Index.vue';
+import GajiKuli from '../Pages/Kuli/GajiKuli.vue';
+import LaporanKuli from '../Pages/Kuli/Laporan.vue';
+import RincianKuli from '../Pages/Kuli/Rincian.vue';
+
 const routes = [
     // --- RUTE LOGIN ---
     {
@@ -58,6 +64,37 @@ const routes = [
                 path: 'rincian',
                 name: 'Rincian',
                 component: Rincian
+            },
+
+            // --- RUTE KULI: 1 menu utama, sub-menu berupa tab di dalam halaman ---
+            {
+                path: 'kuli',
+                component: Index,                 // berisi tab + <router-view>
+                redirect: '/kuli/gaji',
+                children: [
+                    {
+                        path: 'gaji',                 // /kuli/gaji
+                        name: 'KuliGaji',
+                        component: GajiKuli
+                    },
+                    {
+                        path: 'laporan',              // /kuli/laporan
+                        name: 'KuliLaporan',
+                        component: LaporanKuli
+                    },
+                    {
+                        path: 'rincian',              // /kuli/rincian
+                        name: 'KuliRincian',
+                        component: RincianKuli
+                    },
+                ]
+            },
+
+            // Kompatibilitas: URL lama /gaji-kuli diarahkan ke URL baru
+            {
+                path: 'gaji-kuli',
+                name: 'GajiKuli',
+                redirect: '/kuli/gaji'
             },
         ]
     }

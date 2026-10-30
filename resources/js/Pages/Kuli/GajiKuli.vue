@@ -21,6 +21,7 @@
         </div>
 
         <!-- Ringkasan -->
+        <p class="stats-caption">Ringkasan untuk <strong>{{ labelPeriode }}</strong></p>
         <section class="stats-grid">
             <div class="stat-card sc-kerja">
                 <div class="stat-head">
@@ -29,8 +30,8 @@
                     </span>
                     <span class="stat-label">Total Pekerjaan</span>
                 </div>
-                <strong class="stat-value">{{ dataKuli.length }} Pekerjaan</strong>
-                <span class="stat-sub">Dari {{ new Set(dataKuli.map(i => i.nama_kuli)).size }} kuli</span>
+                <strong class="stat-value">{{ dataPeriode.length }} Pekerjaan</strong>
+                <span class="stat-sub">Dari {{ new Set(dataPeriode.map(i => i.nama_kuli)).size }} kuli</span>
             </div>
 
             <div class="stat-card sc-tonase">
@@ -40,8 +41,8 @@
                     </span>
                     <span class="stat-label">Total Tonase</span>
                 </div>
-                <strong class="stat-value">{{ formatRupiah(dataKuli.reduce((a, i) => a + (Number(i.tonase) || 0), 0)) }} Kg</strong>
-                <span class="stat-sub">{{ (dataKuli.reduce((a, i) => a + (Number(i.tonase) || 0), 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
+                <strong class="stat-value">{{ formatRupiah(dataPeriode.reduce((a, i) => a + (Number(i.tonase) || 0), 0)) }} Kg</strong>
+                <span class="stat-sub">{{ (dataPeriode.reduce((a, i) => a + (Number(i.tonase) || 0), 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
             </div>
 
             <div class="stat-card sc-upah">
@@ -51,7 +52,7 @@
                     </span>
                     <span class="stat-label">Total Upah</span>
                 </div>
-                <strong class="stat-value">Rp {{ formatRupiah(dataKuli.reduce((a, i) => a + (Number(i.total) || 0), 0)) }}</strong>
+                <strong class="stat-value">Rp {{ formatRupiah(dataPeriode.reduce((a, i) => a + (Number(i.total) || 0), 0)) }}</strong>
                 <span class="stat-sub">Sebelum dipotong bon</span>
             </div>
 
@@ -62,8 +63,8 @@
                     </span>
                     <span class="stat-label">Total Bon</span>
                 </div>
-                <strong class="stat-value">Rp {{ formatRupiah(dataKuli.reduce((a, i) => a + (Number(i.bon) || 0), 0)) }}</strong>
-                <span class="stat-sub">{{ dataKuli.filter(i => Number(i.bon) > 0).length }} pekerjaan memiliki bon</span>
+                <strong class="stat-value">Rp {{ formatRupiah(dataPeriode.reduce((a, i) => a + (Number(i.bon) || 0), 0)) }}</strong>
+                <span class="stat-sub">{{ dataPeriode.filter(i => Number(i.bon) > 0).length }} pekerjaan memiliki bon</span>
             </div>
 
             <div class="stat-card sc-bersih">
@@ -73,10 +74,54 @@
                     </span>
                     <span class="stat-label">Total Gaji Bersih</span>
                 </div>
-                <strong class="stat-value">Rp {{ formatRupiah(dataKuli.reduce((a, i) => a + gajiBersih(i), 0)) }}</strong>
+                <strong class="stat-value">Rp {{ formatRupiah(dataPeriode.reduce((a, i) => a + gajiBersih(i), 0)) }}</strong>
                 <span class="stat-sub">Setelah dikurangi bon</span>
             </div>
         </section>
+
+        <!-- Filter periode: tahun + bulan -->
+        <div class="filter-wrap">
+            <div class="filter-bar">
+                <div class="filter-year">
+                    <label for="filter-tahun">Tahun</label>
+                    <div class="select-row">
+                        <select id="filter-tahun" v-model.number="filterTahun">
+                            <option v-for="t in tahunTersedia" :key="t" :value="t">{{ t }}</option>
+                        </select>
+                        <button type="button" class="btn-manage" title="Tambah atau hapus pilihan tahun" @click="showKelolaTahun = true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                            Kelola
+                        </button>
+                    </div>
+                </div>
+                <div class="month-chips" role="group" aria-label="Pilih bulan">
+                    <button
+                        type="button"
+                        class="month-chip"
+                        :class="{ active: filterBulan === 0 }"
+                        @click="filterBulan = 0"
+                    >
+                        Semua <span class="chip-count">{{ jumlahPerBulan[0] }}</span>
+                    </button>
+                    <button
+                        v-for="(nama, i) in BULAN_SINGKAT"
+                        :key="i"
+                        type="button"
+                        class="month-chip"
+                        :class="{ active: filterBulan === i + 1, empty: jumlahPerBulan[i + 1] === 0 }"
+                        :title="NAMA_BULAN[i] + ' ' + filterTahun"
+                        @click="filterBulan = i + 1"
+                    >
+                        {{ nama }}
+                        <span v-if="jumlahPerBulan[i + 1]" class="chip-count">{{ jumlahPerBulan[i + 1] }}</span>
+                    </button>
+                </div>
+            </div>
+            <p class="filter-info">
+                Menampilkan <strong>{{ dataTampil.length }}</strong> pekerjaan pada <strong>{{ labelTampil }}</strong>,
+                diurutkan dari tanggal terlama di atas sampai terbaru di bawah.
+            </p>
+        </div>
 
         <!-- Modal Form Tambah / Edit Data -->
         <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
@@ -142,8 +187,18 @@
         <!-- Table Container -->
         <div class="table-container">
             <div class="table-title">
-                <span>Daftar Pekerjaan Kuli</span>
-                <span class="title-count">{{ dataKuli.length }} data</span>
+                <span class="table-title-text">
+                    <svg class="title-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Daftar Pekerjaan Kuli · {{ labelTampil }}
+                </span>
+                <div class="table-title-right">
+                    <div class="row-search">
+                        <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <input type="text" v-model="cari" placeholder="Cari kuli, tanggal, pekerjaan..." autocomplete="off" />
+                        <button v-if="cari" type="button" class="search-clear" @click="cari = ''" aria-label="Hapus pencarian">&times;</button>
+                    </div>
+                    <span class="title-count">{{ dataTampil.length }} data</span>
+                </div>
             </div>
 
             <div class="table-scroll">
@@ -151,81 +206,166 @@
                     <thead>
                         <tr>
                             <th>No</th>
-                            <th>Nama Kuli</th>
                             <th>Tanggal</th>
+                            <th>Nama Kuli</th>
                             <th>Keterangan Pekerjaan</th>
-                            <th class="text-right">Tonase (Kg)</th>
-                            <th class="text-right">Tarif / Kg</th>
-                            <th class="text-right">Total Upah</th>
-                            <th class="text-right">Bon</th>
-                            <th class="text-right">Gaji Bersih</th>
-                            <th class="text-center">Aksi</th>
+                            <th>Tonase (Kg)</th>
+                            <th>Tarif / Kg</th>
+                            <th class="th-upah">Total Upah</th>
+                            <th class="th-bon">Bon</th>
+                            <th class="th-bersih">Gaji Bersih</th>
+                            <th class="sticky-col">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="(item, index) in dataKuli" :key="item.id">
-                            <td class="text-muted">{{ index + 1 }}</td>
-                            <td>
-                                <div class="kuli-cell">
-                                    <span class="avatar">{{ (item.nama_kuli || '?').charAt(0).toUpperCase() }}</span>
-                                    <span class="font-semibold text-dark">{{ item.nama_kuli }}</span>
-                                </div>
+                        <tr v-for="(item, index) in dataTampil" :key="item.id">
+                            <td class="text-gray"><span class="cell-pop">{{ index + 1 }}</span></td>
+                            <td><span class="link-blue cell-pop">{{ tanggalTampil(item.tanggal) }}</span></td>
+                            <td class="font-bold"><span class="cell-pop">{{ item.nama_kuli }}</span></td>
+                            <td class="text-muted cell-desc"><span class="cell-pop">{{ item.keterangan }}</span></td>
+                            <td><span class="link-blue cell-pop">{{ formatRupiah(item.tonase) }} Kg</span></td>
+                            <td class="text-muted"><span class="cell-pop">Rp {{ formatRupiah(item.tarif) }}</span></td>
+                            <td class="font-bold text-primary"><span class="cell-pop">Rp {{ formatRupiah(item.total) }}</span></td>
+                            <td :class="Number(item.bon) > 0 ? 'text-danger font-bold' : 'text-muted'">
+                                <span class="cell-pop">{{ Number(item.bon) > 0 ? '- Rp ' + formatRupiah(item.bon) : '-' }}</span>
                             </td>
-                            <td><span class="date-chip">{{ formatTanggal(item.tanggal).split('-').reverse().join('/') }}</span></td>
-                            <td class="text-muted">{{ item.keterangan }}</td>
-                            <td class="text-right"><span class="text-sky">{{ formatRupiah(item.tonase) }} Kg</span></td>
-                            <td class="text-right text-muted">Rp {{ formatRupiah(item.tarif) }}</td>
-                            <td class="text-right font-semibold text-primary">Rp {{ formatRupiah(item.total) }}</td>
-                            <td class="text-right" :class="Number(item.bon) > 0 ? 'text-danger font-semibold' : 'text-muted'">
-                                {{ Number(item.bon) > 0 ? '- Rp ' + formatRupiah(item.bon) : '-' }}
+                            <td class="font-bold" :class="gajiBersih(item) < 0 ? 'text-danger' : 'text-green'">
+                                <span class="cell-pop">Rp {{ formatRupiah(gajiBersih(item)) }}</span>
                             </td>
-                            <td class="text-right">
-                                <span class="net-chip" :class="gajiBersih(item) < 0 ? 'net-neg' : 'net-pos'">Rp {{ formatRupiah(gajiBersih(item)) }}</span>
-                            </td>
-                            <td class="text-center">
-                                <div class="action-buttons">
+                            <td class="sticky-col">
+                                <div class="action-buttons cell-pop">
                                     <!-- Edit -->
-                                    <button @click="openModal(item)" class="btn-icon btn-edit" title="Edit">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                    <button @click="openModal(item)" class="btn-icon btn-edit" title="Edit" aria-label="Edit">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                                     </button>
                                     <!-- Hapus -->
-                                    <button @click="deleteData(item.id)" class="btn-icon btn-danger" title="Hapus">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <button @click="deleteData(item.id)" class="btn-icon btn-danger" title="Hapus" aria-label="Hapus">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                                     </button>
                                 </div>
                             </td>
                         </tr>
+                        <tr v-if="!isLoadingData && dataTampil.length === 0">
+                            <td colspan="10" class="empty-cell">
+                                <template v-if="cari.trim()">Tidak ada pekerjaan yang cocok dengan "{{ cari }}" pada {{ labelTampil }}.</template>
+                                <template v-else-if="dataKuli.length === 0">Belum ada data pekerjaan kuli. Klik "Tambah Data" untuk mencatat pekerjaan pertama.</template>
+                                <template v-else>Belum ada pekerjaan pada {{ labelTampil }}. Pilih bulan lain di atas, atau klik "Tambah Data".</template>
+                            </td>
+                        </tr>
+                        <tr v-if="isLoadingData && dataTampil.length === 0">
+                            <td colspan="10" class="empty-cell">Memuat data...</td>
+                        </tr>
                     </tbody>
-                    <tfoot v-if="dataKuli.length">
+                    <tfoot v-if="dataTampil.length">
                         <tr>
-                            <td colspan="4" class="tfoot-label">Total</td>
-                            <td class="text-right">{{ formatRupiah(dataKuli.reduce((a, i) => a + (Number(i.tonase) || 0), 0)) }} Kg</td>
+                            <td colspan="4" class="tfoot-label">Total {{ cari.trim() ? 'hasil pencarian' : labelPeriode }}</td>
+                            <td>{{ formatRupiah(totalTampil.tonase) }} Kg</td>
                             <td></td>
-                            <td class="text-right text-primary">Rp {{ formatRupiah(dataKuli.reduce((a, i) => a + (Number(i.total) || 0), 0)) }}</td>
-                            <td class="text-right text-danger">- Rp {{ formatRupiah(dataKuli.reduce((a, i) => a + (Number(i.bon) || 0), 0)) }}</td>
-                            <td class="text-right text-green">Rp {{ formatRupiah(dataKuli.reduce((a, i) => a + gajiBersih(i), 0)) }}</td>
-                            <td></td>
+                            <td class="text-primary">Rp {{ formatRupiah(totalTampil.upah) }}</td>
+                            <td class="text-danger">- Rp {{ formatRupiah(totalTampil.bon) }}</td>
+                            <td class="text-green">Rp {{ formatRupiah(totalTampil.bersih) }}</td>
+                            <td class="sticky-col"></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
+        </div>
+        <!-- ===== MODAL KELOLA TAHUN ===== -->
+        <div v-if="showKelolaTahun" class="modal-overlay overlay-top" @click.self="showKelolaTahun = false">
+            <div class="kelola-modal" role="dialog" aria-modal="true">
+                <div class="kelola-head">
+                    <div>
+                        <h3>Kelola pilihan tahun</h3>
+                        <p>Tambahkan tahun baru agar bisa dipilih di filter laporan.</p>
+                    </div>
+                    <button type="button" class="kelola-close" @click="showKelolaTahun = false" aria-label="Tutup">&times;</button>
+                </div>
 
-            <!-- Loading & Empty State -->
-            <div v-if="isLoadingData" class="empty-state">
-                <svg class="empty-ico spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 4v5h-5"></path></svg>
-                <p>Memuat data...</p>
-            </div>
-            <div v-else-if="dataKuli.length === 0" class="empty-state">
-                <svg class="empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <p class="empty-title">Belum ada data pekerjaan kuli.</p>
-                <p class="empty-hint">Klik tombol "Tambah Data" untuk mencatat pekerjaan pertama.</p>
+                <div class="kelola-body">
+                    <div class="kelola-add">
+                        <input
+                            type="text"
+                            inputmode="numeric"
+                            maxlength="4"
+                            v-model="tahunBaru"
+                            placeholder="Contoh: 2027"
+                            @keyup.enter="tambahTahun()"
+                        />
+                        <button type="button" class="btn-primary" @click="tambahTahun()">Tambah</button>
+                    </div>
+                    <button v-if="!tahunSaranSudahAda" type="button" class="btn-secondary" @click="tambahTahun(tahunSaran)">
+                        + Tambah tahun {{ tahunSaran }} sekarang
+                    </button>
+
+                    <ul class="kelola-list">
+                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item" :class="{ 'item-removing': tahunMenghapus === t.nama }">
+                            <span class="kelola-name">
+                                {{ t.nama }}
+                                <span v-if="Number(t.nama) === filterTahun" class="chip-aktif">Sedang dipilih</span>
+                            </span>
+                            <div class="kelola-actions">
+                                <span v-if="t.alasan" class="tahun-alasan">{{ t.alasan }}</span>
+                                <button v-else type="button" class="btn-delete-sm" @click="hapusTahun(t)">Hapus</button>
+                            </div>
+                        </li>
+                    </ul>
+                    <p class="tahun-note">Tahun berjalan dan tahun yang sudah punya data pekerjaan tidak bisa dihapus, supaya data laporan tetap aman.</p>
+                </div>
+
+                <div class="kelola-foot">
+                    <button type="button" class="btn-primary" @click="showKelolaTahun = false">Selesai</button>
+                </div>
             </div>
         </div>
+
+        <!-- ===== MODAL KONFIRMASI HAPUS TAHUN ===== -->
+        <div v-if="showConfirmTahun" class="modal-overlay overlay-confirm" @click.self="batalHapusTahun">
+            <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-tahun">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="judul-hapus-tahun" class="title-confirm">Hapus Pilihan Tahun</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <span class="tahun-chip">{{ tahunToDelete ? tahunToDelete.nama : '' }}</span>
+                    <p class="text-confirm">Yakin ingin menghapus tahun ini dari pilihan filter?<br>Data pekerjaan tidak ikut terhapus.</p>
+                </div>
+                <div class="actions-confirm">
+                    <button type="button" class="btn-batal" @click="batalHapusTahun">Batal</button>
+                    <button type="button" class="btn-hapus-konfirm" ref="tombolHapusTahun" @click="prosesHapusTahun">Ya, Hapus Tahun</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== NOTIFIKASI TOAST ===== -->
+        <transition name="toast-anim">
+            <div v-if="toast.show" class="custom-toast" :class="toast.type">
+                <div class="toast-icon">
+                    <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <div class="toast-content">
+                    <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
+                    <span class="toast-message">{{ toast.message }}</span>
+                </div>
+                <button type="button" class="toast-close" @click="toast.show = false" aria-label="Tutup">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+        </transition>
     </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import axios from 'axios';
 
 // State Variables
@@ -235,6 +375,7 @@ const isLoading = ref(false);
 const isLoadingData = ref(false);
 const isEditing = ref(false);
 const editId = ref(null);
+const cari = ref('');
 
 const emptyForm = () => ({
     nama_kuli: '',
@@ -262,6 +403,16 @@ const fetchData = async () => {
         });
 
         dataKuli.value = flat;
+
+        // Pertama kali dibuka: langsung tampilkan bulan dari data terbaru
+        if (!periodeSudahDiatur) {
+            periodeSudahDiatur = true;
+            const tgls = flat.map(i => formatTanggal(i.tanggal)).filter(Boolean).sort();
+            if (tgls.length) {
+                const p = periodeDari(tgls[tgls.length - 1]);
+                if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
+            }
+        }
     } catch (error) {
         console.error("Gagal mengambil data:", error);
         alert("Gagal memuat data kuli.");
@@ -279,7 +430,10 @@ const submitData = async () => {
         } else {
             await axios.post('/api/gaji-kuli', form.value);
         }
+        const p = periodeDari(form.value.tanggal);
         closeModal();
+        // Pindah ke bulan data yang baru disimpan supaya langsung terlihat
+        if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
         fetchData();
     } catch (error) {
         console.error("Gagal menyimpan data:", error);
@@ -334,6 +488,9 @@ const closeModal = () => {
 // Ambil 10 karakter pertama (YYYY-MM-DD), aman jika API mengirim format ISO
 const formatTanggal = (tgl) => (tgl ? String(tgl).substring(0, 10) : '');
 
+// Tampilan tanggal di tabel: DD/MM/YYYY
+const tanggalTampil = (tgl) => formatTanggal(tgl).split('-').reverse().join('/');
+
 // Fungsi format angka ke Rupiah
 const formatRupiah = (angka) => {
     return new Intl.NumberFormat('id-ID').format(angka);
@@ -354,8 +511,189 @@ const onInputRupiah = (event, field) => {
 // Gaji bersih = upah - bon (bon kosong dianggap 0)
 const gajiBersih = (item) => (Number(item.total) || 0) - (Number(item.bon) || 0);
 
+// ===== Urutan (tanggal terlama di atas, sama seperti History Mobil) & pencarian =====
+const urutkan = (list) => [...list].sort((a, b) => {
+    const ta = formatTanggal(a.tanggal);
+    const tb = formatTanggal(b.tanggal);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    return (Number(a.id) || 0) - (Number(b.id) || 0);
+});
+
+const cocokCari = (item, q) => [
+    item.nama_kuli, tanggalTampil(item.tanggal), formatTanggal(item.tanggal), item.keterangan,
+    item.tonase, item.tarif, item.total, item.bon, gajiBersih(item),
+    formatRupiah(item.tonase), formatRupiah(item.tarif), formatRupiah(item.total), formatRupiah(gajiBersih(item))
+].some(v => (v ?? '').toString().toLowerCase().includes(q));
+
+// ===== Filter periode (tahun + bulan), sama seperti History Mobil =====
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+const sekarang = new Date();
+const TAHUN_INI = sekarang.getFullYear();
+const filterTahun = ref(TAHUN_INI);
+const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan
+let periodeSudahDiatur = false;
+
+const periodeDari = (tgl) => {
+    const s = formatTanggal(tgl);
+    return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
+};
+
+const jumlahPerBulan = computed(() => {
+    const arr = Array(13).fill(0);
+    dataKuli.value.forEach(i => {
+        const p = periodeDari(i.tanggal);
+        if (p.y === filterTahun.value && p.m >= 1 && p.m <= 12) { arr[p.m]++; arr[0]++; }
+    });
+    return arr;
+});
+
+const labelPeriode = computed(() =>
+    filterBulan.value === 0
+        ? `Semua bulan ${filterTahun.value}`
+        : `${NAMA_BULAN[filterBulan.value - 1]} ${filterTahun.value}`
+);
+
+const dataPeriode = computed(() => urutkan(
+    dataKuli.value.filter(i => {
+        const p = periodeDari(i.tanggal);
+        return p.y === filterTahun.value && (filterBulan.value === 0 || p.m === filterBulan.value);
+    })
+));
+
+// Tanpa pencarian: data periode terpilih. Dengan pencarian: cari di semua periode.
+const dataTampil = computed(() => {
+    const q = cari.value.trim().toLowerCase();
+    if (!q) return dataPeriode.value;
+    return urutkan(dataKuli.value.filter(i => cocokCari(i, q)));
+});
+
+const labelTampil = computed(() => cari.value.trim() ? 'semua periode (hasil pencarian)' : labelPeriode.value);
+
+// ===== Kelola tahun (tambah / hapus pilihan tahun) =====
+const toast = ref({ show: false, message: '', type: 'success' });
+let toastTimeout = null;
+const tampilkanNotifikasi = (pesan, tipe = 'success') => {
+    toast.value = { show: true, message: pesan, type: tipe };
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => { toast.value.show = false; }, 3500);
+};
+
+const jeda = (ms) => new Promise(r => setTimeout(r, ms));
+
+const listTahun = ref([]);
+const showKelolaTahun = ref(false);
+const tahunBaru = ref('');
+
+const fetchTahun = async () => {
+    try {
+        const res = await axios.get('/api/tahun');
+        listTahun.value = res.data;
+    } catch (e) { console.error('Gagal mengambil daftar tahun:', e); }
+};
+
+const tahunTersedia = computed(() => {
+    const set = new Set([filterTahun.value, TAHUN_INI]);
+    listTahun.value.forEach(t => { const y = parseInt(t.nama, 10); if (y) set.add(y); });
+    dataKuli.value.forEach(i => { const p = periodeDari(i.tanggal); if (p.y) set.add(p.y); });
+    return [...set].sort((a, b) => b - a);
+});
+
+const jumlahTahun = (y) => dataKuli.value.filter(i => periodeDari(i.tanggal).y === y).length;
+
+const daftarTahunKelola = computed(() => tahunTersedia.value.map(y => {
+    const tersimpan = listTahun.value.find(t => parseInt(t.nama, 10) === y);
+    const jumlah = jumlahTahun(y);
+    let alasan = '';
+    if (y === TAHUN_INI) alasan = 'Tahun berjalan';
+    else if (jumlah > 0) alasan = `${jumlah} pekerjaan`;
+    else if (!tersimpan) alasan = 'Otomatis';
+    return { nama: String(y), id: tersimpan ? tersimpan.id : null, alasan };
+}));
+
+const tahunSaran = computed(() => Math.max(...tahunTersedia.value) + 1);
+const tahunSaranSudahAda = computed(() => listTahun.value.some(t => parseInt(t.nama, 10) === tahunSaran.value));
+
+const tambahTahun = async (nilai) => {
+    const teks = String(nilai ?? tahunBaru.value).trim();
+    const y = parseInt(teks, 10);
+    if (!/^\d{4}$/.test(teks) || y < 2000 || y > 2100) {
+        tampilkanNotifikasi('Masukkan tahun 4 angka, misalnya 2027.', 'error'); return;
+    }
+    if (listTahun.value.some(t => parseInt(t.nama, 10) === y)) {
+        tampilkanNotifikasi(`Tahun ${y} sudah ada di daftar.`, 'error'); return;
+    }
+    try {
+        await axios.post('/api/tahun', { nama: String(y) });
+        tahunBaru.value = '';
+        await fetchTahun();
+        tampilkanNotifikasi(`Tahun ${y} berhasil ditambahkan!`, 'success');
+    } catch (e) { tampilkanNotifikasi('Gagal menambah tahun. Pastikan API tersedia.', 'error'); }
+};
+
+const showConfirmTahun = ref(false);
+const tahunToDelete = ref(null);
+const tahunMenghapus = ref(null);
+const tombolHapusTahun = ref(null);
+
+const hapusTahun = async (t) => {
+    if (!t.id || tahunMenghapus.value) return;
+    tahunToDelete.value = t;
+    showConfirmTahun.value = true;
+    await nextTick();
+    tombolHapusTahun.value?.focus();
+};
+
+const batalHapusTahun = () => {
+    showConfirmTahun.value = false;
+    tahunToDelete.value = null;
+};
+
+const prosesHapusTahun = async () => {
+    const t = tahunToDelete.value;
+    if (!t) return;
+    showConfirmTahun.value = false;
+    tahunToDelete.value = null;
+    tahunMenghapus.value = t.nama;
+
+    try {
+        await Promise.all([axios.delete(`/api/tahun/${t.id}`), jeda(500)]);
+        if (filterTahun.value === Number(t.nama)) filterTahun.value = TAHUN_INI;
+        await fetchTahun();
+        tampilkanNotifikasi(`Tahun ${t.nama} berhasil dihapus.`, 'success');
+    } catch (e) {
+        tampilkanNotifikasi('Gagal menghapus tahun.', 'error');
+    } finally {
+        tahunMenghapus.value = null;
+    }
+};
+
+const pintasanKeyboard = (e) => {
+    if (e.key !== 'Escape') return;
+    if (showConfirmTahun.value) batalHapusTahun();
+    else if (showKelolaTahun.value) showKelolaTahun.value = false;
+    else if (showModal.value) closeModal();
+};
+
+const totalTampil = computed(() => {
+    const list = dataTampil.value;
+    return {
+        tonase: list.reduce((a, i) => a + (Number(i.tonase) || 0), 0),
+        upah: list.reduce((a, i) => a + (Number(i.total) || 0), 0),
+        bon: list.reduce((a, i) => a + (Number(i.bon) || 0), 0),
+        bersih: list.reduce((a, i) => a + gajiBersih(i), 0)
+    };
+});
+
 onMounted(() => {
     fetchData();
+    fetchTahun();
+    window.addEventListener('keydown', pintasanKeyboard);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('keydown', pintasanKeyboard);
 });
 </script>
 
@@ -368,7 +706,6 @@ onMounted(() => {
     --text-muted: #64748b;
     --bg-surface: #ffffff;
     --border-color: #e2e8f0;
-    --bg-hover: #f5f9ff;
     --line-blue: #d6e4f7;
 
     font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
@@ -698,25 +1035,114 @@ onMounted(() => {
     margin-top: 24px;
 }
 
-/* ===== Tabel ===== */
+/* ===== Pembungkus tabel (gaya History Mobil) ===== */
 .table-container {
     background: var(--bg-surface);
-    border-radius: 16px;
-    border: 1px solid #93c5fd;
-    box-shadow: 0 14px 34px -22px rgba(37, 99, 235, 0.55);
+    border-radius: 10px;
+    border: 1.5px solid #6366f1;
+    box-shadow: 0 14px 34px -20px rgba(79, 70, 229, 0.55);
     overflow: hidden;
 }
 
+/* Judul tabel: gradasi biru-ungu, ikon kotak putih, pencarian + jumlah data */
 .table-title {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 13px 20px;
-    font-size: 0.9rem;
+    height: 67px;
+    box-sizing: border-box;
+    padding: 0 20px;
+    font-size: 0.95rem;
     font-weight: 700;
     color: #fff;
-    background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 60%, #3b82f6 100%);
+    background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 45%, #4f46e5 75%, #7c3aed 100%);
+}
+
+.table-title-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.title-ico {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #1d4ed8;
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+.table-title-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.row-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 240px;
+    max-width: 100%;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.row-search:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+.search-ico {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--primary);
+}
+
+.row-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.row-search input::placeholder {
+    color: #94a3b8;
+}
+
+.search-clear {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #334155;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.search-clear:hover {
+    background: #e2e8f0;
 }
 
 .title-count {
@@ -724,216 +1150,226 @@ onMounted(() => {
     border-radius: 999px;
     font-size: 0.75rem;
     font-weight: 700;
-    background: rgba(255, 255, 255, 0.22);
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.45);
 }
 
+/* ===== Tabel ===== */
 .table-scroll {
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 }
 
-.table-scroll::-webkit-scrollbar { height: 10px; }
+.table-scroll::-webkit-scrollbar { height: 8px; }
 .table-scroll::-webkit-scrollbar-track { background: #e8f0ff; }
-.table-scroll::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 8px; }
-.table-scroll::-webkit-scrollbar-thumb:hover { background: #60a5fa; }
+.table-scroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #60a5fa, #818cf8); border-radius: 8px; }
+.table-scroll::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #3b82f6, #6366f1); }
 
+/* "separate" supaya kolom sticky (Aksi) stabil dan garis sel tetap tampil */
 .modern-table {
     width: 100%;
-    border-collapse: collapse;
-    text-align: left;
+    min-width: 900px; /* hanya jadi batas bawah; di laptop tabel pas tanpa geser */
+    border-collapse: separate;
+    border-spacing: 0;
     white-space: nowrap;
 }
 
-.modern-table thead {
-    background: linear-gradient(180deg, #eaf2ff, #d6e6ff);
+/* Semua kolom rata tengah + garis pembatas kolom dan baris */
+.modern-table th,
+.modern-table td {
+    text-align: center;
+    border-right: 1px solid #d6e4f7;
+    border-bottom: 1px solid #d6e4f7;
 }
 
-.modern-table th {
-    padding: 14px 20px;
+.modern-table th:last-child,
+.modern-table td:last-child {
+    border-right: none;
+}
+
+.modern-table thead th {
+    height: 46px;
+    box-sizing: border-box;
+    padding: 10px 8px;
+    white-space: normal;
+    line-height: 1.25;
     font-size: 0.74rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--brand-deep);
-    border-bottom: 2px solid #60a5fa;
+    font-weight: 700;
+    vertical-align: middle;
+    color: #1e3a8a;
+    background: linear-gradient(180deg, #e6efff 0%, #cfe0ff 100%);
+    border-bottom: 2px solid #6366f1;
+    border-right: 1px solid #bfdbfe;
+}
+
+.modern-table thead th:last-child { border-right: none; }
+.modern-table thead th.th-upah { color: #1d4ed8; }
+.modern-table thead th.th-bon { color: #dc2626; }
+.modern-table thead th.th-bersih { color: #16a34a; }
+
+/* Baris tabel tanpa efek timbul/transisi transform pada wadah baris */
+.modern-table tbody tr {
+    height: 60px;
+    position: relative;
 }
 
 .modern-table td {
-    padding: 14px 20px;
-    font-size: 0.9rem;
-    border-bottom: 1px solid #e3ecf8;
-    color: var(--text-dark);
+    padding: 10px 8px;
+    font-size: 0.82rem;
     vertical-align: middle;
+    color: var(--text-dark);
+    background-color: #ffffff;
 }
 
+/* Zebra biru muda */
 .modern-table tbody tr:nth-child(even) td {
-    background-color: #f7faff;
+    background-color: #f5f9ff;
 }
 
 .modern-table tbody tr:hover td {
     background-color: #e8f1ff;
 }
 
-.modern-table tbody tr:last-child td {
-    border-bottom: none;
+/* ===== EFEK TIMBUL KHUSUS PADA DATA (ISI SEL) ===== */
+.cell-pop {
+    display: inline-block;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.28s ease;
+    will-change: transform;
 }
 
+/* Saat baris di-hover, konten di dalam sel akan terangkat (timbul) */
+.modern-table tbody tr:hover .cell-pop {
+    transform: translateY(-5px) scale(1.05);
+    filter: drop-shadow(0 6px 8px rgba(79, 70, 229, 0.45));
+}
+
+/* Khusus untuk div action buttons agar tetap flex */
+.action-buttons.cell-pop {
+    display: flex;
+}
+
+/* Keterangan pekerjaan yang panjang turun ke baris berikutnya */
+.modern-table td.cell-desc {
+    white-space: normal;
+    min-width: 150px;
+    max-width: 220px;
+    line-height: 1.35;
+}
+
+/* Baris total */
+.modern-table tfoot tr { height: 52px; }
+
 .modern-table tfoot td {
-    padding: 14px 20px;
-    font-size: 0.9rem;
+    height: 52px;
+    box-sizing: border-box;
+    padding: 10px 8px;
+    font-size: 0.82rem;
     font-weight: 800;
-    background: linear-gradient(180deg, #e3eeff, #cfe0ff);
-    border-top: 2px solid #60a5fa;
-    color: var(--brand-deep);
+    vertical-align: middle;
+    background: #d9e6ff;
+    border-top: 2px solid #6366f1;
+    border-bottom: none;
+    color: #1e3a8a;
 }
 
 .tfoot-label {
-    text-align: right;
+    text-align: right !important;
 }
 
-.kuli-cell {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+/* ===== Kolom Aksi: menempel di kanan, tidak ikut bergeser ===== */
+.modern-table .sticky-col {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.18);
 }
 
-.avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    font-weight: 800;
-    color: #fff;
-    background: linear-gradient(135deg, #2563eb, #60a5fa);
+.modern-table thead th.sticky-col {
+    z-index: 3;
+    background: #dbe8ff;
 }
 
-.date-chip {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #1e3a8a;
-    background: #dbeafe;
-    border: 1px solid #bfdbfe;
+.modern-table tbody td.sticky-col { background-color: #ffffff; }
+.modern-table tbody tr:nth-child(even) td.sticky-col { background-color: #f5f9ff; }
+.modern-table tbody tr:hover td.sticky-col { background-color: #e8f1ff; }
+.modern-table tfoot td.sticky-col { background: #d9e6ff; }
+
+/* Baris total: rata/datar, tanpa efek timbul, bayangan, atau animasi */
+.modern-table tfoot tr,
+.modern-table tfoot tr:hover,
+.modern-table tfoot td,
+.modern-table tfoot tr:hover td,
+.modern-table tfoot td.sticky-col {
+    transform: none !important;
+    box-shadow: none !important;
+    transition: none !important;
+    background: #d9e6ff !important;
 }
 
-.net-chip {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 0.86rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-
-.net-pos {
-    color: #15803d;
-    background: #dcfce7;
-    border: 1px solid #86efac;
-}
-
-.net-neg {
-    color: #b91c1c;
-    background: #fee2e2;
-    border: 1px solid #fca5a5;
-}
-
-.text-right { text-align: right; font-variant-numeric: tabular-nums; }
-.text-center { text-align: center; }
-.font-semibold { font-weight: 600; }
-.font-bold { font-weight: 700; }
-.text-dark { color: var(--text-dark); }
+/* ===== Isi kolom ===== */
+.font-bold { font-weight: 700; color: var(--text-dark); }
+.text-gray { color: #64748b; font-weight: 600; }
 .text-muted { color: var(--text-muted); }
-.text-primary { color: #1d4ed8; }
-.text-sky { color: #0369a1; font-weight: 600; }
-.text-danger { color: #dc2626; }
-.text-green { color: #15803d; }
+.link-blue { color: #1d4ed8; font-weight: 600; }
+.text-primary { color: #1d4ed8 !important; }
+.text-danger { color: #dc2626 !important; }
+.text-green { color: #16a34a !important; }
 
-/* ===== Tombol aksi ===== */
+.empty-cell {
+    padding: 36px 20px !important;
+    color: var(--text-muted);
+    font-weight: 500;
+    background: #ffffff !important;
+}
+
+/* ===== Tombol aksi (sama seperti History Mobil) ===== */
 .action-buttons {
     display: flex;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
 }
 
 .btn-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    border: 1px solid var(--border-color);
-    background: #fff;
-    color: var(--text-muted);
+    gap: 4px;
+    padding: 6px 9px;
+    border: none;
+    border-radius: 8px;
+    color: #ffffff;
     cursor: pointer;
-    transition: all 0.2s;
+    font-family: inherit;
+    transition: background-color 0.15s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.btn-icon:hover {
-    transform: translateY(-2px);
-    background-color: #e2e8f0;
-    color: var(--text-dark);
+.btn-icon:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
+.btn-icon.btn-edit { background: #3b82f6; }
 .btn-icon.btn-edit:hover {
-    background-color: #dbeafe;
-    color: var(--primary);
-    border-color: #93c5fd;
+    background: #2563eb;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4);
 }
 
+.btn-icon.btn-danger { background: #ef4444; }
 .btn-icon.btn-danger:hover {
-    background-color: #fee2e2;
-    color: #ef4444;
-    border-color: #fca5a5;
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
 }
 
-/* ===== Kosong / memuat ===== */
-.empty-state {
-    padding: 44px 24px;
-    text-align: center;
-    color: var(--text-muted);
-    font-size: 0.9rem;
-}
+.btn-icon:active { transform: translateY(0); }
 
-.empty-state p {
-    margin: 0;
-}
-
-.empty-ico {
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 12px;
-    padding: 12px;
-    box-sizing: border-box;
-    border-radius: 16px;
-    display: block;
-    color: #2563eb;
-    background: #dbeafe;
-}
-
-.empty-title {
-    font-weight: 700;
-    color: var(--text-dark);
-}
-
-.empty-hint {
-    margin-top: 4px !important;
-    font-size: 0.82rem;
-}
-
-.spin {
-    animation: putar 0.9s linear infinite;
-}
-
-@keyframes putar {
-    to { transform: rotate(360deg); }
+@media (max-width: 700px) {
+    .table-title { height: auto; padding: 12px 16px; flex-wrap: wrap; }
+    .table-title-right { width: 100%; }
+    .row-search { flex: 1; width: auto; }
 }
 
 @media (max-width: 600px) {
@@ -943,6 +1379,394 @@ onMounted(() => {
 @media (prefers-reduced-motion: reduce) {
     .stat-card, .btn-primary, .btn-icon { transition: none; }
     .stat-card:hover, .btn-icon:hover, .btn-primary:hover:not(:disabled) { transform: none; }
-    .spin { animation: none; }
+    .cell-pop, .modern-table tbody tr:hover .cell-pop { transition: none; transform: none; filter: none; }
+}
+
+/* ===== Ringkasan periode ===== */
+.stats-caption { margin: 0 0 -10px; font-size: 0.85rem; color: var(--text-muted); }
+.stats-caption strong { color: var(--brand-deep); }
+
+/* ===== Filter periode: tahun + bulan (gaya History Mobil) ===== */
+.filter-wrap { display: flex; flex-direction: column; gap: 10px; }
+
+.filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border: 1.5px solid #a5b4fc;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #e6f0ff 0%, #eae8ff 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.filter-year label {
+    display: block;
+    height: 16px;
+    margin: 0 0 6px;
+    font-size: 0.78rem;
+    line-height: 16px;
+    font-weight: 600;
+    color: #3730a3;
+}
+
+.select-row { display: flex; gap: 8px; align-items: stretch; }
+
+.filter-year select {
+    min-width: 110px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.filter-year select:hover { border-color: #93c5fd; }
+.filter-year select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+
+.btn-manage {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid #c4b5fd;
+    background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+    color: #6d28d9;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.btn-manage svg { color: #7c3aed; }
+.btn-manage:hover {
+    background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -8px rgba(124, 58, 237, 0.55);
+}
+.btn-manage:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.month-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+
+.month-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1px solid #bfdbfe;
+    background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%);
+    color: #1e40af;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.month-chip:hover {
+    background: linear-gradient(180deg, #eaf2ff 0%, #dbeafe 100%);
+    border-color: #60a5fa;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 14px -8px rgba(37, 99, 235, 0.6);
+}
+.month-chip.empty { color: #94a3b8; background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); }
+.month-chip.active {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 60%, #7c3aed 100%);
+    border-color: #4f46e5;
+    color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.7);
+}
+.month-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.chip-count {
+    min-width: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+    color: #1d4ed8;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+}
+.month-chip.active .chip-count { background: rgba(255, 255, 255, 0.28); color: #fff; }
+
+.filter-info { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); }
+.filter-info strong { margin: 0 0.25em; color: var(--text-dark); }
+
+/* ===== Modal kelola tahun ===== */
+.overlay-top { z-index: 1100; }
+.overlay-confirm { z-index: 1300; animation: overlay-fade 0.2s ease-out; }
+@keyframes overlay-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.kelola-modal {
+    width: 460px;
+    max-width: 95vw;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #c7d2fe;
+    border-radius: 18px;
+    box-shadow: 0 28px 70px -14px rgba(15, 23, 42, 0.4);
+    animation: modal-pop 0.18s ease-out;
+}
+@keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
+
+.kelola-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 26px;
+    background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+}
+.kelola-head h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
+.kelola-head p { margin: 2px 0 0; font-size: 0.82rem; color: rgba(255, 255, 255, 0.82); }
+.kelola-close {
+    background: none;
+    border: none;
+    border-radius: 8px;
+    padding: 2px 10px;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+}
+.kelola-close:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+.kelola-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 26px 8px;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
+}
+.kelola-add { display: flex; gap: 8px; }
+.kelola-add input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--text-dark);
+    outline: none;
+}
+.kelola-add input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+
+.kelola-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #c7d9f7;
+    border-radius: 12px;
+}
+.kelola-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    overflow: hidden;
+    transition: background 0.2s ease;
+}
+.kelola-item:last-child { border-bottom: none; }
+.kelola-item:hover { background: linear-gradient(90deg, #f1f6ff 0%, #f0ecff 100%); }
+.kelola-name { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); }
+.kelola-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.tahun-alasan { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.tahun-note { margin: 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); }
+.chip-aktif {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid #a5b4fc;
+    background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
+    color: #3730a3;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.btn-delete-sm {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, #fee2e2 0%, #fecdd3 100%);
+    color: #b91c1c;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+.btn-delete-sm:hover { background: linear-gradient(135deg, #fecaca 0%, #fda4af 100%); }
+
+.kelola-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 26px;
+    border-top: 1px solid #c7d9f7;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
+}
+
+/* Animasi baris tahun yang dihapus: meluncur keluar lalu menciut */
+.kelola-item.item-removing { pointer-events: none; animation: item-hapus 0.5s ease forwards; }
+@keyframes item-hapus {
+    0%   { opacity: 1; transform: none; max-height: 64px; background: #fff; }
+    40%  { opacity: 0.6; transform: translateX(24px); max-height: 64px; background: #fee2e2; }
+    100% { opacity: 0; transform: translateX(70px); max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0; background: #fee2e2; }
+}
+
+/* ===== Modal konfirmasi hapus tahun ===== */
+.confirm-modal {
+    width: 420px;
+    max-width: 95vw;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 28px 70px -14px rgba(15, 23, 42, 0.4);
+    animation: confirm-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes confirm-pop {
+    from { opacity: 0; transform: translateY(16px) scale(0.94); }
+    to   { opacity: 1; transform: none; }
+}
+.header-confirm {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 28px;
+    background: #fff5f5;
+    border-bottom: 1px solid #fecdd3;
+}
+.icon-confirm {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.45);
+    animation: icon-goyang 0.7s ease 0.2s both;
+}
+.icon-confirm svg { width: 24px; height: 24px; }
+@keyframes icon-goyang {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.18) rotate(-8deg); }
+    65%  { transform: scale(0.96) rotate(5deg); }
+    100% { transform: none; }
+}
+.title-confirm { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; color: var(--text-dark); }
+.sub-confirm { margin: 0; font-size: 0.85rem; color: #ef4444; }
+.body-confirm { padding: 32px 28px; text-align: center; background: #fff; border-bottom: 1px solid #e2e8f0; }
+.text-confirm { margin: 0; font-size: 0.95rem; line-height: 1.6; font-weight: 500; color: #475569; }
+.tahun-chip {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 16px;
+    border-radius: 999px;
+    border: 1px solid #fecdd3;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+.actions-confirm { display: flex; justify-content: center; gap: 14px; padding: 18px 28px; background: #fff; }
+.btn-batal {
+    padding: 10px 24px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.btn-batal:hover { background: #f1f5f9; }
+.btn-hapus-konfirm {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    background: #ef4444;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.btn-hapus-konfirm:hover { background: #dc2626; }
+.btn-batal:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.btn-hapus-konfirm:focus-visible { outline: 2px solid #ef4444; outline-offset: 2px; }
+
+/* ===== Notifikasi toast ===== */
+.custom-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 280px;
+    max-width: 380px;
+    padding: 16px 20px;
+    background: #fff;
+    border-left: 5px solid;
+    border-radius: 14px;
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+}
+.custom-toast.success { border-left-color: #10b981; }
+.custom-toast.error { border-left-color: #ef4444; }
+.toast-icon { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.custom-toast.success .toast-icon { background: #d1fae5; color: #10b981; }
+.custom-toast.error .toast-icon { background: #fee2e2; color: #ef4444; }
+.toast-icon svg { width: 16px; height: 16px; }
+.toast-content { flex: 1; display: flex; flex-direction: column; }
+.toast-title { margin-bottom: 2px; font-size: 0.9rem; font-weight: 800; color: #0f1c35; }
+.toast-message { font-size: 0.82rem; line-height: 1.4; color: #64748b; }
+.toast-close { display: flex; align-items: center; padding: 4px; border: none; border-radius: 6px; background: transparent; color: #94a3b8; cursor: pointer; transition: background 0.2s; }
+.toast-close:hover { background: #f1f5f9; color: #0f1c35; }
+.toast-close svg { width: 16px; height: 16px; }
+.toast-anim-enter-active, .toast-anim-leave-active { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.toast-anim-enter-from { opacity: 0; transform: translateX(50px) scale(0.9); }
+.toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
+
+@media (prefers-reduced-motion: reduce) {
+    .kelola-modal, .confirm-modal, .icon-confirm, .overlay-confirm, .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+    .month-chip, .btn-manage { transition: none; }
+    .month-chip:hover, .btn-manage:hover { transform: none; }
 }
 </style>

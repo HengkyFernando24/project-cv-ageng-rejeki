@@ -8,5 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 class GajiKuli extends Model
 {
     use HasFactory;
-    protected $fillable = ['nama_kuli', 'tanggal', 'keterangan', 'tonase', 'tarif', 'total', 'bon'];
+
+    protected $fillable = ['tanggal', 'pekerjaan', 'tonase', 'tarif', 'total', 'keterangan'];
+
+    protected $casts = [
+        'tanggal' => 'date:Y-m-d',
+    ];
 }

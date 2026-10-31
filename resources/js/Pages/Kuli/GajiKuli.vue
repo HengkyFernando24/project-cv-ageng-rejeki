@@ -30,8 +30,8 @@
                     </span>
                     <span class="stat-label">Total Pekerjaan</span>
                 </div>
-                <strong class="stat-value">{{ dataPeriode.length }} Pekerjaan</strong>
-                <span class="stat-sub">Dari {{ new Set(dataPeriode.map(i => i.nama_kuli)).size }} kuli</span>
+                <strong class="stat-value">{{ ringkasan.jumlah }} Pekerjaan</strong>
+                <span class="stat-sub">Dalam {{ ringkasan.hari }} hari kerja</span>
             </div>
 
             <div class="stat-card sc-tonase">
@@ -41,8 +41,8 @@
                     </span>
                     <span class="stat-label">Total Tonase</span>
                 </div>
-                <strong class="stat-value">{{ formatRupiah(dataPeriode.reduce((a, i) => a + (Number(i.tonase) || 0), 0)) }} Kg</strong>
-                <span class="stat-sub">{{ (dataPeriode.reduce((a, i) => a + (Number(i.tonase) || 0), 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
+                <strong class="stat-value">{{ formatRupiah(ringkasan.tonase) }} Kg</strong>
+                <span class="stat-sub">{{ (ringkasan.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
             </div>
 
             <div class="stat-card sc-upah">
@@ -52,30 +52,8 @@
                     </span>
                     <span class="stat-label">Total Upah</span>
                 </div>
-                <strong class="stat-value">Rp {{ formatRupiah(dataPeriode.reduce((a, i) => a + (Number(i.total) || 0), 0)) }}</strong>
-                <span class="stat-sub">Sebelum dipotong bon</span>
-            </div>
-
-            <div class="stat-card sc-bon">
-                <div class="stat-head">
-                    <span class="stat-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"></path><path d="M8 7h9v9"></path></svg>
-                    </span>
-                    <span class="stat-label">Total Bon</span>
-                </div>
-                <strong class="stat-value">Rp {{ formatRupiah(dataPeriode.reduce((a, i) => a + (Number(i.bon) || 0), 0)) }}</strong>
-                <span class="stat-sub">{{ dataPeriode.filter(i => Number(i.bon) > 0).length }} pekerjaan memiliki bon</span>
-            </div>
-
-            <div class="stat-card sc-bersih">
-                <div class="stat-head">
-                    <span class="stat-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>
-                    </span>
-                    <span class="stat-label">Total Gaji Bersih</span>
-                </div>
-                <strong class="stat-value">Rp {{ formatRupiah(dataPeriode.reduce((a, i) => a + gajiBersih(i), 0)) }}</strong>
-                <span class="stat-sub">Setelah dikurangi bon</span>
+                <strong class="stat-value">Rp {{ formatRupiah(ringkasan.upah) }}</strong>
+                <span class="stat-sub">Tonase × tarif atau upah tetap</span>
             </div>
         </section>
 
@@ -134,43 +112,45 @@
                 </div>
                 <form @submit.prevent="submitData">
                     <div class="form-group">
-                        <label>Nama Kuli</label>
-                        <input v-model="form.nama_kuli" type="text" required class="form-input">
+                        <label>Pekerjaan</label>
+                        <input v-model="form.pekerjaan" type="text" required class="form-input">
                     </div>
                     <div class="form-group">
                         <label>Tanggal</label>
                         <input v-model="form.tanggal" type="date" required class="form-input">
                     </div>
-                    <div class="form-group">
-                        <label>Keterangan Pekerjaan</label>
-                        <input v-model="form.keterangan" type="text" required class="form-input">
-                    </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Tonase (Kg)</label>
-                            <input v-model="form.tonase" type="number" step="0.01" required class="form-input">
+                            <label>Tonase (Kg) <span class="label-opsional">opsional</span></label>
+                            <input v-model="form.tonase" type="number" step="0.01" min="0" class="form-input" placeholder="Kosongkan jika tidak ada">
                         </div>
                         <div class="form-group">
-                            <label>Tarif / Kg (Rp)</label>
-                            <input :value="formatInputRupiah(form.tarif)" @input="onInputRupiah($event, 'tarif')" type="text" inputmode="numeric" required placeholder="Contoh: Rp 50" class="form-input">
+                            <label>{{ formAdaTonase ? 'Tarif / Kg (Rp)' : 'Upah Tetap (Rp)' }}</label>
+                            <input
+                                :value="formatInputRupiah(form.tarif)"
+                                @input="onInputRupiah($event, 'tarif')"
+                                type="text"
+                                inputmode="numeric"
+                                required
+                                :placeholder="formAdaTonase ? 'Contoh: Rp 50' : 'Contoh: Rp 150.000'"
+                                class="form-input"
+                            >
                         </div>
                     </div>
+                    <small v-if="!formAdaTonase" class="form-hint hint-flat">
+                        Tonase kosong: nilai di kanan dihitung sebagai upah tetap untuk pekerjaan ini.
+                    </small>
 
-                    <div class="form-group">
-                        <label>Bon (Rp) <span class="label-opsional">opsional</span></label>
-                        <input :value="formatInputRupiah(form.bon)" @input="onInputRupiah($event, 'bon')" type="text" inputmode="numeric" placeholder="Contoh: Rp 50.000" class="form-input">
-                        <small class="form-hint">Kosongkan jika tidak ada bon.</small>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label>Keterangan <span class="label-opsional">opsional</span></label>
+                        <input v-model="form.keterangan" type="text" class="form-input" placeholder="Catatan atau nama kuli">
                     </div>
 
-                    <!-- Perkiraan hitungan (hanya tampilan) -->
+                    <!-- Perkiraan hitungan (hanya tampilan; total asli dihitung server) -->
                     <div class="preview-box">
-                        <div class="preview-row">
-                            <span>Perkiraan total upah</span>
-                            <strong class="text-primary">Rp {{ formatRupiah((Number(form.tonase) || 0) * (Number(form.tarif) || 0)) }}</strong>
-                        </div>
                         <div class="preview-row preview-total">
-                            <span>Perkiraan gaji bersih</span>
-                            <strong>Rp {{ formatRupiah((Number(form.tonase) || 0) * (Number(form.tarif) || 0) - (Number(form.bon) || 0)) }}</strong>
+                            <span>Perkiraan total upah</span>
+                            <strong>Rp {{ formatRupiah(perkiraanTotal) }}</strong>
                         </div>
                     </div>
 
@@ -194,7 +174,7 @@
                 <div class="table-title-right">
                     <div class="row-search">
                         <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                        <input type="text" v-model="cari" placeholder="Cari kuli, tanggal, pekerjaan..." autocomplete="off" />
+                        <input type="text" v-model="cari" placeholder="Cari tanggal, pekerjaan, keterangan..." autocomplete="off" />
                         <button v-if="cari" type="button" class="search-clear" @click="cari = ''" aria-label="Hapus pencarian">&times;</button>
                     </div>
                     <span class="title-count">{{ dataTampil.length }} data</span>
@@ -207,13 +187,11 @@
                         <tr>
                             <th>No</th>
                             <th>Tanggal</th>
-                            <th>Nama Kuli</th>
-                            <th>Keterangan Pekerjaan</th>
+                            <th>Pekerjaan</th>
+                            <th>Keterangan</th>
                             <th>Tonase (Kg)</th>
                             <th>Tarif / Kg</th>
                             <th class="th-upah">Total Upah</th>
-                            <th class="th-bon">Bon</th>
-                            <th class="th-bersih">Gaji Bersih</th>
                             <th class="sticky-col">Aksi</th>
                         </tr>
                     </thead>
@@ -221,17 +199,15 @@
                         <tr v-for="(item, index) in dataTampil" :key="item.id">
                             <td class="text-gray"><span class="cell-pop">{{ index + 1 }}</span></td>
                             <td><span class="link-blue cell-pop">{{ tanggalTampil(item.tanggal) }}</span></td>
-                            <td class="font-bold"><span class="cell-pop">{{ item.nama_kuli }}</span></td>
-                            <td class="text-muted cell-desc"><span class="cell-pop">{{ item.keterangan }}</span></td>
-                            <td><span class="link-blue cell-pop">{{ formatRupiah(item.tonase) }} Kg</span></td>
-                            <td class="text-muted"><span class="cell-pop">Rp {{ formatRupiah(item.tarif) }}</span></td>
+                            <td class="font-bold"><span class="cell-pop">{{ item.pekerjaan }}</span></td>
+                            <td class="text-muted cell-desc"><span class="cell-pop">{{ item.keterangan || '-' }}</span></td>
+                            <td>
+                                <span class="link-blue cell-pop">{{ punyaTonase(item) ? formatRupiah(item.tonase) + ' Kg' : '-' }}</span>
+                            </td>
+                            <td class="text-muted">
+                                <span class="cell-pop">Rp {{ formatRupiah(item.tarif) }}<template v-if="!punyaTonase(item)"> (tetap)</template></span>
+                            </td>
                             <td class="font-bold text-primary"><span class="cell-pop">Rp {{ formatRupiah(item.total) }}</span></td>
-                            <td :class="Number(item.bon) > 0 ? 'text-danger font-bold' : 'text-muted'">
-                                <span class="cell-pop">{{ Number(item.bon) > 0 ? '- Rp ' + formatRupiah(item.bon) : '-' }}</span>
-                            </td>
-                            <td class="font-bold" :class="gajiBersih(item) < 0 ? 'text-danger' : 'text-green'">
-                                <span class="cell-pop">Rp {{ formatRupiah(gajiBersih(item)) }}</span>
-                            </td>
                             <td class="sticky-col">
                                 <div class="action-buttons cell-pop">
                                     <!-- Edit -->
@@ -246,14 +222,14 @@
                             </td>
                         </tr>
                         <tr v-if="!isLoadingData && dataTampil.length === 0">
-                            <td colspan="10" class="empty-cell">
+                            <td colspan="8" class="empty-cell">
                                 <template v-if="cari.trim()">Tidak ada pekerjaan yang cocok dengan "{{ cari }}" pada {{ labelTampil }}.</template>
                                 <template v-else-if="dataKuli.length === 0">Belum ada data pekerjaan kuli. Klik "Tambah Data" untuk mencatat pekerjaan pertama.</template>
                                 <template v-else>Belum ada pekerjaan pada {{ labelTampil }}. Pilih bulan lain di atas, atau klik "Tambah Data".</template>
                             </td>
                         </tr>
                         <tr v-if="isLoadingData && dataTampil.length === 0">
-                            <td colspan="10" class="empty-cell">Memuat data...</td>
+                            <td colspan="8" class="empty-cell">Memuat data...</td>
                         </tr>
                     </tbody>
                     <tfoot v-if="dataTampil.length">
@@ -262,14 +238,13 @@
                             <td>{{ formatRupiah(totalTampil.tonase) }} Kg</td>
                             <td></td>
                             <td class="text-primary">Rp {{ formatRupiah(totalTampil.upah) }}</td>
-                            <td class="text-danger">- Rp {{ formatRupiah(totalTampil.bon) }}</td>
-                            <td class="text-green">Rp {{ formatRupiah(totalTampil.bersih) }}</td>
                             <td class="sticky-col"></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
         </div>
+
         <!-- ===== MODAL KELOLA TAHUN ===== -->
         <div v-if="showKelolaTahun" class="modal-overlay overlay-top" @click.self="showKelolaTahun = false">
             <div class="kelola-modal" role="dialog" aria-modal="true">
@@ -368,7 +343,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import axios from 'axios';
 
-// State Variables
+// ===== State =====
 const dataKuli = ref([]);
 const showModal = ref(false);
 const isLoading = ref(false);
@@ -378,29 +353,88 @@ const editId = ref(null);
 const cari = ref('');
 
 const emptyForm = () => ({
-    nama_kuli: '',
     tanggal: '',
-    keterangan: '',
+    pekerjaan: '',
     tonase: '',
     tarif: '',
-    bon: ''
+    keterangan: ''
 });
 
 const form = ref(emptyForm());
 
-// Mengambil data dari API (data bertingkat diratakan jadi array)
+// ===== Notifikasi toast =====
+const toast = ref({ show: false, message: '', type: 'success' });
+let toastTimeout = null;
+const tampilkanNotifikasi = (pesan, tipe = 'success') => {
+    toast.value = { show: true, message: pesan, type: tipe };
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => { toast.value.show = false; }, 3500);
+};
+
+// Ambil pesan error pertama dari Laravel (422) atau pesan umum
+const pesanError = (error, bawaan) => {
+    const errs = error.response?.data?.errors;
+    if (errs) return Object.values(errs)[0][0];
+    return error.response?.data?.message || bawaan;
+};
+
+// ===== Helper format =====
+// Ambil 10 karakter pertama (YYYY-MM-DD), aman jika API mengirim format ISO
+const formatTanggal = (tgl) => (tgl ? String(tgl).substring(0, 10) : '');
+
+// Tampilan tanggal di tabel: DD/MM/YYYY
+const tanggalTampil = (tgl) => formatTanggal(tgl).split('-').reverse().join('/');
+
+const formatRupiah = (angka) => new Intl.NumberFormat('id-ID').format(angka);
+
+// Input uang: ketik angka saja, otomatis tampil "Rp 50.000" (tanpa desimal)
+const formatInputRupiah = (nilai) => {
+    if (nilai === '' || nilai === null || nilai === undefined) return '';
+    return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(nilai));
+};
+
+const onInputRupiah = (event, field) => {
+    const digits = event.target.value.replace(/\D/g, '');
+    form.value[field] = digits === '' ? '' : Number(digits);
+    event.target.value = formatInputRupiah(form.value[field]);
+};
+
+// Tonase dianggap ada jika bukan null / string kosong
+const adaNilai = (v) => v !== null && v !== undefined && v !== '';
+const punyaTonase = (item) => adaNilai(item.tonase);
+
+// ===== Form: tonase opsional =====
+const formAdaTonase = computed(() => adaNilai(form.value.tonase));
+
+// Tonase terisi: tonase x tarif. Tonase kosong: tarif = upah tetap.
+const perkiraanTotal = computed(() => {
+    const tarif = Number(form.value.tarif) || 0;
+    return formAdaTonase.value ? (Number(form.value.tonase) || 0) * tarif : tarif;
+});
+
+// ===== Filter periode (tahun + bulan) =====
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+const sekarang = new Date();
+const TAHUN_INI = sekarang.getFullYear();
+const filterTahun = ref(TAHUN_INI);
+const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan
+let periodeSudahDiatur = false;
+
+const periodeDari = (tgl) => {
+    const s = formatTanggal(tgl);
+    return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
+};
+
+// ===== Ambil data dari API =====
+// Respons: { 'YYYY-MM-DD': { daftar_pekerjaan: [...], total_harian } }
 const fetchData = async () => {
     isLoadingData.value = true;
     try {
         const response = await axios.get('/api/gaji-kuli');
         const grouped = response.data.data;
-
-        const flat = [];
-        Object.values(grouped).forEach((perKuli) => {
-            Object.values(perKuli).forEach((kuli) => {
-                flat.push(...Object.values(kuli.daftar_pekerjaan));
-            });
-        });
+        const flat = Object.values(grouped).flatMap((hari) => hari.daftar_pekerjaan);
 
         dataKuli.value = flat;
 
@@ -414,8 +448,8 @@ const fetchData = async () => {
             }
         }
     } catch (error) {
-        console.error("Gagal mengambil data:", error);
-        alert("Gagal memuat data kuli.");
+        console.error('Gagal mengambil data:', error);
+        tampilkanNotifikasi('Gagal memuat data kuli.', 'error');
     } finally {
         isLoadingData.value = false;
     }
@@ -425,20 +459,31 @@ const fetchData = async () => {
 const submitData = async () => {
     isLoading.value = true;
     try {
+        // Tonase kosong dikirim sebagai null; total dihitung server
+        const payload = {
+            tanggal: form.value.tanggal,
+            pekerjaan: form.value.pekerjaan.trim(),
+            tonase: formAdaTonase.value ? form.value.tonase : null,
+            tarif: form.value.tarif,
+            keterangan: form.value.keterangan?.trim() || null
+        };
+
         if (isEditing.value) {
-            await axios.put(`/api/gaji-kuli/${editId.value}`, form.value);
+            await axios.put(`/api/gaji-kuli/${editId.value}`, payload);
         } else {
-            await axios.post('/api/gaji-kuli', form.value);
+            await axios.post('/api/gaji-kuli', payload);
         }
+
         const p = periodeDari(form.value.tanggal);
+        const pesan = isEditing.value ? 'Data berhasil diperbarui.' : 'Data berhasil disimpan.';
         closeModal();
         // Pindah ke bulan data yang baru disimpan supaya langsung terlihat
         if (p.y) { filterTahun.value = p.y; filterBulan.value = p.m; }
-        fetchData();
+        await fetchData();
+        tampilkanNotifikasi(pesan, 'success');
     } catch (error) {
-        console.error("Gagal menyimpan data:", error);
-        const pesan = error.response?.data?.message || "Gagal menyimpan data.";
-        alert(pesan);
+        console.error('Gagal menyimpan data:', error);
+        tampilkanNotifikasi(pesanError(error, 'Gagal menyimpan data.'), 'error');
     } finally {
         isLoading.value = false;
     }
@@ -446,29 +491,28 @@ const submitData = async () => {
 
 // Menghapus data via API
 const deleteData = async (id) => {
-    if (confirm("Apakah Anda yakin ingin menghapus data ini?")) {
-        try {
-            await axios.delete(`/api/gaji-kuli/${id}`);
-            fetchData();
-        } catch (error) {
-            console.error("Gagal menghapus data:", error);
-            alert("Gagal menghapus data.");
-        }
+    if (!confirm('Apakah Anda yakin ingin menghapus data ini?')) return;
+    try {
+        await axios.delete(`/api/gaji-kuli/${id}`);
+        await fetchData();
+        tampilkanNotifikasi('Data berhasil dihapus.', 'success');
+    } catch (error) {
+        console.error('Gagal menghapus data:', error);
+        tampilkanNotifikasi('Gagal menghapus data.', 'error');
     }
 };
 
-// Modal Controls: openModal() = tambah, openModal(item) = edit
+// Modal: openModal() = tambah, openModal(item) = edit
 const openModal = (item = null) => {
     if (item) {
         isEditing.value = true;
         editId.value = item.id;
         form.value = {
-            nama_kuli: item.nama_kuli,
             tanggal: formatTanggal(item.tanggal),
-            keterangan: item.keterangan,
-            tonase: item.tonase,
+            pekerjaan: item.pekerjaan,
+            tonase: punyaTonase(item) ? item.tonase : '',
             tarif: Number(item.tarif),
-            bon: Number(item.bon) > 0 ? Number(item.bon) : ''
+            keterangan: item.keterangan ?? ''
         };
     } else {
         isEditing.value = false;
@@ -485,33 +529,7 @@ const closeModal = () => {
     form.value = emptyForm();
 };
 
-// Ambil 10 karakter pertama (YYYY-MM-DD), aman jika API mengirim format ISO
-const formatTanggal = (tgl) => (tgl ? String(tgl).substring(0, 10) : '');
-
-// Tampilan tanggal di tabel: DD/MM/YYYY
-const tanggalTampil = (tgl) => formatTanggal(tgl).split('-').reverse().join('/');
-
-// Fungsi format angka ke Rupiah
-const formatRupiah = (angka) => {
-    return new Intl.NumberFormat('id-ID').format(angka);
-};
-
-// Input uang: ketik angka saja, otomatis tampil "Rp 50.000" (tanpa desimal)
-const formatInputRupiah = (nilai) => {
-    if (nilai === '' || nilai === null || nilai === undefined) return '';
-    return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(nilai));
-};
-
-const onInputRupiah = (event, field) => {
-    const digits = event.target.value.replace(/\D/g, '');
-    form.value[field] = digits === '' ? '' : Number(digits);
-    event.target.value = formatInputRupiah(form.value[field]);
-};
-
-// Gaji bersih = upah - bon (bon kosong dianggap 0)
-const gajiBersih = (item) => (Number(item.total) || 0) - (Number(item.bon) || 0);
-
-// ===== Urutan (tanggal terlama di atas, sama seperti History Mobil) & pencarian =====
+// ===== Urutan & pencarian =====
 const urutkan = (list) => [...list].sort((a, b) => {
     const ta = formatTanggal(a.tanggal);
     const tb = formatTanggal(b.tanggal);
@@ -520,25 +538,11 @@ const urutkan = (list) => [...list].sort((a, b) => {
 });
 
 const cocokCari = (item, q) => [
-    item.nama_kuli, tanggalTampil(item.tanggal), formatTanggal(item.tanggal), item.keterangan,
-    item.tonase, item.tarif, item.total, item.bon, gajiBersih(item),
-    formatRupiah(item.tonase), formatRupiah(item.tarif), formatRupiah(item.total), formatRupiah(gajiBersih(item))
+    item.pekerjaan, tanggalTampil(item.tanggal), formatTanggal(item.tanggal), item.keterangan,
+    item.tonase, item.tarif, item.total,
+    punyaTonase(item) ? formatRupiah(item.tonase) : '',
+    formatRupiah(item.tarif), formatRupiah(item.total)
 ].some(v => (v ?? '').toString().toLowerCase().includes(q));
-
-// ===== Filter periode (tahun + bulan), sama seperti History Mobil =====
-const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const BULAN_SINGKAT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-const sekarang = new Date();
-const TAHUN_INI = sekarang.getFullYear();
-const filterTahun = ref(TAHUN_INI);
-const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan
-let periodeSudahDiatur = false;
-
-const periodeDari = (tgl) => {
-    const s = formatTanggal(tgl);
-    return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
-};
 
 const jumlahPerBulan = computed(() => {
     const arr = Array(13).fill(0);
@@ -571,15 +575,27 @@ const dataTampil = computed(() => {
 
 const labelTampil = computed(() => cari.value.trim() ? 'semua periode (hasil pencarian)' : labelPeriode.value);
 
-// ===== Kelola tahun (tambah / hapus pilihan tahun) =====
-const toast = ref({ show: false, message: '', type: 'success' });
-let toastTimeout = null;
-const tampilkanNotifikasi = (pesan, tipe = 'success') => {
-    toast.value = { show: true, message: pesan, type: tipe };
-    if (toastTimeout) clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(() => { toast.value.show = false; }, 3500);
-};
+// ===== Total =====
+const jumlahkan = (list, kolom) => list.reduce((a, i) => a + (Number(i[kolom]) || 0), 0);
 
+// Kartu ringkasan (mengikuti periode terpilih)
+const ringkasan = computed(() => {
+    const list = dataPeriode.value;
+    return {
+        jumlah: list.length,
+        hari: new Set(list.map(i => formatTanggal(i.tanggal))).size,
+        tonase: jumlahkan(list, 'tonase'),
+        upah: jumlahkan(list, 'total')
+    };
+});
+
+// Baris total di tabel (mengikuti hasil pencarian)
+const totalTampil = computed(() => ({
+    tonase: jumlahkan(dataTampil.value, 'tonase'),
+    upah: jumlahkan(dataTampil.value, 'total')
+}));
+
+// ===== Kelola tahun (tambah / hapus pilihan tahun) =====
 const jeda = (ms) => new Promise(r => setTimeout(r, ms));
 
 const listTahun = ref([]);
@@ -669,22 +685,13 @@ const prosesHapusTahun = async () => {
     }
 };
 
+// ===== Keyboard & lifecycle =====
 const pintasanKeyboard = (e) => {
     if (e.key !== 'Escape') return;
     if (showConfirmTahun.value) batalHapusTahun();
     else if (showKelolaTahun.value) showKelolaTahun.value = false;
     else if (showModal.value) closeModal();
 };
-
-const totalTampil = computed(() => {
-    const list = dataTampil.value;
-    return {
-        tonase: list.reduce((a, i) => a + (Number(i.tonase) || 0), 0),
-        upah: list.reduce((a, i) => a + (Number(i.total) || 0), 0),
-        bon: list.reduce((a, i) => a + (Number(i.bon) || 0), 0),
-        bersih: list.reduce((a, i) => a + gajiBersih(i), 0)
-    };
-});
 
 onMounted(() => {
     fetchData();
@@ -694,10 +701,12 @@ onMounted(() => {
 
 onUnmounted(() => {
     window.removeEventListener('keydown', pintasanKeyboard);
+    if (toastTimeout) clearTimeout(toastTimeout);
 });
 </script>
 
 <style scoped>
+.hint-flat { margin: -6px 0 0; color: #b45309; }
 .gaji-kuli-page {
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
@@ -826,8 +835,7 @@ onUnmounted(() => {
 .sc-kerja  { background: linear-gradient(135deg, #6d28d9, #a78bfa); box-shadow: 0 10px 15px -3px rgba(168, 85, 247, 0.3), 0 4px 6px -4px rgba(168, 85, 247, 0.3); }
 .sc-tonase { background: linear-gradient(135deg, #0369a1, #38bdf8); box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.3), 0 4px 6px -4px rgba(14, 165, 233, 0.3); }
 .sc-upah   { background: linear-gradient(135deg, #1e3a8a, #3b82f6); box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3), 0 4px 6px -4px rgba(59, 130, 246, 0.3); }
-.sc-bon    { background: linear-gradient(135deg, #b91c1c, #f87171); box-shadow: 0 10px 15px -3px rgba(239, 68, 68, 0.3), 0 4px 6px -4px rgba(239, 68, 68, 0.3); }
-.sc-bersih { background: linear-gradient(135deg, #15803d, #4ade80); box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.3), 0 4px 6px -4px rgba(34, 197, 94, 0.3); }
+
 
 .stat-head {
     display: flex;
@@ -1206,8 +1214,7 @@ onUnmounted(() => {
 
 .modern-table thead th:last-child { border-right: none; }
 .modern-table thead th.th-upah { color: #1d4ed8; }
-.modern-table thead th.th-bon { color: #dc2626; }
-.modern-table thead th.th-bersih { color: #16a34a; }
+
 
 /* Baris tabel tanpa efek timbul/transisi transform pada wadah baris */
 .modern-table tbody tr {
@@ -1314,8 +1321,7 @@ onUnmounted(() => {
 .text-muted { color: var(--text-muted); }
 .link-blue { color: #1d4ed8; font-weight: 600; }
 .text-primary { color: #1d4ed8 !important; }
-.text-danger { color: #dc2626 !important; }
-.text-green { color: #16a34a !important; }
+
 
 .empty-cell {
     padding: 36px 20px !important;

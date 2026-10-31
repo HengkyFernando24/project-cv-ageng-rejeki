@@ -83,7 +83,7 @@
                         </div>
                         <div class="month-chips">
                             <span class="mchip">{{ bulan.hari.length }} hari kerja</span>
-                            <span class="mchip">{{ bulan.jumlahKuli }} kuli berbeda</span>
+                            <span class="mchip">{{ bulan.jenisPekerjaan }} jenis pekerjaan</span>
                             <span class="mchip">{{ formatRupiah(bulan.totalTonase) }} Kg</span>
                             <span class="mchip mchip-strong">Rp {{ formatRupiah(bulan.totalUpah) }}</span>
                         </div>
@@ -94,11 +94,11 @@
                             <thead>
                                 <tr>
                                     <th class="col-no">No</th>
-                                    <th>Nama Kuli</th>
-                                    <th>Keterangan</th>
-                                    <th class="text-right">Tonase (Kg)</th>
-                                    <th class="text-right">Tarif / Kg</th>
-                                    <th class="text-right">Total Upah</th>
+<th>Pekerjaan</th>
+<th>Keterangan</th>
+<th class="text-right">Tonase (Kg)</th>
+<th class="text-right">Tarif / Kg</th>
+<th class="text-right">Total Upah</th>
                                 </tr>
                             </thead>
 
@@ -114,29 +114,29 @@
                                             </span>
                                             <span class="people-pill">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                                {{ hari.jumlahOrang }} orang bekerja
+                                                {{ hari.pekerjaan.length }} pekerjaan
                                             </span>
                                         </div>
                                     </td>
                                 </tr>
 
                                 <tr v-for="(job, i) in hari.pekerjaan" :key="job.id" class="job-row">
-                                    <td class="col-no text-muted">{{ i + 1 }}</td>
-                                    <td>
-                                        <div class="kuli-cell">
-                                            <span class="avatar">{{ (job.nama_kuli || '?').charAt(0).toUpperCase() }}</span>
-                                            <span class="font-semibold">{{ job.nama_kuli }}</span>
-                                        </div>
-                                    </td>
-                                    <td class="text-muted">{{ job.keterangan }}</td>
-                                    <td class="text-right"><span class="text-sky">{{ formatRupiah(job.tonase) }}</span></td>
-                                    <td class="text-right text-muted">Rp {{ formatRupiah(job.tarif) }}</td>
-                                    <td class="text-right font-bold text-primary">Rp {{ formatRupiah(job.total) }}</td>
-                                </tr>
+    <td class="col-no text-muted">{{ i + 1 }}</td>
+    <td>
+        <div class="kuli-cell">
+            <span class="avatar">{{ (job.pekerjaan || '?').charAt(0).toUpperCase() }}</span>
+            <span class="font-semibold">{{ job.pekerjaan }}</span>
+        </div>
+    </td>
+    <td class="text-muted">{{ job.keterangan || '-' }}</td>
+    <td class="text-right"><span class="text-sky">{{ job.tonase > 0 ? formatRupiah(job.tonase) : '-' }}</span></td>
+<td class="text-right text-muted">Rp {{ formatRupiah(job.tarif) }}<template v-if="!(job.tonase > 0)"> (tetap)</template></td>
+    <td class="text-right font-bold text-primary">Rp {{ formatRupiah(job.total) }}</td>
+</tr>
 
                                 <!-- Subtotal per tanggal -->
                                 <tr class="subtotal-row">
-                                    <td colspan="3" class="text-right">Subtotal {{ hari.jumlahOrang }} orang</td>
+                                    <td colspan="3" class="text-right">Subtotal {{ hari.pekerjaan.length }} pekerjaan</td>
                                     <td class="text-right">{{ formatRupiah(hari.totalTonase) }}</td>
                                     <td></td>
                                     <td class="text-right">Rp {{ formatRupiah(hari.totalUpah) }}</td>
@@ -198,19 +198,18 @@ const fetchData = async () => {
 };
 
 // Ratakan data bertingkat menjadi array pekerjaan
+// Ratakan data (tanggal -> daftar_pekerjaan) menjadi array pekerjaan
 const semuaPekerjaan = computed(() => {
     const flat = [];
-    Object.values(gajiData.value || {}).forEach((perKuli) => {
-        Object.values(perKuli).forEach((kuli) => {
-            Object.values(kuli.daftar_pekerjaan).forEach((job) => {
-                flat.push({
-                    ...job,
-                    nama_kuli: String(job.nama_kuli).trim(),
-                    tanggal: formatTanggal(job.tanggal),
-                    tonase: Number(job.tonase) || 0,
-                    tarif: Number(job.tarif) || 0,
-                    total: Number(job.total) || 0,
-                });
+    Object.values(gajiData.value || {}).forEach((hari) => {
+        (hari.daftar_pekerjaan || []).forEach((job) => {
+            flat.push({
+                ...job,
+                pekerjaan: String(job.pekerjaan ?? '').trim(),
+                tanggal: formatTanggal(job.tanggal),
+                tonase: Number(job.tonase) || 0,
+                tarif: Number(job.tarif) || 0,
+                total: Number(job.total) || 0,
             });
         });
     });
@@ -223,8 +222,7 @@ const rincianPerBulan = computed(() => {
 
     semuaPekerjaan.value.forEach((job) => {
         const keyBulan = job.tanggal.substring(0, 7); // YYYY-MM
-        (bulanMap[keyBulan] ||= {}),
-        ((bulanMap[keyBulan][job.tanggal] ||= []).push(job));
+        ((bulanMap[keyBulan] ||= {})[job.tanggal] ||= []).push(job);
     });
 
     return Object.keys(bulanMap)
@@ -234,30 +232,27 @@ const rincianPerBulan = computed(() => {
                 .sort()
                 .map((tanggal) => {
                     const pekerjaan = bulanMap[keyBulan][tanggal].sort(
-                        (a, b) => a.nama_kuli.localeCompare(b.nama_kuli) || a.id - b.id
+                        (a, b) => a.pekerjaan.localeCompare(b.pekerjaan) || a.id - b.id
                     );
-                    // Satu orang dengan 2 pekerjaan di hari yang sama tetap dihitung 1 orang
-                    const jumlahOrang = new Set(pekerjaan.map((j) => j.nama_kuli.toLowerCase())).size;
 
                     return {
                         tanggal,
                         label: labelHari(tanggal),
                         pekerjaan,
-                        jumlahOrang,
                         totalTonase: pekerjaan.reduce((n, j) => n + j.tonase, 0),
                         totalUpah: pekerjaan.reduce((n, j) => n + j.total, 0),
                     };
                 });
 
-            const semuaNama = new Set(
-                hari.flatMap((h) => h.pekerjaan.map((j) => j.nama_kuli.toLowerCase()))
+            const jenis = new Set(
+                hari.flatMap((h) => h.pekerjaan.map((j) => j.pekerjaan.toLowerCase()))
             );
 
             return {
                 key: keyBulan,
                 label: labelBulan(hari[0].tanggal),
                 hari,
-                jumlahKuli: semuaNama.size,
+                jenisPekerjaan: jenis.size,
                 totalTonase: hari.reduce((n, h) => n + h.totalTonase, 0),
                 totalUpah: hari.reduce((n, h) => n + h.totalUpah, 0),
             };

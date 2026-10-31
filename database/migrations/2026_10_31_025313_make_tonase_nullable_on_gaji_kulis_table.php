@@ -9,15 +9,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('gaji_kulis', function (Blueprint $table) {
-            // Bon opsional: default 0 jika tidak ada
-            $table->decimal('bon', 15, 2)->default(0)->after('total');
+            $table->decimal('tonase', 12, 2)->nullable()->change();
         });
     }
 
     public function down(): void
     {
+        // Gagal jika sudah ada baris dengan tonase NULL
         Schema::table('gaji_kulis', function (Blueprint $table) {
-            $table->dropColumn('bon');
+            $table->decimal('tonase', 12, 2)->nullable(false)->change();
         });
     }
 };

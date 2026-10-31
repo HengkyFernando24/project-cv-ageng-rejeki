@@ -293,6 +293,34 @@
             </div>
         </div>
 
+        <!-- ===== MODAL KONFIRMASI HAPUS DATA ===== -->
+        <div v-if="showConfirmData" class="modal-overlay overlay-confirm" @click.self="batalHapusData">
+            <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-data">
+                <div class="header-confirm">
+                    <div class="icon-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="judul-hapus-data" class="title-confirm">Konfirmasi Hapus</h3>
+                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    </div>
+                </div>
+                <div class="body-confirm">
+                    <p class="text-confirm">Yakin ingin menghapus data pekerjaan kuli ini dari sistem secara permanen?</p>
+                </div>
+                <div class="actions-confirm">
+                    <button type="button" class="btn-batal" @click="batalHapusData" :disabled="isDeletingData">Batal</button>
+                    <button type="button" class="btn-hapus-konfirm" @click="prosesHapusData" :disabled="isDeletingData">
+                        {{ isDeletingData ? 'Menghapus...' : 'Ya, Hapus Data' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- ===== MODAL KONFIRMASI HAPUS TAHUN ===== -->
         <div v-if="showConfirmTahun" class="modal-overlay overlay-confirm" @click.self="batalHapusTahun">
             <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-tahun">
@@ -351,6 +379,9 @@ const isLoadingData = ref(false);
 const isEditing = ref(false);
 const editId = ref(null);
 const cari = ref('');
+const showConfirmData = ref(false);
+const dataToDelete = ref(null);
+const isDeletingData = ref(false);
 
 const emptyForm = () => ({
     tanggal: '',
@@ -489,16 +520,37 @@ const submitData = async () => {
     }
 };
 
-// Menghapus data via API
-const deleteData = async (id) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus data ini?')) return;
+// Membuka konfirmasi hapus data
+const deleteData = (id) => {
+    dataToDelete.value = id;
+    showConfirmData.value = true;
+};
+
+// Membatalkan penghapusan data
+const batalHapusData = () => {
+    if (isDeletingData.value) return;
+    showConfirmData.value = false;
+    dataToDelete.value = null;
+};
+
+// Menghapus data setelah pengguna menekan tombol konfirmasi
+const prosesHapusData = async () => {
+    if (!dataToDelete.value || isDeletingData.value) return;
+
+    const id = dataToDelete.value;
+    isDeletingData.value = true;
+
     try {
         await axios.delete(`/api/gaji-kuli/${id}`);
+        showConfirmData.value = false;
+        dataToDelete.value = null;
         await fetchData();
         tampilkanNotifikasi('Data berhasil dihapus.', 'success');
     } catch (error) {
         console.error('Gagal menghapus data:', error);
-        tampilkanNotifikasi('Gagal menghapus data.', 'error');
+        tampilkanNotifikasi(pesanError(error, 'Gagal menghapus data.'), 'error');
+    } finally {
+        isDeletingData.value = false;
     }
 };
 
@@ -688,7 +740,8 @@ const prosesHapusTahun = async () => {
 // ===== Keyboard & lifecycle =====
 const pintasanKeyboard = (e) => {
     if (e.key !== 'Escape') return;
-    if (showConfirmTahun.value) batalHapusTahun();
+    if (showConfirmData.value) batalHapusData();
+    else if (showConfirmTahun.value) batalHapusTahun();
     else if (showKelolaTahun.value) showKelolaTahun.value = false;
     else if (showModal.value) closeModal();
 };
@@ -1667,8 +1720,8 @@ onUnmounted(() => {
     align-items: center;
     gap: 16px;
     padding: 24px 28px;
-    background: #fff5f5;
-    border-bottom: 1px solid #fecdd3;
+    background: #eff6ff;
+    border-bottom: 1px solid #bfdbfe;
 }
 .icon-confirm {
     width: 48px;
@@ -1679,8 +1732,8 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     color: #fff;
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.45);
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.4);
     animation: icon-goyang 0.7s ease 0.2s both;
 }
 .icon-confirm svg { width: 24px; height: 24px; }
@@ -1692,6 +1745,8 @@ onUnmounted(() => {
 }
 .title-confirm { margin: 0 0 6px; font-size: 1.15rem; font-weight: 800; color: var(--text-dark); }
 .sub-confirm { margin: 0; font-size: 0.85rem; color: #ef4444; }
+.btn-batal:disabled,
+.btn-hapus-konfirm:disabled { opacity: 0.65; cursor: not-allowed; }
 .body-confirm { padding: 32px 28px; text-align: center; background: #fff; border-bottom: 1px solid #e2e8f0; }
 .text-confirm { margin: 0; font-size: 0.95rem; line-height: 1.6; font-weight: 500; color: #475569; }
 .tahun-chip {

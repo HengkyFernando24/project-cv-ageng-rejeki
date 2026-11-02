@@ -44,7 +44,7 @@
                         <span class="stat-label">Total Hari Kerja</span>
                     </div>
                     <strong class="stat-value">{{ rincianPerBulan.reduce((a, b) => a + b.hari.length, 0) }} Hari</strong>
-                    <span class="stat-sub">Dari seluruh bulan</span>
+                    <span class="stat-sub">Dari Seluruh Bulan</span>
                 </div>
 
                 <div class="stat-card sc-tonase">
@@ -55,7 +55,7 @@
                         <span class="stat-label">Total Tonase</span>
                     </div>
                     <strong class="stat-value">{{ formatRupiah(rincianPerBulan.reduce((a, b) => a + b.totalTonase, 0)) }} Kg</strong>
-                    <span class="stat-sub">{{ (rincianPerBulan.reduce((a, b) => a + b.totalTonase, 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
+                    <span class="stat-sub">{{ (rincianPerBulan.reduce((a, b) => a + b.totalTonase, 0) / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} Ton</span>
                 </div>
 
                 <div class="stat-card sc-upah">
@@ -66,7 +66,7 @@
                         <span class="stat-label">Total Upah</span>
                     </div>
                     <strong class="stat-value">Rp {{ formatRupiah(rincianPerBulan.reduce((a, b) => a + b.totalUpah, 0)) }}</strong>
-                    <span class="stat-sub">Sebelum dipotong bon</span>
+                    <span class="stat-sub">Sebelum Dipotong Bon</span>
                 </div>
             </section>
 
@@ -82,8 +82,8 @@
                             <span>{{ bulan.label }}</span>
                         </div>
                         <div class="month-chips">
-                            <span class="mchip">{{ bulan.hari.length }} hari kerja</span>
-                            <span class="mchip">{{ bulan.jenisPekerjaan }} jenis pekerjaan</span>
+                            <span class="mchip">{{ bulan.hari.length }} Hari Kerja</span>
+                            <span class="mchip">{{ bulan.jenisPekerjaan }} Jenis Pekerjaan</span>
                             <span class="mchip">{{ formatRupiah(bulan.totalTonase) }} Kg</span>
                             <span class="mchip mchip-strong">Rp {{ formatRupiah(bulan.totalUpah) }}</span>
                         </div>
@@ -114,7 +114,7 @@
                                             </span>
                                             <span class="people-pill">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                                {{ hari.pekerjaan.length }} pekerjaan
+                                                {{ hari.pekerjaan.length }} Pekerjaan
                                             </span>
                                         </div>
                                     </td>
@@ -136,7 +136,7 @@
 
                                 <!-- Subtotal per tanggal -->
                                 <tr class="subtotal-row">
-                                    <td colspan="3" class="text-right">Subtotal {{ hari.pekerjaan.length }} pekerjaan</td>
+                                    <td colspan="3" class="text-right">Subtotal {{ hari.pekerjaan.length }} Pekerjaan</td>
                                     <td class="text-right">{{ formatRupiah(hari.totalTonase) }}</td>
                                     <td></td>
                                     <td class="text-right">Rp {{ formatRupiah(hari.totalUpah) }}</td>

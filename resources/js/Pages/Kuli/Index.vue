@@ -1,3 +1,4 @@
+
 <template>
     <div class="kuli-page">
         <!-- Tab sub-menu Kuli -->
@@ -13,7 +14,7 @@
             </router-link>
         </nav>
 
-        <!-- Isi halaman sesuai tab: GajiKuli / Laporan / Rincian -->
+        <!-- Area Konten -->
         <div class="kuli-content">
             <router-view />
         </div>
@@ -25,30 +26,31 @@ const tabs = [
     { label: "Gaji Kuli", to: "/kuli/gaji" },
     { label: "Laporan", to: "/kuli/laporan" },
     { label: "Rincian", to: "/kuli/rincian" },
-    { label: "Uang Makan", to: "/kuli/uang-makan" }, // Menu baru ditambahkan di sini
+    { label: "Uang Makan", to: "/kuli/uang-makan" },
 ];
 </script>
 
 <style scoped>
-/* 
-  DESAIN MODERN & PROFESIONAL
-  Menggunakan prinsip "Clean SaaS" dengan Micro-interactions
-*/
 .kuli-page {
-    /* Sistem Warna (Color Palette) yang selaras dengan sidebar biru Anda */
-    --primary: #2563eb;         /* Blue 600 */
-    --primary-hover: #1d4ed8;   /* Blue 700 */
-    --text-main: #1e293b;       /* Slate 800 */
-    --text-muted: #64748b;      /* Slate 500 */
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
     --bg-surface: #ffffff;
-    --border-light: #e2e8f0;    /* Slate 200 */
-    
+    --border-light: #e2e8f0;
+
     display: flex;
     flex-direction: column;
     gap: 24px;
     padding-left: 24px;
     font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+
+    /* Menggunakan tinggi area yang tersedia */
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 /* =========================================
@@ -62,22 +64,29 @@ const tabs = [
     background: var(--bg-surface);
     border-radius: 14px;
     border: 1px solid var(--border-light);
-    /* Bayangan halus bertingkat (layered shadow) untuk efek melayang */
-    box-shadow: 
+
+    box-shadow:
         0 1px 2px rgba(15, 23, 42, 0.03),
         0 4px 12px -2px rgba(15, 23, 42, 0.05);
+
     overflow-x: auto;
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE/Edge */
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    /* Menu tetap di atas area konten */
     position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+    background-color: #ffffff;
 }
 
 .kuli-tabs::-webkit-scrollbar {
-    display: none; /* Chrome/Safari */
+    display: none;
 }
 
 /* =========================================
-   TAB ITEMS (INDIVIDUAL)
+   TAB ITEMS
    ========================================= */
 .kuli-tab {
     position: relative;
@@ -92,13 +101,12 @@ const tabs = [
     outline: none;
 }
 
-/* Efek Hover: Latar belakang abu-abu transparan */
 .kuli-tab:hover {
     color: var(--text-main);
     background-color: #f8fafc;
 }
 
-/* Indikator Garis Bawah untuk Tab Aktif */
+/* Indikator Garis Bawah */
 .kuli-tab::after {
     content: "";
     position: absolute;
@@ -106,37 +114,60 @@ const tabs = [
     right: 24px;
     bottom: 0;
     height: 3px;
-    border-radius: 999px 999px 0 0; /* Membulat sempurna di ujung atas */
+    border-radius: 999px 999px 0 0;
     background: var(--primary);
-    /* Animasi transform dari tengah */
     transform: scaleX(0);
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     transform-origin: center;
 }
 
-/* State Aktif */
+/* Tab Aktif */
 .kuli-tab.active {
     color: var(--primary);
     font-weight: 700;
-    background-color: #eff6ff; /* Biru sangat muda sebagai penanda */
+    background-color: #eff6ff;
 }
 
 .kuli-tab.active::after {
     transform: scaleX(1);
 }
 
-/* Efek Fokus Aksesibilitas (Keyboard Navigation) */
 .kuli-tab:focus-visible {
     box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--primary);
 }
 
 /* =========================================
-   KONTEN AREA
+   AREA KONTEN
    ========================================= */
 .kuli-content {
+    flex: 1;
+    min-height: 0;
     min-width: 0;
-    /* Animasi masuk saat pindah tab */
+
+    /* Scroll hanya terjadi di area konten */
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    /* Mempertahankan animasi */
     animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Scrollbar Konten */
+.kuli-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.kuli-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.kuli-content::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.kuli-content::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
 }
 
 @keyframes slideUpFade {
@@ -151,23 +182,23 @@ const tabs = [
 }
 
 /* =========================================
-   RESPONSIVE (Mobile)
+   RESPONSIVE
    ========================================= */
 @media (max-width: 640px) {
     .kuli-page {
         gap: 16px;
     }
-    
+
     .kuli-tabs {
         border-radius: 12px;
         padding: 4px;
     }
-    
+
     .kuli-tab {
         padding: 10px 16px;
         font-size: 0.85rem;
     }
-    
+
     .kuli-tab::after {
         left: 16px;
         right: 16px;

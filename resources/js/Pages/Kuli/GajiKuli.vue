@@ -31,7 +31,7 @@
                     <span class="stat-label">Total Pekerjaan</span>
                 </div>
                 <strong class="stat-value">{{ ringkasan.jumlah }} Pekerjaan</strong>
-                <span class="stat-sub">Dalam {{ ringkasan.hari }} hari kerja</span>
+                <span class="stat-sub">Dalam {{ ringkasan.hari }} Hari Kerja</span>
             </div>
 
             <div class="stat-card sc-tonase">
@@ -42,7 +42,7 @@
                     <span class="stat-label">Total Tonase</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(ringkasan.tonase) }} Kg</strong>
-                <span class="stat-sub">{{ (ringkasan.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
+                <span class="stat-sub">{{ (ringkasan.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} Ton</span>
             </div>
 
             <div class="stat-card sc-upah">
@@ -53,7 +53,7 @@
                     <span class="stat-label">Total Upah</span>
                 </div>
                 <strong class="stat-value">Rp {{ formatRupiah(ringkasan.upah) }}</strong>
-                <span class="stat-sub">Tonase × tarif atau upah tetap</span>
+                <span class="stat-sub">Tonase × Tarif atau Upah Tetap</span>
             </div>
         </section>
 
@@ -299,53 +299,87 @@
             </div>
         </div>
 
-        <!-- ===== MODAL KELOLA TAHUN ===== -->
-        <div v-if="showKelolaTahun" class="modal-overlay overlay-top" @click.self="showKelolaTahun = false">
-            <div class="kelola-modal" role="dialog" aria-modal="true">
-                <div class="kelola-head">
-                    <div>
-                        <h3>Kelola pilihan tahun</h3>
-                        <p>Tambahkan tahun baru agar bisa dipilih di filter laporan.</p>
-                    </div>
-                    <button type="button" class="kelola-close" @click="showKelolaTahun = false" aria-label="Tutup">&times;</button>
-                </div>
-
-                <div class="kelola-body">
-                    <div class="kelola-add">
-                        <input
-                            type="text"
-                            inputmode="numeric"
-                            maxlength="4"
-                            v-model="tahunBaru"
-                            placeholder="Contoh: 2027"
-                            @keyup.enter="tambahTahun()"
-                        />
-                        <button type="button" class="btn-primary" @click="tambahTahun()">Tambah</button>
-                    </div>
-                    <button v-if="!tahunSaranSudahAda" type="button" class="btn-secondary" @click="tambahTahun(tahunSaran)">
-                        + Tambah tahun {{ tahunSaran }} sekarang
-                    </button>
-
-                    <ul class="kelola-list">
-                        <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item" :class="{ 'item-removing': tahunMenghapus === t.nama }">
-                            <span class="kelola-name">
-                                {{ t.nama }}
-                                <span v-if="Number(t.nama) === filterTahun" class="chip-aktif">Sedang dipilih</span>
+        <!--
+            ===== MODAL KELOLA TAHUN (gaya sama dengan pop up Tambah Pekerjaan Kuli) =====
+            Dibungkus <Teleport to="body"> agar overlay menutupi seluruh layar dan tidak terpotong.
+        -->
+        <Teleport to="body">
+            <div v-if="showKelolaTahun" class="modal-overlay overlay-form overlay-top" @click.self="showKelolaTahun = false">
+                <div class="modal-content small-modal" role="dialog" aria-modal="true" aria-labelledby="judul-kelola-tahun">
+                    <div class="modal-header">
+                        <div class="modal-title-wrap">
+                            <span class="modal-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                             </span>
-                            <div class="kelola-actions">
-                                <span v-if="t.alasan" class="tahun-alasan">{{ t.alasan }}</span>
-                                <button v-else type="button" class="btn-delete-sm" @click="hapusTahun(t)">Hapus</button>
+                            <div>
+                                <h3 id="judul-kelola-tahun">Kelola Pilihan Tahun</h3>
+                                <p class="modal-sub">Tambahkan tahun baru agar bisa dipilih di filter laporan.</p>
                             </div>
-                        </li>
-                    </ul>
-                    <p class="tahun-note">Tahun berjalan dan tahun yang sudah punya data pekerjaan tidak bisa dihapus, supaya data laporan tetap aman.</p>
-                </div>
+                        </div>
+                        <button type="button" class="close-btn" @click="showKelolaTahun = false" aria-label="Tutup">&times;</button>
+                    </div>
 
-                <div class="kelola-foot">
-                    <button type="button" class="btn-primary" @click="showKelolaTahun = false">Selesai</button>
+                    <div class="modal-body">
+                        <!-- Tambah tahun -->
+                        <section class="form-section">
+                            <div class="section-head">
+                                <span class="section-ico">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                                </span>
+                                <div>
+                                    <h4 class="section-title">Tambah tahun</h4>
+                                    <p class="section-desc">Ketik tahun 4 angka, atau pakai saran tahun berikutnya.</p>
+                                </div>
+                            </div>
+                            <div class="kelola-add">
+                                <input
+                                    type="text"
+                                    inputmode="numeric"
+                                    maxlength="4"
+                                    v-model="tahunBaru"
+                                    placeholder="Contoh: 2027"
+                                    @keyup.enter="tambahTahun()"
+                                />
+                                <button type="button" class="btn-primary" @click="tambahTahun()">Tambah</button>
+                            </div>
+                            <button v-if="!tahunSaranSudahAda" type="button" class="btn-secondary" @click="tambahTahun(tahunSaran)">
+                                + Tambah tahun {{ tahunSaran }} sekarang
+                            </button>
+                        </section>
+
+                        <!-- Daftar tahun -->
+                        <section class="form-section">
+                            <div class="section-head">
+                                <span class="section-ico">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </span>
+                                <div>
+                                    <h4 class="section-title">Pilihan tahun</h4>
+                                    <p class="section-desc">Tahun yang tersedia di filter laporan.</p>
+                                </div>
+                            </div>
+                            <ul class="kelola-list">
+                                <li v-for="t in daftarTahunKelola" :key="t.nama" class="kelola-item" :class="{ 'item-removing': tahunMenghapus === t.nama }">
+                                    <span class="kelola-name">
+                                        {{ t.nama }}
+                                        <span v-if="Number(t.nama) === filterTahun" class="chip-aktif">Sedang dipilih</span>
+                                    </span>
+                                    <div class="kelola-actions">
+                                        <span v-if="t.alasan" class="tahun-alasan">{{ t.alasan }}</span>
+                                        <button v-else type="button" class="btn-delete-sm" @click="hapusTahun(t)">Hapus</button>
+                                    </div>
+                                </li>
+                            </ul>
+                            <p class="tahun-note">Tahun berjalan dan tahun yang sudah punya data pekerjaan tidak bisa dihapus, supaya data laporan tetap aman.</p>
+                        </section>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="button" class="btn-primary" @click="showKelolaTahun = false">Selesai</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- ===== MODAL KONFIRMASI HAPUS DATA ===== -->
         <div v-if="showConfirmData" class="modal-overlay overlay-confirm" @click.self="batalHapusData">
@@ -376,31 +410,33 @@
         </div>
 
         <!-- ===== MODAL KONFIRMASI HAPUS TAHUN ===== -->
-        <div v-if="showConfirmTahun" class="modal-overlay overlay-confirm" @click.self="batalHapusTahun">
-            <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-tahun">
-                <div class="header-confirm">
-                    <div class="icon-confirm">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                            <line x1="12" y1="9" x2="12" y2="13"></line>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
+        <Teleport to="body">
+            <div v-if="showConfirmTahun" class="modal-overlay overlay-confirm" @click.self="batalHapusTahun">
+                <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-tahun">
+                    <div class="header-confirm">
+                        <div class="icon-confirm">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 id="judul-hapus-tahun" class="title-confirm">Hapus Pilihan Tahun</h3>
+                            <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 id="judul-hapus-tahun" class="title-confirm">Hapus Pilihan Tahun</h3>
-                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    <div class="body-confirm">
+                        <span class="tahun-chip">{{ tahunToDelete ? tahunToDelete.nama : '' }}</span>
+                        <p class="text-confirm">Yakin ingin menghapus tahun ini dari pilihan filter?<br>Data pekerjaan tidak ikut terhapus.</p>
                     </div>
-                </div>
-                <div class="body-confirm">
-                    <span class="tahun-chip">{{ tahunToDelete ? tahunToDelete.nama : '' }}</span>
-                    <p class="text-confirm">Yakin ingin menghapus tahun ini dari pilihan filter?<br>Data pekerjaan tidak ikut terhapus.</p>
-                </div>
-                <div class="actions-confirm">
-                    <button type="button" class="btn-batal" @click="batalHapusTahun">Batal</button>
-                    <button type="button" class="btn-hapus-konfirm" ref="tombolHapusTahun" @click="prosesHapusTahun">Ya, Hapus Tahun</button>
+                    <div class="actions-confirm">
+                        <button type="button" class="btn-batal" @click="batalHapusTahun">Batal</button>
+                        <button type="button" class="btn-hapus-konfirm" ref="tombolHapusTahun" @click="prosesHapusTahun">Ya, Hapus Tahun</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- ===== NOTIFIKASI TOAST ===== -->
         <transition name="toast-anim">
@@ -814,12 +850,13 @@ onUnmounted(() => {
 
 <style scoped>
 /*
-    Variabel & font dipasang juga di .overlay-form, karena modal Tambah/Edit
-    dipindah ke <body> lewat Teleport (di luar .gaji-kuli-page) sehingga tidak
-    mewarisi variabel dari halaman.
+    Variabel & font dipasang juga di .overlay-form dan .overlay-confirm, karena modal
+    Tambah/Edit, Kelola Tahun, dan Konfirmasi Hapus Tahun dipindah ke <body> lewat
+    Teleport (di luar .gaji-kuli-page) sehingga tidak mewarisi variabel dari halaman.
 */
 .gaji-kuli-page,
-.overlay-form {
+.overlay-form,
+.overlay-confirm {
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
     --brand-deep: #1e3a8a;
@@ -1036,6 +1073,11 @@ onUnmounted(() => {
     border-radius: 18px;
     box-shadow: 0 28px 70px -14px rgba(15, 23, 42, 0.4);
     animation: modal-pop 0.18s ease-out;
+}
+
+/* Pop up Kelola Tahun: lebih ramping dari form Tambah/Edit */
+.small-modal {
+    width: 480px;
 }
 
 /* <form> membungkus header + isi + tombol; dibuat kolom agar hanya isi yang scroll */
@@ -1846,51 +1888,8 @@ onUnmounted(() => {
 .overlay-confirm { z-index: 1300; animation: overlay-fade 0.2s ease-out; }
 @keyframes overlay-fade { from { opacity: 0; } to { opacity: 1; } }
 
-.kelola-modal {
-    width: 460px;
-    max-width: 95vw;
-    max-height: 92vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background: #fff;
-    border: 1px solid #c7d2fe;
-    border-radius: 18px;
-    box-shadow: 0 28px 70px -14px rgba(15, 23, 42, 0.4);
-    animation: modal-pop 0.18s ease-out;
-}
 @keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
 
-.kelola-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 20px 26px;
-    background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
-}
-.kelola-head h3 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; color: #fff; }
-.kelola-head p { margin: 2px 0 0; font-size: 0.82rem; color: rgba(255, 255, 255, 0.82); }
-.kelola-close {
-    background: none;
-    border: none;
-    border-radius: 8px;
-    padding: 2px 10px;
-    font-size: 1.6rem;
-    line-height: 1;
-    color: rgba(255, 255, 255, 0.9);
-    cursor: pointer;
-}
-.kelola-close:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
-
-.kelola-body {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 20px 26px 8px;
-    overflow-y: auto;
-    background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
-}
 .kelola-add { display: flex; gap: 8px; }
 .kelola-add input {
     flex: 1;
@@ -1957,14 +1956,6 @@ onUnmounted(() => {
     transition: background 0.15s ease;
 }
 .btn-delete-sm:hover { background: linear-gradient(135deg, #fecaca 0%, #fda4af 100%); }
-
-.kelola-foot {
-    display: flex;
-    justify-content: flex-end;
-    padding: 16px 26px;
-    border-top: 1px solid #c7d9f7;
-    background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
-}
 
 /* Animasi baris tahun yang dihapus: meluncur keluar lalu menciut */
 .kelola-item.item-removing { pointer-events: none; animation: item-hapus 0.5s ease forwards; }
@@ -2099,7 +2090,7 @@ onUnmounted(() => {
 .toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
 
 @media (prefers-reduced-motion: reduce) {
-    .modal-content, .kelola-modal, .confirm-modal, .icon-confirm, .overlay-confirm, .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+    .modal-content, .confirm-modal, .icon-confirm, .overlay-confirm, .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
     .month-chip, .btn-manage { transition: none; }
     .month-chip:hover, .btn-manage:hover { transform: none; }
 }

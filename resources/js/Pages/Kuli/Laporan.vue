@@ -9,16 +9,25 @@
                 <h3 class="page-title">Laporan Gaji Kuli</h3>
                 <p class="page-subtitle">Ringkasan dan rincian upah tiap pekerjaan berdasarkan periode yang dipilih.</p>
             </div>
+
+            <button
+                @click="cetakLaporan"
+                :disabled="laporanPerPekerjaan.length === 0"
+                class="btn-print"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Cetak / Simpan PDF
+            </button>
         </div>
 
         <!-- Filter Periode -->
         <div class="filter-card">
             <div class="filter-field">
-                <label>Dari Tanggal</label>
+                <label>Dari tanggal</label>
                 <input v-model="dariTanggal" type="date" class="filter-input">
             </div>
             <div class="filter-field">
-                <label>Sampai Tanggal</label>
+                <label>Sampai tanggal</label>
                 <input v-model="sampaiTanggal" type="date" class="filter-input">
             </div>
             <button v-if="dariTanggal || sampaiTanggal" @click="resetFilter" class="btn-reset">
@@ -49,7 +58,7 @@
                         <span class="stat-label">Jenis Pekerjaan</span>
                     </div>
                     <strong class="stat-value">{{ laporanPerPekerjaan.length }} Jenis</strong>
-                    <span class="stat-sub">{{ totalHari }} Hari Kerja · {{ totalEntri }} Entri</span>
+                    <span class="stat-sub">{{ totalHari }} hari kerja · {{ totalEntri }} entri</span>
                 </div>
 
                 <div class="stat-card sc-tonase">
@@ -60,7 +69,7 @@
                         <span class="stat-label">Total Tonase</span>
                     </div>
                     <strong class="stat-value">{{ formatRupiah(totalTonaseSemua) }} Kg</strong>
-                    <span class="stat-sub">{{ (totalTonaseSemua / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} Ton</span>
+                    <span class="stat-sub">{{ (totalTonaseSemua / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
                 </div>
 
                 <div class="stat-card sc-upah">
@@ -71,15 +80,15 @@
                         <span class="stat-label">Total Upah</span>
                     </div>
                     <strong class="stat-value">Rp {{ formatRupiah(totalUpahSemua) }}</strong>
-                    <span class="stat-sub">Tonase × Tarif</span>
+                    <span class="stat-sub">Tonase × tarif</span>
                 </div>
             </section>
 
             <!-- Ringkasan per Pekerjaan -->
             <div class="panel">
                 <div class="panel-title">
-                    <span>Ringkasan Per Pekerjaan</span>
-                    <span class="title-count">{{ laporanPerPekerjaan.length }} Jenis</span>
+                    <span>Ringkasan per Pekerjaan</span>
+                    <span class="title-count">{{ laporanPerPekerjaan.length }} jenis</span>
                 </div>
                 <div class="table-scroll">
                     <table class="lap-table">
@@ -123,7 +132,7 @@
                         <div>
                             <div class="banner-name">{{ p.nama }}</div>
                             <div class="banner-chips">
-                                <span class="mchip">{{ p.hariKerja }} Hari Kerja</span>
+                                <span class="mchip">{{ p.hariKerja }} hari kerja</span>
                                 <span class="mchip">{{ formatRupiah(p.totalTonase) }} Kg</span>
                             </div>
                         </div>
@@ -155,8 +164,8 @@
                                     </span>
                                 </td>
                                 <td class="text-muted">{{ job.keterangan || '-' }}</td>
-                               <td class="text-right"><span class="text-sky">{{ job.tonase > 0 ? formatRupiah(job.tonase) : '-' }}</span></td>
-<td class="text-right text-muted">Rp {{ formatRupiah(job.tarif) }}<template v-if="!(job.tonase > 0)"> (tetap)</template></td>
+                                <td class="text-right"><span class="text-sky">{{ job.tonase > 0 ? formatRupiah(job.tonase) : '-' }}</span></td>
+                                <td class="text-right text-muted">Rp {{ formatRupiah(job.tarif) }}<template v-if="!(job.tonase > 0)"> (tetap)</template></td>
                                 <td class="text-right font-semibold text-primary">Rp {{ formatRupiah(job.total) }}</td>
                             </tr>
                         </tbody>
@@ -265,6 +274,277 @@ const totalUpahSemua = computed(() => semuaPekerjaan.value.reduce((n, j) => n + 
 const totalEntri = computed(() => semuaPekerjaan.value.length);
 const totalHari = computed(() => new Set(semuaPekerjaan.value.map((j) => j.tanggal)).size);
 
+// =====================================================================
+//  CETAK / PDF
+//  Laporan dibuat sebagai dokumen HTML terpisah (iframe tersembunyi)
+//  dengan CSS sendiri, supaya tidak ditimpa CSS global aplikasi.
+// =====================================================================
+const formatTanggalIndo = (tgl) =>
+    tgl
+        ? new Date(tgl + 'T00:00:00').toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'long',
+              year: 'numeric',
+          })
+        : '';
+
+const periodeLabel = computed(() => {
+    if (dariTanggal.value && sampaiTanggal.value)
+        return `${formatTanggalIndo(dariTanggal.value)} s/d ${formatTanggalIndo(sampaiTanggal.value)}`;
+    if (dariTanggal.value) return `Mulai ${formatTanggalIndo(dariTanggal.value)}`;
+    if (sampaiTanggal.value) return `Sampai ${formatTanggalIndo(sampaiTanggal.value)}`;
+    return 'Seluruh periode';
+});
+
+const esc = (s) =>
+    String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+// Semua pekerjaan memakai satu warna: biru
+const TEMA = [
+    { c: '#0a63e6', d: '#0b4fcf', s: '#f1f6ff', l: '#a9c1e8' },
+];
+
+const CSS_CETAK = `
+* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+@page { size: A4 landscape; margin: 10mm; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; color: #0f172a; }
+
+.hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px;
+       padding: 12px 16px; background: #0b3a8c; color: #fff; border-radius: 6px 6px 0 0; }
+.co { font-size: 17pt; font-weight: 800; letter-spacing: .02em; }
+.sub { margin-top: 3px; font-size: 8.5pt; opacity: .92; }
+.meta { text-align: right; font-size: 8.5pt; line-height: 1.6; }
+.stripe { height: 4px; background: #f59e0b; border-radius: 0 0 4px 4px; }
+
+.cards { display: flex; gap: 8px; margin: 10px 0 12px; }
+.card { flex: 1; padding: 9px 12px; border-radius: 6px; border: 2px solid transparent; }
+.cl { font-size: 8pt; font-weight: 700; }
+.cv { margin-top: 3px; font-size: 14pt; font-weight: 800; }
+.cs { margin-top: 1px; font-size: 7.5pt; opacity: .92; }
+.c-light  { background: #dbeafe; color: #0b3a8c; border-color: #60a5fa; }
+.c-blue   { background: #0a4fc4; color: #fff; border-color: #0a4fc4; }
+.c-orange { background: #ea7a0b; color: #fff; border-color: #ea7a0b; }
+.c-green  { background: #15803d; color: #fff; border-color: #15803d; }
+
+.sec { margin-top: 14px; padding: 6px 12px; font-size: 10pt; font-weight: 800; color: #fff;
+       background: var(--c, #1e6fe8); border-radius: 4px 4px 0 0; break-after: avoid;
+       display: flex; justify-content: space-between; align-items: center; }
+.sec .chip { padding: 1px 10px; border-radius: 999px; font-size: 8pt; font-weight: 700;
+             background: rgba(255,255,255,.28); }
+
+table { width: 100%; border-collapse: collapse; }
+thead { display: table-header-group; }
+tfoot { display: table-footer-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+th, td { padding: 5px 9px; border: 1px solid var(--l, #a9c1e8); font-size: 9pt;
+         text-align: center; vertical-align: middle; }
+th { background: var(--d, #0b4fcf); color: #fff; font-weight: 800; font-size: 8.5pt;
+     border-color: var(--d, #0b4fcf); }
+tbody tr:nth-child(even) td { background: var(--s, #f1f6ff); }
+tfoot td { background: var(--c, #0a63e6); color: #fff; font-weight: 800; border-color: var(--c, #0a63e6); }
+
+.l { text-align: left !important; }
+.r { text-align: right !important; font-variant-numeric: tabular-nums; }
+.b { font-weight: 800; }
+.sky { color: #0369a1; font-weight: 700; }
+.grn { color: #15803d; font-weight: 800; }
+.mut { color: #64748b; }
+.pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 8.5pt; font-weight: 800; }
+.p-purple { color: #6d28d9; background: #ede9fe; border: 1px solid #ddd6fe; }
+.dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--c); }
+.tgl { display: inline-block; padding: 1px 8px; border-radius: 5px; font-weight: 700; font-size: 8.5pt;
+       color: var(--d); background: var(--s); border: 1px solid var(--l); }
+
+.note { margin-top: 14px; padding: 7px 11px; border: 1px solid #cbd5e1; border-left: 5px solid #f59e0b;
+        border-radius: 3px; font-size: 8pt; color: #334155; background: #fffbeb; break-inside: avoid; }
+`;
+
+const buatHtmlCetak = () => {
+    const rp = (n) => 'Rp ' + formatRupiah(n);
+    const kg = (n) => formatRupiah(n) + ' Kg';
+    const tgl = (t) => String(t).split('-').reverse().join('/');
+    const daftar = laporanPerPekerjaan.value;
+    const tanggalCetak = new Date().toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    });
+    const ton = (totalTonaseSemua.value / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+    // Tabel rekap
+    const barisRekap = daftar
+        .map((p, i) => {
+            const t = TEMA[i % TEMA.length];
+            return `<tr>
+                <td>${i + 1}</td>
+                <td class="l b"><span class="dot" style="--c:${t.c}"></span>${esc(p.nama)}</td>
+                <td><span class="pill p-purple">${p.hariKerja} hari</span></td>
+                <td class="r sky">${kg(p.totalTonase)}</td>
+                <td class="r grn">${rp(p.totalUpah)}</td>
+            </tr>`;
+        })
+        .join('');
+
+    // Tabel rincian tiap pekerjaan
+    const rincian = daftar
+        .map((p, i) => {
+            const t = TEMA[i % TEMA.length];
+            const baris = p.perTanggal
+                .flatMap((h) => h.pekerjaan)
+                .map(
+                    (job, n) => `<tr>
+                        <td>${n + 1}</td>
+                        <td><span class="tgl">${tgl(job.tanggal)}</span></td>
+                        <td class="l">${esc(job.keterangan || '-')}</td>
+                        <td class="r sky">${job.tonase > 0 ? kg(job.tonase) : '-'}</td>
+                        <td class="r mut">${rp(job.tarif)}${job.tonase > 0 ? '' : ' (tetap)'}</td>
+                        <td class="r grn">${rp(job.total)}</td>
+                    </tr>`
+                )
+                .join('');
+
+            return `
+            <div style="--c:${t.c};--d:${t.d};--s:${t.s};--l:${t.l}">
+                <div class="sec">
+                    <span>Rincian · ${esc(p.nama)}</span>
+                    <span class="chip">${p.hariKerja} hari kerja · ${kg(p.totalTonase)}</span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:40px">No</th>
+                            <th style="width:95px">Tanggal</th>
+                            <th class="l">Keterangan</th>
+                            <th style="width:120px">Tonase</th>
+                            <th style="width:135px">Tarif / Kg</th>
+                            <th style="width:150px">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>${baris}</tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="r">Total ${esc(p.nama)}</td>
+                            <td class="r">${kg(p.totalTonase)}</td>
+                            <td></td>
+                            <td class="r">${rp(p.totalUpah)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>`;
+        })
+        .join('');
+
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Laporan Gaji Kuli - ${esc(periodeLabel.value)}</title>
+<style>${CSS_CETAK}</style>
+</head>
+<body>
+    <div class="hdr">
+        <div>
+            <div class="co">CV AGENG REJEKI</div>
+            <div class="sub">Laporan Gaji Kuli · Rincian Upah per Pekerjaan</div>
+        </div>
+        <div class="meta">
+            <div><b>Periode:</b> ${esc(periodeLabel.value)}</div>
+            <div><b>Jenis Pekerjaan:</b> ${daftar.length} jenis</div>
+            <div><b>Tanggal Cetak:</b> ${tanggalCetak}</div>
+        </div>
+    </div>
+    <div class="stripe"></div>
+
+    <div class="cards">
+        <div class="card c-light">
+            <div class="cl">Jenis Pekerjaan</div>
+            <div class="cv">${daftar.length} Jenis</div>
+            <div class="cs">Pada periode ini</div>
+        </div>
+        <div class="card c-blue">
+            <div class="cl">Total Tonase</div>
+            <div class="cv">${kg(totalTonaseSemua.value)}</div>
+            <div class="cs">${ton} ton</div>
+        </div>
+        <div class="card c-orange">
+            <div class="cl">Total Hari Kerja</div>
+            <div class="cv">${totalHari.value} Hari</div>
+            <div class="cs">Tanggal berbeda</div>
+        </div>
+        <div class="card c-green">
+            <div class="cl">Total Upah</div>
+            <div class="cv">${rp(totalUpahSemua.value)}</div>
+            <div class="cs">Tonase × tarif</div>
+        </div>
+    </div>
+
+    <div style="--c:#1e6fe8;--d:#0b4fcf;--s:#f1f6ff;--l:#a9c1e8">
+        <div class="sec">
+            <span>Rekap per Pekerjaan</span>
+            <span class="chip">${esc(periodeLabel.value)}</span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:40px">No</th>
+                    <th class="l">Pekerjaan</th>
+                    <th>Hari Kerja</th>
+                    <th>Total Tonase</th>
+                    <th>Total Upah</th>
+                </tr>
+            </thead>
+            <tbody>${barisRekap}</tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2" class="r">Total ${esc(periodeLabel.value)}</td>
+                    <td>${totalHari.value} hari</td>
+                    <td class="r">${kg(totalTonaseSemua.value)}</td>
+                    <td class="r">${rp(totalUpahSemua.value)}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    ${rincian}
+
+    <div class="note">
+        <b>Cara membaca:</b> Subtotal = tonase × tarif per Kg. Pekerjaan tanpa tonase memakai tarif tetap.
+        Total upah adalah jumlah seluruh subtotal pada periode yang dipilih.
+    </div>
+</body>
+</html>`;
+};
+
+const cetakLaporan = () => {
+    if (laporanPerPekerjaan.value.length === 0) return;
+
+    // Hapus iframe cetak lama (kalau ada)
+    document.getElementById('iframe-cetak-gaji')?.remove();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'iframe-cetak-gaji';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(buatHtmlCetak());
+    doc.close();
+
+    iframe.contentWindow.onafterprint = () => iframe.remove();
+
+    // Beri waktu browser merender dokumen sebelum dialog cetak muncul
+    setTimeout(() => {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+    }, 300);
+};
+
 onMounted(fetchGaji);
 </script>
 
@@ -316,6 +596,28 @@ onMounted(fetchGaji);
     color: var(--text-muted);
     margin: 0;
 }
+
+/* Tombol cetak */
+.btn-print {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 16px -8px rgba(37, 99, 235, 0.7);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-print:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-print:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ===== Filter ===== */
 .filter-card {

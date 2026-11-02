@@ -91,7 +91,7 @@ const tabs = [
 .kuli-tab {
     position: relative;
     padding: 12px 24px;
-    font-size: 0.95rem;
+    font-size: 1rem;
     font-weight: 500;
     color: var(--text-muted);
     text-decoration: none;

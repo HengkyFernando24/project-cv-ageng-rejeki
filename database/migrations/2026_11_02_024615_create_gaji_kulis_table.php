@@ -10,12 +10,12 @@ return new class extends Migration
     {
         Schema::create('gaji_kulis', function (Blueprint $table) {
             $table->id();
-            $table->date('tanggal')->index();          // induk data
-            $table->string('pekerjaan');               // nama pekerjaan
-            $table->decimal('tonase', 12, 2);          // Kg
-            $table->decimal('tarif', 15, 2);           // Rp per Kg
-            $table->decimal('total', 15, 2);           // tonase * tarif
-            $table->string('keterangan')->nullable();  // catatan / nama kuli
+            $table->date('tanggal');
+            $table->string('pekerjaan');
+            $table->decimal('tonase', 15, 2)->nullable();
+            $table->decimal('tarif', 15, 2)->nullable();
+            $table->text('keterangan')->nullable();
+            $table->decimal('total', 15, 2);
             $table->timestamps();
         });
     }

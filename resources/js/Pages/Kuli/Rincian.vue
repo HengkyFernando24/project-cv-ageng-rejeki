@@ -9,6 +9,18 @@
                 <h3 class="page-title">Rincian Pekerjaan &amp; Upah Kuli</h3>
                 <p class="page-subtitle">Pekerjaan kuli dikelompokkan per bulan dan per tanggal, lengkap dengan subtotalnya.</p>
             </div>
+
+            <!-- Tombol cetak seluruh bulan -->
+            <button
+                v-if="!isLoadingData && rincianPerBulan.length"
+                type="button"
+                class="btn-cetak"
+                title="Cetak rincian seluruh bulan"
+                @click="cetak()"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                Cetak Semua
+            </button>
         </div>
 
         <!-- Memuat & kosong -->
@@ -86,6 +98,11 @@
                             <span class="mchip">{{ bulan.jenisPekerjaan }} Jenis Pekerjaan</span>
                             <span class="mchip">{{ formatRupiah(bulan.totalTonase) }} Kg</span>
                             <span class="mchip mchip-strong">Rp {{ formatRupiah(bulan.totalUpah) }}</span>
+                            <!-- Tombol cetak khusus bulan ini -->
+                            <button type="button" class="btn-cetak-kecil" :title="'Cetak rincian ' + bulan.label" @click="cetak(bulan.key)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                                Cetak bulan ini
+                            </button>
                         </div>
                     </div>
 
@@ -157,11 +174,142 @@
                 </section>
             </div>
         </template>
+
+        <!--
+            ===== AREA CETAK =====
+            Hanya dibuat saat tombol cetak ditekan, dipindah ke <body> lewat Teleport,
+            dan hanya tampil saat dicetak (sidebar, navbar, tombol, dll. otomatis disembunyikan).
+        -->
+        <Teleport to="body">
+            <div v-if="dataCetak" class="cetak-area">
+                <!-- Kop dokumen -->
+                <div class="cetak-kop">
+                    <div class="cetak-kop-instansi">CV Ageng Rejeki</div>
+                    <h1 class="cetak-kop-judul">Rincian Pekerjaan &amp; Upah Kuli</h1>
+                    <div class="cetak-kop-meta">
+                        <span>Periode: <strong>{{ labelPeriodeCetak }}</strong></span>
+                        <span>Dicetak: {{ waktuCetak }}</span>
+                    </div>
+                </div>
+
+                <!-- Ringkasan -->
+                <table class="cetak-ringkas">
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span class="cetak-ringkas-label">Jumlah bulan</span>
+                                <strong>{{ dataCetak.length }} bulan</strong>
+                            </td>
+                            <td>
+                                <span class="cetak-ringkas-label">Total hari kerja</span>
+                                <strong>{{ ringkasCetak.hari }} hari</strong>
+                            </td>
+                            <td>
+                                <span class="cetak-ringkas-label">Total tonase</span>
+                                <strong>{{ formatRupiah(ringkasCetak.tonase) }} Kg</strong>
+                            </td>
+                            <td>
+                                <span class="cetak-ringkas-label">Total upah</span>
+                                <strong>Rp {{ formatRupiah(ringkasCetak.upah) }}</strong>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Rincian per bulan -->
+                <section v-for="bulan in dataCetak" :key="bulan.key" class="cetak-bulan">
+                    <h2 class="cetak-bulan-judul">
+                        {{ bulan.label }}
+                        <span class="cetak-bulan-info">{{ bulan.hari.length }} hari kerja, {{ bulan.jenisPekerjaan }} jenis pekerjaan</span>
+                    </h2>
+
+                    <table class="cetak-tabel">
+                        <colgroup>
+                            <col style="width: 6%">
+                            <col style="width: 23%">
+                            <col style="width: 25%">
+                            <col style="width: 14%">
+                            <col style="width: 14%">
+                            <col style="width: 18%">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th class="c-tengah">No</th>
+                                <th>Pekerjaan</th>
+                                <th>Keterangan</th>
+                                <th class="c-kanan">Tonase (Kg)</th>
+                                <th class="c-kanan">Tarif / Kg</th>
+                                <th class="c-kanan">Total Upah</th>
+                            </tr>
+                        </thead>
+
+                        <tbody v-for="hari in bulan.hari" :key="hari.tanggal" class="cetak-hari-grup">
+                            <tr class="cetak-hari">
+                                <td colspan="6">{{ hari.label }} <span class="cetak-hari-jumlah">({{ hari.pekerjaan.length }} pekerjaan)</span></td>
+                            </tr>
+                            <tr v-for="(job, i) in hari.pekerjaan" :key="job.id">
+                                <td class="c-tengah">{{ i + 1 }}</td>
+                                <td>{{ job.pekerjaan }}</td>
+                                <td class="cetak-redup">{{ job.keterangan || '-' }}</td>
+                                <td class="c-kanan cetak-sky">{{ job.tonase > 0 ? formatRupiah(job.tonase) : '-' }}</td>
+                                <td class="c-kanan cetak-redup">Rp {{ formatRupiah(job.tarif) }}<template v-if="!(job.tonase > 0)"> (tetap)</template></td>
+                                <td class="c-kanan cetak-biru">Rp {{ formatRupiah(job.total) }}</td>
+                            </tr>
+                            <tr class="cetak-subtotal">
+                                <td colspan="3" class="c-kanan">Subtotal {{ hari.pekerjaan.length }} pekerjaan</td>
+                                <td class="c-kanan">{{ formatRupiah(hari.totalTonase) }}</td>
+                                <td></td>
+                                <td class="c-kanan">Rp {{ formatRupiah(hari.totalUpah) }}</td>
+                            </tr>
+                        </tbody>
+
+                        <tfoot>
+                            <tr class="cetak-total">
+                                <td colspan="3">Total {{ bulan.label }}</td>
+                                <td class="c-kanan">{{ formatRupiah(bulan.totalTonase) }}</td>
+                                <td></td>
+                                <td class="c-kanan cetak-hijau">Rp {{ formatRupiah(bulan.totalUpah) }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </section>
+
+                <!-- Total keseluruhan (hanya jika lebih dari satu bulan) -->
+                <table v-if="dataCetak.length > 1" class="cetak-tabel cetak-grand">
+                    <colgroup>
+                        <col style="width: 54%">
+                        <col style="width: 14%">
+                        <col style="width: 14%">
+                        <col style="width: 18%">
+                    </colgroup>
+                    <tbody>
+                        <tr class="cetak-total">
+                            <td>Total keseluruhan ({{ dataCetak.length }} bulan)</td>
+                            <td class="c-kanan">{{ formatRupiah(ringkasCetak.tonase) }}</td>
+                            <td></td>
+                            <td class="c-kanan">Rp {{ formatRupiah(ringkasCetak.upah) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Tanda tangan -->
+                <div class="cetak-ttd">
+                    <div class="cetak-ttd-kolom">
+                        <span>Dibuat oleh,</span>
+                        <div class="cetak-ttd-garis">(................................)</div>
+                    </div>
+                    <div class="cetak-ttd-kolom">
+                        <span>Mengetahui,</span>
+                        <div class="cetak-ttd-garis">(................................)</div>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
     </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import axios from 'axios';
 
 const gajiData = ref({});
@@ -259,7 +407,68 @@ const rincianPerBulan = computed(() => {
         });
 });
 
-onMounted(fetchData);
+// ===== Cetak =====
+// dataCetak berisi daftar bulan yang akan dicetak; null = area cetak tidak dibuat
+const dataCetak = ref(null);
+const waktuCetak = ref('');
+let judulAsli = '';
+
+const labelPeriodeCetak = computed(() => {
+    const list = dataCetak.value;
+    if (!list || !list.length) return '';
+    const awal = list[0].label;
+    const akhir = list[list.length - 1].label;
+    return awal === akhir ? awal : `${awal} s/d ${akhir}`;
+});
+
+const ringkasCetak = computed(() => {
+    const list = dataCetak.value || [];
+    return {
+        hari: list.reduce((n, b) => n + b.hari.length, 0),
+        tonase: list.reduce((n, b) => n + b.totalTonase, 0),
+        upah: list.reduce((n, b) => n + b.totalUpah, 0),
+    };
+});
+
+const bersihkanCetak = () => {
+    document.body.classList.remove('sedang-cetak');
+    if (judulAsli) {
+        document.title = judulAsli;
+        judulAsli = '';
+    }
+    dataCetak.value = null;
+};
+
+// cetak() = semua bulan, cetak('2026-11') = satu bulan saja
+const cetak = async (keyBulan = null) => {
+    const daftar = keyBulan
+        ? rincianPerBulan.value.filter((b) => b.key === keyBulan)
+        : rincianPerBulan.value;
+    if (!daftar.length) return;
+
+    dataCetak.value = daftar;
+    waktuCetak.value = new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    }).format(new Date());
+
+    // Nama file PDF saat "Simpan sebagai PDF" ikut judul dokumen
+    judulAsli = document.title;
+    document.title = `Rincian Upah Kuli - ${labelPeriodeCetak.value}`;
+
+    await nextTick();
+    document.body.classList.add('sedang-cetak');
+    window.print();
+};
+
+onMounted(() => {
+    fetchData();
+    window.addEventListener('afterprint', bersihkanCetak);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('afterprint', bersihkanCetak);
+    bersihkanCetak();
+});
 </script>
 
 <style scoped>
@@ -281,6 +490,7 @@ onMounted(fetchData);
 .page-header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 14px;
 }
 
@@ -310,6 +520,51 @@ onMounted(fetchData);
     color: var(--text-muted);
     margin: 0;
 }
+
+/* ===== Tombol cetak ===== */
+.btn-cetak {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 16px -8px rgba(37, 99, 235, 0.7);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-cetak:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 20px -8px rgba(37, 99, 235, 0.8);
+}
+
+.btn-cetak:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.btn-cetak-kecil {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: #fff;
+    color: #1d4ed8;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.2s ease;
+}
+
+.btn-cetak-kecil:hover { background: #dbeafe; transform: translateY(-1px); }
+.btn-cetak-kecil:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ===== Kartu ringkasan ===== */
 .stats-grid {
@@ -421,6 +676,7 @@ onMounted(fetchData);
 .month-chips {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
@@ -611,5 +867,347 @@ onMounted(fetchData);
     .stat-card { transition: none; }
     .stat-card:hover { transform: none; }
     .spin { animation: none; }
+    .btn-cetak, .btn-cetak-kecil { transition: none; }
+    .btn-cetak:hover, .btn-cetak-kecil:hover { transform: none; }
+}
+</style>
+
+<!--
+    ===== STYLE CETAK (tidak scoped) =====
+    Dibuat tidak scoped karena area cetak dipindah ke <body> lewat Teleport dan
+    kita perlu menyembunyikan seluruh bagian aplikasi lain (sidebar, navbar, dll.)
+    saat mencetak. Semua kelas diawali "cetak-" supaya tidak bentrok dengan halaman lain.
+
+    Warna disamakan dengan tampilan utama halaman Rincian:
+      - Kartu ringkasan : ungu, kuning tua, biru langit, hijau (sama dengan kartu di layar)
+      - Banner bulan    : biru, tulisan putih
+      - Judul kolom     : biru muda, tulisan biru tua
+      - Isi tabel       : latar putih; tonase biru langit, total upah biru, tarif/keterangan abu-abu
+      - Judul tanggal   : biru sangat muda
+      - Total bulan     : biru muda, total upah hijau
+    Semua aturan memakai !important dan selector yang lebih spesifik, supaya tidak
+    tertimpa aturan cetak global dari halaman lain (misalnya Laporan Armada) yang
+    ikut aktif selama aplikasi terbuka.
+    Tulisan di atas warna gelap selalu putih. Setiap warna latar dipasang dobel
+    (background-color + inset box-shadow) supaya tetap tercetak walau
+    "Background graphics" di dialog cetak dimatikan.
+-->
+<style>
+
+/* Ukuran kertas & margin cetak */
+@page {
+    size: A4 portrait;
+    margin: 14mm 12mm;
+}
+
+/* Di layar, area cetak selalu tersembunyi */
+.cetak-area { display: none; }
+
+@media print {
+    body.sedang-cetak > *:not(.cetak-area) {
+        display: none !important;
+    }
+
+    html,
+    body.sedang-cetak {
+        background: #fff !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    html body.sedang-cetak .cetak-area,
+    body.sedang-cetak .cetak-area * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    html body.sedang-cetak .cetak-area {
+        display: block !important;
+        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif !important;
+        font-size: 10pt !important;
+        line-height: 1.4 !important;
+        color: #0f172a !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-kop {
+        margin-bottom: 10px !important;
+        padding: 8px 12px !important;
+        text-align: center !important;
+        border-radius: 8px !important;
+        background-color: #1d4ed8 !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        break-inside: avoid !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-kop-instansi {
+        font-size: 9.5pt !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.04em !important;
+        color: #ffffff !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-kop-judul {
+        margin: 2px 0 6px !important;
+        font-size: 16pt !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.01em !important;
+        color: #ffffff !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-kop-instansi {
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-kop-meta {
+        display: flex !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        padding-top: 5px !important;
+        border-top: 1px solid #ffffff !important;
+        font-size: 9pt !important;
+        color: #ffffff !important;
+        background: transparent !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-kop-meta span,
+    html body.sedang-cetak .cetak-area .cetak-kop-meta strong {
+        color: #ffffff !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas,
+    html body.sedang-cetak .cetak-area .cetak-ringkas tbody,
+    html body.sedang-cetak .cetak-area .cetak-ringkas tr {
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas {
+        margin-left: -6px !important;
+        width: calc(100% + 12px) !important;
+        margin-bottom: 12px !important;
+        border-collapse: separate !important;
+        border-spacing: 6px 0 !important;
+        table-layout: fixed !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas td {
+        padding: 8px 10px !important;
+        vertical-align: top !important;
+        border: none !important;
+        border-radius: 10px !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas td:nth-child(1) {
+        background-color: #6d28d9 !important;
+        box-shadow: inset 0 0 0 1000px #6d28d9 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas td:nth-child(2) {
+        background-color: #b45309 !important;
+        box-shadow: inset 0 0 0 1000px #b45309 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas td:nth-child(3) {
+        background-color: #0369a1 !important;
+        box-shadow: inset 0 0 0 1000px #0369a1 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas td:nth-child(4) {
+        background-color: #15803d !important;
+        box-shadow: inset 0 0 0 1000px #15803d !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas-label {
+        display: block !important;
+        margin-bottom: 2px !important;
+        font-size: 8pt !important;
+        font-weight: 600 !important;
+        color: #ffffff !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ringkas strong {
+        font-size: 10.5pt !important;
+        font-weight: 800 !important;
+        color: #ffffff !important;
+        font-variant-numeric: tabular-nums !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-bulan {
+        margin-bottom: 16px !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-bulan-judul {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: baseline !important;
+        gap: 12px !important;
+        margin: 0 !important;
+        padding: 7px 12px !important;
+        font-size: 11.5pt !important;
+        font-weight: 800 !important;
+        color: #ffffff !important;
+        background-color: #1d4ed8 !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        border-radius: 8px 8px 0 0 !important;
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-bulan-info {
+        font-size: 8.5pt !important;
+        font-weight: 600 !important;
+        color: #ffffff !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        font-size: 9pt !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel th,
+    html body.sedang-cetak .cetak-area .cetak-tabel td {
+        padding: 5px 8px !important;
+        border: 1px solid #c3d4ee !important;
+        vertical-align: top !important;
+        overflow-wrap: anywhere !important;
+        font-variant-numeric: tabular-nums !important;
+        color: #0f172a !important;
+        background-color: #ffffff !important;
+        box-shadow: inset 0 0 0 1000px #ffffff !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel thead {
+        display: table-header-group !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel tfoot {
+        display: table-row-group !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel th {
+        font-size: 8pt !important;
+        font-weight: 800 !important;
+        text-align: center !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.03em !important;
+        vertical-align: middle !important;
+        color: #1e3a8a !important;
+        background-color: #d6e6ff !important;
+        box-shadow: inset 0 0 0 1000px #d6e6ff !important;
+        border-bottom: 2px solid #60a5fa !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-hari-grup {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-hari td {
+        font-weight: 800 !important;
+        color: #1e3a8a !important;
+        background-color: #f1f6ff !important;
+        box-shadow: inset 0 0 0 1000px #f1f6ff !important;
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-hari-jumlah {
+        font-weight: 700 !important;
+        color: #1d4ed8 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel td.cetak-sky {
+        color: #000000 !important;
+        font-weight: 600 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel td.cetak-redup {
+        color: #64748b !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel td.cetak-biru {
+        color: #000000 !important;
+        font-weight: 700 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-subtotal td {
+        font-size: 8.5pt !important;
+        font-weight: 700 !important;
+        color: #334155 !important;
+        background-color: #f8fafc !important;
+        box-shadow: inset 0 0 0 1000px #f8fafc !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-total td {
+        font-size: 9.5pt !important;
+        font-weight: 800 !important;
+        color: #000000 !important;
+        background-color: #d6e6ff !important;
+        box-shadow: inset 0 0 0 1000px #d6e6ff !important;
+        border-top: 2px solid #60a5fa !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-tabel td.cetak-hijau {
+        color: #000000 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-grand {
+        margin-top: 4px !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-grand .cetak-total td {
+        font-size: 10pt !important;
+        color: #ffffff !important;
+        background-color: #1d4ed8 !important;
+        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
+        border-color: #1d4ed8 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .c-tengah {
+        text-align: center !important;
+    }
+
+    html body.sedang-cetak .cetak-area .c-kanan {
+        text-align: right !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ttd {
+        display: flex !important;
+        justify-content: space-between !important;
+        margin-top: 28px !important;
+        padding: 0 24px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ttd-kolom {
+        min-width: 200px !important;
+        text-align: center !important;
+        font-size: 9.5pt !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ttd-garis {
+        margin-top: 60px !important;
+        font-weight: 600 !important;
+    }
+
+    html body.sedang-cetak .cetak-area .cetak-ttd-kolom {
+        width: auto !important;
+    }
 }
 </style>

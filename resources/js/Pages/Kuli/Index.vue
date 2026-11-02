@@ -45,6 +45,7 @@ const tabs = [
     display: flex;
     flex-direction: column;
     gap: 24px;
+    padding-left: 24px;
     font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
 }

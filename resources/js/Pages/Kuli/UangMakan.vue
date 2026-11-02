@@ -22,7 +22,7 @@
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
-                Tambah Uang Makan
+                Tambah Data
             </button>
             </div>
         </div>
@@ -37,7 +37,7 @@
                     <span class="stat-label">Total Pencatatan</span>
                 </div>
                 <strong class="stat-value">{{ uangMakans.length }} Data</strong>
-                <span class="stat-sub">Seluruh catatan uang makan</span>
+                <span class="stat-sub">Seluruh Catatan Uang Makan</span>
             </div>
 
             <div class="stat-card sc-total">
@@ -48,7 +48,7 @@
                     <span class="stat-label">Total Uang Makan</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(uangMakans.reduce((a, i) => a + (Number(i.nominal) || 0), 0)) }}</strong>
-                <span class="stat-sub">Akumulasi seluruh nominal</span>
+                <span class="stat-sub">Akumulasi Seluruh Nominal</span>
             </div>
 
             <div class="stat-card sc-rata">
@@ -59,7 +59,7 @@
                     <span class="stat-label">Rata-rata Nominal</span>
                 </div>
                 <strong class="stat-value">{{ formatRupiah(uangMakans.length ? uangMakans.reduce((a, i) => a + (Number(i.nominal) || 0), 0) / uangMakans.length : 0) }}</strong>
-                <span class="stat-sub">Per satu pencatatan</span>
+                <span class="stat-sub">Per Satu Pencatatan</span>
             </div>
 
             <div class="stat-card sc-kuli">
@@ -70,7 +70,7 @@
                     <span class="stat-label">Jumlah Pekerja</span>
                 </div>
                 <strong class="stat-value">{{ new Set(uangMakans.map(i => String(i.nama_kuli || '').trim().toLowerCase())).size }} Orang</strong>
-                <span class="stat-sub">Pekerja berbeda</span>
+                <span class="stat-sub">Pekerja Berbeda</span>
             </div>
         </section>
 
@@ -78,7 +78,7 @@
         <div class="table-container">
             <div class="table-title">
                 <span>Daftar Uang Makan</span>
-                <span class="title-count">{{ uangMakans.length }} data</span>
+                <span class="title-count">{{ uangMakans.length }} Data</span>
             </div>
 
             <div class="table-scroll">
@@ -100,7 +100,7 @@
                         <tr v-else-if="uangMakans.length === 0">
                             <td colspan="6" class="state-cell">
                                 <svg class="empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"></path></svg>
-                                <p class="empty-title">Belum ada data uang makan.</p>
+                                <p class="empty-title">Belum Ada Data Uang Makan.</p>
                                 <p class="empty-hint">Klik tombol "Tambah Uang Makan" untuk mencatat yang pertama.</p>
                             </td>
                         </tr>

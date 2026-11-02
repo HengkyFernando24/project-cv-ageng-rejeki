@@ -14,9 +14,11 @@ use App\Http\Controllers\TahunController;
 use App\Http\Controllers\KategoriServisController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\GajiKuliController;
+use App\Http\Controllers\UangMakanKuliController; 
 
 // Import controller yang khusus berada di dalam folder Api
 use App\Http\Controllers\Api\ChangePasswordController;
+
 
 // Rute yang BISA diakses tanpa login (Public)
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
@@ -57,5 +59,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/gaji-kuli', [GajiKuliController::class, 'store']);
     Route::delete('/gaji-kuli/{id}', [GajiKuliController::class, 'destroy']);
     Route::put('/gaji-kuli/{id}', [GajiKuliController::class, 'update']);
+    
+    // Rute Uang Makan Kuli
+    Route::prefix('kuli/uang-makan')->group(function () {
+        Route::get('/', [UangMakanKuliController::class, 'index']);
+        Route::post('/', [UangMakanKuliController::class, 'store']);
+        Route::delete('/{id}', [UangMakanKuliController::class, 'destroy']);
+    }); // Penutup prefix kuli/uang-makan
 
-});
+}); // <--- INI ADALAH PENUTUP MIDDLEWARE YANG HILANG DI KODE ANDA

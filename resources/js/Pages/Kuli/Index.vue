@@ -25,6 +25,7 @@ const tabs = [
     { label: "Gaji Kuli", to: "/kuli/gaji" },
     { label: "Laporan", to: "/kuli/laporan" },
     { label: "Rincian", to: "/kuli/rincian" },
+    { label: "Uang Makan", to: "/kuli/uang-makan" }, // Menu baru ditambahkan di sini
 ];
 </script>
 

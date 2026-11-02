@@ -10,11 +10,12 @@ import HistoryMobil from '../Pages/Armada/HistoryMobil.vue';
 import RekapServis from '../Pages/Armada/RekapServis.vue';
 import Laporan from '../Pages/Armada/Laporan.vue';
 
-// --- Halaman Kuli: induk (tab) + 3 halaman isi ---
+// --- Halaman Kuli: induk (tab) + 4 halaman isi ---
 import Index from '../Pages/Kuli/Index.vue';
 import GajiKuli from '../Pages/Kuli/GajiKuli.vue';
 import LaporanKuli from '../Pages/Kuli/Laporan.vue';
 import RincianKuli from '../Pages/Kuli/Rincian.vue';
+import UangMakanKuli from '../Pages/Kuli/UangMakan.vue'; // <-- Tambahkan import ini
 
 const routes = [
     // --- RUTE LOGIN ---
@@ -87,6 +88,11 @@ const routes = [
                         name: 'KuliRincian',
                         component: RincianKuli
                     },
+                    {
+                        path: 'uang-makan',           // /kuli/uang-makan (diperbaiki)
+                        name: 'KuliUangMakan',
+                        component: UangMakanKuli      // Gunakan import statis agar seragam
+                    }
                 ]
             },
 

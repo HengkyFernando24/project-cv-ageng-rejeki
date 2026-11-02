@@ -894,11 +894,9 @@ onUnmounted(() => {
 -->
 <style>
 
-/* Ukuran kertas & margin cetak */
-@page {
-    size: A4 portrait;
-    margin: 14mm 12mm;
-}
+/* Margin 0 menghilangkan tanggal/judul/alamat otomatis dari browser */
+@page { margin: 0; }
+@page kuli { size: A4 portrait; margin: 0; }
 
 /* Di layar, area cetak selalu tersembunyi */
 .cetak-area { display: none; }
@@ -927,6 +925,14 @@ onUnmounted(() => {
         font-size: 10pt !important;
         line-height: 1.4 !important;
         color: #0f172a !important;
+    }
+
+    html body.sedang-cetak .cetak-area {
+        page: kuli;
+        padding: 14mm 12mm !important;
+        box-sizing: border-box !important;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
     }
 
     html body.sedang-cetak .cetak-area .cetak-kop {

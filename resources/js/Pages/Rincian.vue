@@ -151,7 +151,7 @@
             </div>
 
             <!-- 2. Semua perjalanan -->
-            <div class="table-wrapper">
+            <div class="table-wrapper tw-trip">
                 <div class="table-title">Semua Perjalanan · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-trip">
@@ -209,7 +209,7 @@
             </div>
 
             <!-- 3. Semua servis -->
-            <div class="table-wrapper">
+            <div class="table-wrapper tw-servis">
                 <div class="table-title">Semua Servis · {{ labelPeriode }}</div>
                 <div class="table-responsive">
                     <table class="history-table table-servis">
@@ -819,7 +819,11 @@ const grafikArmada = computed(() => {
 
 // ===== Cetak & Export =====
 const tanggalCetak = computed(() => { const d = new Date(); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; });
-const cetak = () => window.print();
+const cetak = () => {
+    // jaga-jaga kalau class cetak halaman Kuli masih menempel di <body>
+    document.body.classList.remove('sedang-cetak');
+    window.print();
+};
 
 // Export Excel (.xls): isi file berupa tabel berwarna yang tampilannya mengikuti halaman ini.
 // Tidak butuh library tambahan. Angka disimpan sebagai angka asli supaya bisa dijumlah di Excel.
@@ -1035,9 +1039,14 @@ onUnmounted(() => {
 
 <!-- Saat dicetak: sembunyikan sidebar dan atur kertas -->
 <style>
+/* Margin 0 membuat browser tidak mencetak tanggal, judul, dan alamat di tepi kertas.
+   @page diberi nama supaya tidak bentrok dengan @page halaman lain (misalnya Kuli). */
+@page { margin: 0; }
+@page armada { size: A4 landscape; margin: 0; }
+.page-container { page: armada; }
+
 @media print {
     .sidebar { display: none !important; }
-    @page { size: A4 landscape; margin: 0.8cm; }
 
     html, body, * {
         -webkit-print-color-adjust: exact !important;
@@ -1110,6 +1119,21 @@ onUnmounted(() => {
         background: transparent !important;
         background-image: none !important;
         border-color: transparent !important;
+    }
+
+    /* Pengganti margin kertas (margin @page = 0), ikut diulang di setiap halaman */
+    .page-container.page-container.page-container.page-container {
+        padding: 0.8cm !important;
+        box-sizing: border-box !important;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+
+    /* Semua Perjalanan dan Semua Servis masing-masing di kertas sendiri */
+    .page-container.page-container.page-container.page-container .table-wrapper.tw-trip,
+    .page-container.page-container.page-container.page-container .table-wrapper.tw-servis {
+        break-before: page !important;
+        page-break-before: always !important;
     }
 }
 </style>

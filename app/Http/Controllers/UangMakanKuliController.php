@@ -44,4 +44,19 @@ class UangMakanKuliController extends Controller
             'message' => 'Data berhasil dihapus'
         ]);
     }
+    
+    public function update(Request $request, $id)
+    {
+        $data = $request->validate([
+            'nama_kuli'  => 'required|string',
+            'tanggal'    => 'required|date',
+            'nominal'    => 'required|numeric|min:0',
+            'keterangan' => 'nullable|string',
+        ]);
+
+        $uangMakan = UangMakanKuli::findOrFail($id);
+        $uangMakan->update($data);
+
+        return response()->json($uangMakan);
+    }
 }

@@ -65,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/', [UangMakanKuliController::class, 'index']);
         Route::post('/', [UangMakanKuliController::class, 'store']);
         Route::delete('/{id}', [UangMakanKuliController::class, 'destroy']);
+        Route::put('/{id}', [UangMakanKuliController::class, 'update']);
     }); // Penutup prefix kuli/uang-makan
 
 }); // <--- INI ADALAH PENUTUP MIDDLEWARE YANG HILANG DI KODE ANDA

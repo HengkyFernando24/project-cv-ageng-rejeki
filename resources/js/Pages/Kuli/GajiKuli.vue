@@ -382,32 +382,34 @@
         </Teleport>
 
         <!-- ===== MODAL KONFIRMASI HAPUS DATA ===== -->
-        <div v-if="showConfirmData" class="modal-overlay overlay-confirm" @click.self="batalHapusData">
-            <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-data">
-                <div class="header-confirm">
-                    <div class="icon-confirm">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                            <line x1="12" y1="9" x2="12" y2="13"></line>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
+        <Teleport to="body">
+            <div v-if="showConfirmData" class="modal-overlay overlay-confirm" @click.self="batalHapusData">
+                <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="judul-hapus-data">
+                    <div class="header-confirm">
+                        <div class="icon-confirm">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 id="judul-hapus-data" class="title-confirm">Konfirmasi Hapus</h3>
+                            <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 id="judul-hapus-data" class="title-confirm">Konfirmasi Hapus</h3>
-                        <p class="sub-confirm">Tindakan ini tidak dapat dibatalkan.</p>
+                    <div class="body-confirm">
+                        <p class="text-confirm">Yakin ingin menghapus data pekerjaan kuli ini dari sistem secara permanen?</p>
                     </div>
-                </div>
-                <div class="body-confirm">
-                    <p class="text-confirm">Yakin ingin menghapus data pekerjaan kuli ini dari sistem secara permanen?</p>
-                </div>
-                <div class="actions-confirm">
-                    <button type="button" class="btn-batal" @click="batalHapusData" :disabled="isDeletingData">Batal</button>
-                    <button type="button" class="btn-hapus-konfirm" @click="prosesHapusData" :disabled="isDeletingData">
-                        {{ isDeletingData ? 'Menghapus...' : 'Ya, Hapus Data' }}
-                    </button>
+                    <div class="actions-confirm">
+                        <button type="button" class="btn-batal" @click="batalHapusData" :disabled="isDeletingData">Batal</button>
+                        <button type="button" class="btn-hapus-konfirm" @click="prosesHapusData" :disabled="isDeletingData">
+                            {{ isDeletingData ? 'Menghapus...' : 'Ya, Hapus Data' }}
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- ===== MODAL KONFIRMASI HAPUS TAHUN ===== -->
         <Teleport to="body">
@@ -439,21 +441,23 @@
         </Teleport>
 
         <!-- ===== NOTIFIKASI TOAST ===== -->
-        <transition name="toast-anim">
-            <div v-if="toast.show" class="custom-toast" :class="toast.type">
-                <div class="toast-icon">
-                    <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <Teleport to="body">
+            <transition name="toast-anim">
+                <div v-if="toast.show" class="custom-toast" :class="toast.type">
+                    <div class="toast-icon">
+                        <svg v-if="toast.type === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <svg v-if="toast.type === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    </div>
+                    <div class="toast-content">
+                        <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
+                        <span class="toast-message">{{ toast.message }}</span>
+                    </div>
+                    <button type="button" class="toast-close" @click="toast.show = false" aria-label="Tutup">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
                 </div>
-                <div class="toast-content">
-                    <span class="toast-title">{{ toast.type === 'success' ? 'Berhasil' : 'Perhatian' }}</span>
-                    <span class="toast-message">{{ toast.message }}</span>
-                </div>
-                <button type="button" class="toast-close" @click="toast.show = false" aria-label="Tutup">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
-            </div>
-        </transition>
+            </transition>
+        </Teleport>
     </div>
 </template>
 
@@ -850,9 +854,9 @@ onUnmounted(() => {
 
 <style scoped>
 /*
-    Variabel & font dipasang juga di .overlay-form dan .overlay-confirm, karena modal
-    Tambah/Edit, Kelola Tahun, dan Konfirmasi Hapus Tahun dipindah ke <body> lewat
-    Teleport (di luar .gaji-kuli-page) sehingga tidak mewarisi variabel dari halaman.
+    Variabel & font dipasang juga di .overlay-form dan .overlay-confirm, karena semua pop up
+    (Tambah/Edit, Kelola Tahun, Konfirmasi Hapus Data & Tahun) dan toast dipindah ke <body>
+    lewat Teleport (di luar .gaji-kuli-page) sehingga tidak mewarisi variabel dari halaman.
 */
 .gaji-kuli-page,
 .overlay-form,
@@ -1053,7 +1057,7 @@ onUnmounted(() => {
 
 /* Overlay khusus form: menutupi seluruh layar, di atas sidebar & tab */
 .overlay-form {
-    z-index: 1000;
+    z-index: 9000;
     backdrop-filter: blur(3px);
     background:
         radial-gradient(700px 400px at 20% 10%, rgba(79, 70, 229, 0.25), transparent 60%),
@@ -1884,8 +1888,8 @@ onUnmounted(() => {
 .filter-info strong { margin: 0 0.25em; color: var(--text-dark); }
 
 /* ===== Modal kelola tahun ===== */
-.overlay-top { z-index: 1100; }
-.overlay-confirm { z-index: 1300; animation: overlay-fade 0.2s ease-out; }
+.overlay-top { z-index: 9050; }
+.overlay-confirm { z-index: 9100; animation: overlay-fade 0.2s ease-out; }
 @keyframes overlay-fade { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(0.99); } to { opacity: 1; transform: none; } }
@@ -1984,8 +1988,8 @@ onUnmounted(() => {
     align-items: center;
     gap: 16px;
     padding: 24px 28px;
-    background: #eff6ff;
-    border-bottom: 1px solid #bfdbfe;
+    background: #fff5f5;
+    border-bottom: 1px solid #fecdd3;
 }
 .icon-confirm {
     width: 48px;
@@ -1996,8 +2000,8 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     color: #fff;
-    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-    box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.4);
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, 0.45);
     animation: icon-goyang 0.7s ease 0.2s both;
 }
 .icon-confirm svg { width: 24px; height: 24px; }
@@ -2072,6 +2076,7 @@ onUnmounted(() => {
     border-left: 5px solid;
     border-radius: 14px;
     box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+    font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
 }
 .custom-toast.success { border-left-color: #10b981; }
 .custom-toast.error { border-left-color: #ef4444; }

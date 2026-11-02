@@ -23,11 +23,11 @@
         <!-- Filter Periode -->
         <div class="filter-card">
             <div class="filter-field">
-                <label>Dari tanggal</label>
+                <label>Dari Tanggal</label>
                 <input v-model="dariTanggal" type="date" class="filter-input">
             </div>
             <div class="filter-field">
-                <label>Sampai tanggal</label>
+                <label>Sampai Tanggal</label>
                 <input v-model="sampaiTanggal" type="date" class="filter-input">
             </div>
             <button v-if="dariTanggal || sampaiTanggal" @click="resetFilter" class="btn-reset">
@@ -58,7 +58,7 @@
                         <span class="stat-label">Jenis Pekerjaan</span>
                     </div>
                     <strong class="stat-value">{{ laporanPerPekerjaan.length }} Jenis</strong>
-                    <span class="stat-sub">{{ totalHari }} hari kerja · {{ totalEntri }} entri</span>
+                    <span class="stat-sub">{{ totalHari }} Hari Kerja · {{ totalEntri }} Entri</span>
                 </div>
 
                 <div class="stat-card sc-tonase">
@@ -69,7 +69,7 @@
                         <span class="stat-label">Total Tonase</span>
                     </div>
                     <strong class="stat-value">{{ formatRupiah(totalTonaseSemua) }} Kg</strong>
-                    <span class="stat-sub">{{ (totalTonaseSemua / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} ton</span>
+                    <span class="stat-sub">{{ (totalTonaseSemua / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) }} Ton</span>
                 </div>
 
                 <div class="stat-card sc-upah">
@@ -80,14 +80,14 @@
                         <span class="stat-label">Total Upah</span>
                     </div>
                     <strong class="stat-value">Rp {{ formatRupiah(totalUpahSemua) }}</strong>
-                    <span class="stat-sub">Tonase × tarif</span>
+                    <span class="stat-sub">Tonase × Tarif</span>
                 </div>
             </section>
 
             <!-- Ringkasan per Pekerjaan -->
             <div class="panel">
                 <div class="panel-title">
-                    <span>Ringkasan per Pekerjaan</span>
+                    <span>Ringkasan Per Pekerjaan</span>
                     <span class="title-count">{{ laporanPerPekerjaan.length }} jenis</span>
                 </div>
                 <div class="table-scroll">
@@ -108,7 +108,7 @@
                                         <span class="font-semibold">{{ p.nama }}</span>
                                     </div>
                                 </td>
-                                <td class="text-right"><span class="day-chip">{{ p.hariKerja }} hari</span></td>
+                                <td class="text-right"><span class="day-chip">{{ p.hariKerja }} Hari</span></td>
                                 <td class="text-right"><span class="text-sky">{{ formatRupiah(p.totalTonase) }} Kg</span></td>
                                 <td class="text-right"><span class="net-chip">Rp {{ formatRupiah(p.totalUpah) }}</span></td>
                             </tr>
@@ -132,7 +132,7 @@
                         <div>
                             <div class="banner-name">{{ p.nama }}</div>
                             <div class="banner-chips">
-                                <span class="mchip">{{ p.hariKerja }} hari kerja</span>
+                                <span class="mchip">{{ p.hariKerja }} Hari Kerja</span>
                                 <span class="mchip">{{ formatRupiah(p.totalTonase) }} Kg</span>
                             </div>
                         </div>
@@ -351,14 +351,14 @@ tfoot td { background: var(--c, #0a63e6); color: #fff; font-weight: 800; border-
 .l { text-align: left !important; }
 .r { text-align: right !important; font-variant-numeric: tabular-nums; }
 .b { font-weight: 800; }
-.sky { color: #0369a1; font-weight: 700; }
-.grn { color: #15803d; font-weight: 800; }
+.sky { color: #0f172a; font-weight: 700; }
+.grn { color: #0f172a; font-weight: 800; }
 .mut { color: #64748b; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 8.5pt; font-weight: 800; }
-.p-purple { color: #6d28d9; background: #ede9fe; border: 1px solid #ddd6fe; }
+.p-purple { color: #0f172a; background: #fff; border: 1px solid #94a3b8; }
 .dot { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--c); }
 .tgl { display: inline-block; padding: 1px 8px; border-radius: 5px; font-weight: 700; font-size: 8.5pt;
-       color: var(--d); background: var(--s); border: 1px solid var(--l); }
+       color: #0f172a; background: #fff; border: 1px solid #94a3b8; }
 
 .note { margin-top: 14px; padding: 7px 11px; border: 1px solid #cbd5e1; border-left: 5px solid #f59e0b;
         border-radius: 3px; font-size: 8pt; color: #334155; background: #fffbeb; break-inside: avoid; }

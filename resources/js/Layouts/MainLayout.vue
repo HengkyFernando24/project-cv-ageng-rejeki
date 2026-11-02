@@ -11,7 +11,7 @@
             <header class="header no-print" :class="{ 'is-scrolled': isScrolled }">
                 <div class="header-left">
                     <h1 class="header-title">MANAJEMEN ARMADA & GAJI KULI CV AGENG REJEKI</h1>
-                    <p class="header-subtitle">Sistem Pengelolaan Perjalanan, Sopir Tetap dan Biaya Operasional dalam Satu Ruang</p>
+                    <p class="header-subtitle">Sistem Pengelolaan Perjalanan Armada, Sopir, Biaya Operasional, Gaji Kuli, dan Uang Makan Dalam Satu Ruang.</p>
                 </div>
 
                 <div class="header-right">

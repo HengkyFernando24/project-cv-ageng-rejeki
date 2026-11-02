@@ -51,16 +51,7 @@
                 <span class="stat-sub">Akumulasi Seluruh Nominal</span>
             </div>
 
-            <div class="stat-card sc-rata">
-                <div class="stat-head">
-                    <span class="stat-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>
-                    </span>
-                    <span class="stat-label">Rata-rata Nominal</span>
-                </div>
-                <strong class="stat-value">{{ formatRupiah(uangMakans.length ? uangMakans.reduce((a, i) => a + (Number(i.nominal) || 0), 0) / uangMakans.length : 0) }}</strong>
-                <span class="stat-sub">Per Satu Pencatatan</span>
-            </div>
+
 
             <div class="stat-card sc-kuli">
                 <div class="stat-head">

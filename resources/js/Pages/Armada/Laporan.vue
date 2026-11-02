@@ -614,18 +614,391 @@ const perSumber = computed(() => kelompok(dataFilter.value, i => i.sumber_uang_j
 const perKategori = computed(() => kelompok(servisFilter.value, s => s.kategori, totalServis));
 
 // ===== Cetak & Export =====
-const cetak = () => {
-    const judulAsli = document.title;
-    const namaArmada = armadaSekarang.value.nama_armada || armadaSekarang.value.plat_nomor || 'Laporan';
-    document.title = namaArmada;
+const cetak = async () => {
+    const a = armadaSekarang.value;
+    const r = ringkas.value;
+    const rp = formatRupiah;
+    const e = (v) => (v ?? '').toString()
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const negatif = r.bersih < 0;
+    const kosong = (cols, teks) => `<tr><td colspan="${cols}" class="kosong">${teks}</td></tr>`;
 
-    const kembalikanJudul = () => {
-        document.title = judulAsli;
-        window.removeEventListener('afterprint', kembalikanJudul);
+    // Ikon SVG yang sama dengan template
+    const ic = (paths, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    const IKON = {
+        truk:   '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+        user:   '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+        dompet: '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/>',
+        keluar: '<path d="M7 17L17 7"/><path d="M8 7h9v9"/>',
+        kartu:  '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
+        pin:    '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+        kubus:  '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+        kunci:  '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',
+        grafik: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'
     };
 
-    window.addEventListener('afterprint', kembalikanJudul);
-    window.print();
+    const bars = (list, warna, satuan) => list.length
+        ? list.map(m => `
+            <div class="bar-row">
+                <div class="bar-head">
+                    <span><b>${e(m.nama)}</b> <small>· ${m.jumlah} ${satuan}</small></span>
+                    <span class="bv">${rp(m.nilai)}</span>
+                </div>
+                <div class="track"><div class="fill ${warna}" style="width:${m.persen}%"></div></div>
+            </div>`).join('')
+        : '<p class="muted">Belum ada data pada periode ini.</p>';
+
+    // Satu fungsi untuk semua tabel: judul ada di baris pertama thead,
+    // sehingga judul dan isi berbagi garis yang sama (semuanya 1px #000)
+    const tabel = (judul, kolom, head, body, foot) => `
+    <table>
+      <thead>
+        <tr><th colspan="${kolom}" class="tt">${judul}</th></tr>
+        <tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>
+      </thead>
+      <tbody>${body}</tbody>
+      ${foot}
+    </table>`;
+
+    const rekapRows = perBulan.value.length
+        ? perBulan.value.map(b => `
+            <tr>
+                <td class="b">${e(b.label)}</td>
+                <td class="c">${b.trip}</td>
+                <td class="c">${b.jumlahServis}</td>
+                <td class="r">${rp(b.ongkos)}</td>
+                <td class="r">${rp(b.uj)}</td>
+                <td class="r">${rp(b.servis)}</td>
+                <td class="r ${b.bersih < 0 ? 'red' : ''}">${rp(b.bersih)}</td>
+            </tr>`).join('')
+        : kosong(7, 'Tidak ada data pada periode ini.');
+
+    const rekapTotal = perBulan.value.length ? `
+        <tfoot><tr>
+            <td>Total</td>
+            <td class="c">${r.trip}</td>
+            <td class="c">${r.jumlahServis}</td>
+            <td class="r">${rp(r.ongkos)}</td>
+            <td class="r">${rp(r.uj)}</td>
+            <td class="r">${rp(r.servis)}</td>
+            <td class="r ${negatif ? 'red' : ''}">${rp(r.bersih)}</td>
+        </tr></tfoot>` : '';
+
+    const perjalananRows = dataFilter.value.length
+        ? dataFilter.value.map((i, idx) => `
+            <tr>
+                <td class="c">${idx + 1}</td>
+                <td class="c">${e(formatTanggal(i.tanggal))}</td>
+                <td class="c">${e(i.nama_sopir || a.nama_sopir || '-')}</td>
+                <td>${e(i.asal)} → ${e(i.tujuan)}</td>
+                <td class="c">${e(i.muatan)}</td>
+                <td class="r">${formatNumber(i.tonase) || 0} Kg</td>
+                <td class="r">${rp(i.ongkos)}</td>
+                <td class="r">${rp(i.uang_jalan)}</td>
+                <td class="c">${e(i.sumber_uang_jalan || '-')}</td>
+                <td class="r">${rp(pendapatanTrip(i))}</td>
+                <td class="c">${e(i.keterangan || '-')}</td>
+            </tr>`).join('')
+        : kosong(11, 'Tidak ada perjalanan pada periode ini.');
+
+    const perjalananTotal = dataFilter.value.length ? `
+        <tfoot><tr>
+            <td colspan="5">Total</td>
+            <td class="r">${formatNumber(r.tonase) || 0} Kg</td>
+            <td class="r">${rp(r.ongkos)}</td>
+            <td class="r">${rp(r.uj)}</td>
+            <td></td>
+            <td class="r">${rp(r.pendTrip)}</td>
+            <td></td>
+        </tr></tfoot>` : '';
+
+    const servisRows = servisFilter.value.length
+        ? servisFilter.value.map((s, idx) => `
+            <tr>
+                <td class="c">${idx + 1}</td>
+                <td class="c">${e(formatTanggal(s.tanggal))}</td>
+                <td class="c">${e(s.nama_sopir || a.nama_sopir || '-')}</td>
+                <td class="c">${e(s.kategori)}</td>
+                <td>${e(s.deskripsi)}</td>
+                <td class="r">${rp(s.harga_barang)}</td>
+                <td class="r">${rp(s.tarif_jasa)}</td>
+                <td class="r">${rp(totalServis(s))}</td>
+                <td class="c">${e(s.keterangan || '-')}</td>
+            </tr>`).join('')
+        : kosong(9, 'Tidak ada servis pada periode ini.');
+
+    const servisTotal = servisFilter.value.length ? `
+        <tfoot><tr>
+            <td colspan="5">Total</td>
+            <td class="r">${rp(r.servisBarang)}</td>
+            <td class="r">${rp(r.servisJasa)}</td>
+            <td class="r">${rp(r.servis)}</td>
+            <td></td>
+        </tr></tfoot>` : '';
+
+    const namaFile = (a.nama_armada || 'Laporan Armada').replace(/[\\/:*?"<>|]/g, '').trim();
+
+    const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>${e(namaFile)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #0f172a;
+    font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size: 8.5pt; }
+
+  /* Identitas armada */
+  .identity { display: flex; align-items: center; gap: 12px; background: #dbeafe;
+    border: 1.5px solid #1e3a8a; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; break-inside: avoid; }
+  .tile { width: 34px; height: 34px; background: #1d4ed8; border: 1.5px solid #1e3a8a; border-radius: 8px;
+    flex: none; display: flex; align-items: center; justify-content: center; }
+  .identity-main { flex: 1; }
+  .identity-main h1 { font-size: 14pt; margin: 0 0 4px; font-weight: 800; }
+  .meta { display: flex; align-items: center; gap: 10px; font-size: 9pt; }
+  .badge { background: #fff; color: #1e3a8a; border: 1.5px solid #1e3a8a; border-radius: 4px; padding: 1px 8px; font-weight: 700; }
+  .sopir { display: inline-flex; align-items: center; gap: 4px; }
+  .period { text-align: right; border-left: 1.5px solid #1e3a8a; padding-left: 12px; }
+  .period .lbl { font-size: 8pt; }
+  .period .val { font-size: 10pt; font-weight: 800; }
+
+  /* Kartu keuangan */
+  .money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .mc { border: 1.5px solid #000; border-radius: 8px; padding: 8px 10px; color: #fff; break-inside: avoid; }
+  .mc-in  { background: #1d4ed8; border-color: #1e3a8a; }
+  .mc-out { background: #dc2626; border-color: #991b1b; }
+  .mc-net { background: #15803d; border-color: #14532d; }
+  .mc-neg { background: #be123c; border-color: #881337; }
+  .mc-head { display: flex; align-items: center; gap: 6px; }
+  .mc-ico { width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.25);
+    border: 1px solid #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+  .mc-lbl { font-size: 9.5pt; font-weight: 700; }
+  .mc-val { font-size: 14pt; font-weight: 800; margin: 4px 0 2px; }
+  .mc-sub { font-size: 7.5pt; }
+  .mc-sub b { font-weight: 700; }
+
+  /* Angka pendukung */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .sc { background: #dbeafe; border: 1.5px solid #1e3a8a; border-radius: 6px; padding: 6px 10px; break-inside: avoid; }
+  .sc-green { background: #dcfce7; border-color: #14532d; }
+  .sc-head { display: flex; align-items: center; gap: 6px; }
+  .sc-ico { width: 18px; height: 18px; border-radius: 5px; background: #1d4ed8; border: 1px solid #1e3a8a;
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .sc-green .sc-ico { background: #15803d; border-color: #14532d; }
+  .sc-lbl { font-size: 9pt; font-weight: 700; }
+  .sc-val { font-size: 11pt; font-weight: 800; color: #1e3a8a; margin-top: 3px; }
+  .sc-green .sc-val { color: #15803d; }
+  .sc-sub { font-size: 7.5pt; margin-top: 2px; }
+  .red { color: #be123c; }
+
+  /* Panel 2 kolom */
+  .breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .panel { border: 1.5px solid #000; border-radius: 6px; padding: 8px 12px; break-inside: avoid; }
+  .panel-title { font-size: 10pt; font-weight: 800; border-left: 4px solid #000; padding-left: 8px; margin: 0 0 6px; }
+  .panel-note { font-size: 7.5pt; margin-top: 6px; }
+  .muted { color: #475569; font-size: 8.5pt; margin: 0; }
+
+  /* Alur perhitungan + simbol digambar */
+  .flow-row { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px solid #000; }
+  .flow-row.last { border-bottom: none; }
+  .flow-row.strong { border-bottom: 2px solid #000; }
+  .op { position: relative; width: 18px; height: 18px; min-width: 18px; border: 1.5px solid #000; border-radius: 50%; }
+  .op::before, .op::after { content: ''; position: absolute; left: 50%; top: 50%; background: #000; border-radius: 1px; }
+  .op.plus::before  { width: 8px; height: 2px; transform: translate(-50%, -50%); }
+  .op.plus::after   { width: 2px; height: 8px; transform: translate(-50%, -50%); }
+  .op.minus::before { width: 8px; height: 2px; transform: translate(-50%, -50%); }
+  .op.eq::before    { width: 8px; height: 2px; transform: translate(-50%, calc(-50% - 2.5px)); }
+  .op.eq::after     { width: 8px; height: 2px; transform: translate(-50%, calc(-50% + 2.5px)); }
+  .flow-text { flex: 1; }
+  .flow-name { display: block; font-weight: 700; font-size: 9pt; }
+  .flow-text small { font-size: 7.5pt; }
+  .flow-val { font-weight: 800; font-size: 9.5pt; white-space: nowrap; }
+  .flow-row.total .flow-val { font-size: 11pt; }
+  .flow-row.total.neg .flow-val { color: #be123c; }
+
+  /* Grafik batang */
+  .bar-row { margin-bottom: 8px; break-inside: avoid; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 8.5pt; margin-bottom: 3px; }
+  .bar-head small { font-weight: 500; }
+  .bv { font-weight: 800; white-space: nowrap; }
+  .track { height: 9px; border: 1.5px solid #000; border-radius: 3px; background: #fff; overflow: hidden; }
+  .fill { height: 100%; }
+  .fill.hijau { background: #15803d; }
+  .fill.merah { background: #dc2626; }
+
+  /* ===== TABEL: semua garis 1px solid #000 ===== */
+  table { width: 100%; border-collapse: collapse; table-layout: auto; margin-bottom: 8px; }
+  th, td { border: 1px solid #000; padding: 3px 5px; font-size: 8pt; line-height: 1.3;
+    vertical-align: middle; text-align: left; color: #0f172a; background: #fff; }
+  th.tt { background: #1d4ed8; color: #fff; font-size: 9.5pt; font-weight: 700; text-align: left; padding: 5px 8px; }
+  thead th:not(.tt) { background: #dbeafe; font-weight: 700; text-align: center; }
+  tfoot td { background: #dbeafe; font-weight: 800; }
+  td.r { text-align: right; white-space: nowrap; }
+  td.c { text-align: center; }
+  td.l { text-align: left; }
+  td.b { font-weight: 700; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .kosong { text-align: center; color: #475569; padding: 10px; }
+
+  .footer-note { border: 1px solid #000; border-radius: 4px; padding: 5px 8px; font-size: 8pt; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+  <div class="identity">
+    <div class="tile">${ic(IKON.truk, 20, '#ffffff')}</div>
+    <div class="identity-main">
+      <h1>${e(a.nama_armada)}</h1>
+      <div class="meta">
+        <span class="badge">${e(a.plat_nomor)}</span>
+        <span class="sopir">${ic(IKON.user, 11, '#0f172a')} Sopir Tetap: <b>${e(a.nama_sopir || '-')}</b></span>
+      </div>
+    </div>
+    <div class="period">
+      <div class="lbl">Periode Laporan</div>
+      <div class="val">${e(labelPeriode.value)}</div>
+    </div>
+  </div>
+
+  <div class="money">
+    <div class="mc mc-in">
+      <div class="mc-head"><span class="mc-ico">${ic(IKON.dompet, 13, '#ffffff')}</span><span class="mc-lbl">Pemasukan</span></div>
+      <div class="mc-val">${rp(r.ongkos)}</div>
+      <div class="mc-sub">Ongkos mobil dari ${r.trip} perjalanan</div>
+    </div>
+    <div class="mc mc-out">
+      <div class="mc-head"><span class="mc-ico">${ic(IKON.keluar, 13, '#ffffff')}</span><span class="mc-lbl">Pengeluaran</span></div>
+      <div class="mc-val">${rp(r.pengeluaran)}</div>
+      <div class="mc-sub">Uang Jalan <b>${rp(r.uj)}</b><br>Biaya Servis <b>${rp(r.servis)}</b></div>
+    </div>
+    <div class="mc ${negatif ? 'mc-neg' : 'mc-net'}">
+      <div class="mc-head"><span class="mc-ico">${ic(IKON.kartu, 13, '#ffffff')}</span><span class="mc-lbl">Pendapatan Bersih</span></div>
+      <div class="mc-val">${rp(r.bersih)}</div>
+      <div class="mc-sub">${negatif ? 'Pengeluaran lebih besar dari pemasukan' : 'Margin ' + r.margin + '% dari pemasukan'}</div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="sc">
+      <div class="sc-head"><span class="sc-ico">${ic(IKON.pin, 11, '#ffffff')}</span><span class="sc-lbl">Total Perjalanan</span></div>
+      <div class="sc-val">${r.trip} Ritase</div>
+    </div>
+    <div class="sc">
+      <div class="sc-head"><span class="sc-ico">${ic(IKON.kubus, 11, '#ffffff')}</span><span class="sc-lbl">Total Tonase</span></div>
+      <div class="sc-val">${formatNumber(r.tonase) || 0} Kg</div>
+    </div>
+    <div class="sc">
+      <div class="sc-head"><span class="sc-ico">${ic(IKON.kunci, 11, '#ffffff')}</span><span class="sc-lbl">Jumlah Servis</span></div>
+      <div class="sc-val">${r.jumlahServis} Servis</div>
+    </div>
+    <div class="sc sc-green">
+      <div class="sc-head"><span class="sc-ico">${ic(IKON.grafik, 11, '#ffffff')}</span><span class="sc-lbl">Pendapatan Sebelum Servis</span></div>
+      <div class="sc-val">${rp(r.pendTrip)}</div>
+      <div class="sc-sub">Ongkos Dikurangi Uang Jalan</div>
+    </div>
+  </div>
+
+  <div class="breakdown">
+    <div class="panel">
+      <div class="panel-title">Cara Menghitung Pendapatan Bersih</div>
+      <div class="flow-row">
+        <span class="op plus"></span>
+        <div class="flow-text"><span class="flow-name">Ongkos Mobil</span><small>${r.trip} Perjalanan</small></div>
+        <span class="flow-val">${rp(r.ongkos)}</span>
+      </div>
+      <div class="flow-row strong">
+        <span class="op minus"></span>
+        <div class="flow-text"><span class="flow-name">Uang Jalan</span><small>Diberikan ke sopir</small></div>
+        <span class="flow-val">${rp(r.uj)}</span>
+      </div>
+      <div class="flow-row">
+        <span class="op eq"></span>
+        <div class="flow-text"><span class="flow-name">Pendapatan Perjalanan</span><small>Sama dengan total di History Mobil</small></div>
+        <span class="flow-val">${rp(r.pendTrip)}</span>
+      </div>
+      <div class="flow-row strong">
+        <span class="op minus"></span>
+        <div class="flow-text"><span class="flow-name">Biaya Servis</span><small>Barang ${rp(r.servisBarang)} + jasa ${rp(r.servisJasa)}</small></div>
+        <span class="flow-val">${rp(r.servis)}</span>
+      </div>
+      <div class="flow-row total last ${negatif ? 'neg' : ''}">
+        <span class="op eq"></span>
+        <div class="flow-text"><span class="flow-name">Pendapatan Bersih</span><small>Setelah uang jalan dan servis</small></div>
+        <span class="flow-val">${rp(r.bersih)}</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Pendapatan per Muatan</div>
+      ${bars(perMuatan.value, 'hijau', 'Ritase')}
+      ${perMuatan.value.length ? '<p class="panel-note">Ongkos dikurangi uang jalan, sebelum biaya servis.</p>' : ''}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Uang jalan per sumber</div>
+      ${bars(perSumber.value, 'merah', 'Ritase')}
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Biaya servis per kategori</div>
+      ${bars(perKategori.value, 'merah', 'Servis')}
+    </div>
+  </div>
+
+  ${tabel(
+      `Rekap per Bulan ${e(a.nama_armada)} · ${e(a.plat_nomor)}`, 7,
+      ['Bulan', 'Perjalanan', 'Servis', 'Pemasukan', 'Uang Jalan', 'Biaya Servis', 'Pendapatan Bersih'],
+      rekapRows, rekapTotal
+  )}
+
+  ${tabel(
+      `Rincian Perjalanan · ${e(labelPeriode.value)}`, 11,
+      ['No', 'Tanggal', 'Sopir', 'Rute', 'Muatan', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'],
+      perjalananRows, perjalananTotal
+  )}
+
+  ${tabel(
+      `Rincian Servis · ${e(labelPeriode.value)}`, 9,
+      ['No', 'Tanggal', 'Sopir', 'Kategori', 'Deskripsi &amp; perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
+      servisRows, servisTotal
+  )}
+
+  <div class="footer-note">
+    Laporan ini otomatis menggabungkan History Mobil dan Rekap Servis berdasarkan plat nomor yang sama.
+    Pendapatan bersih = ongkos mobil − uang jalan − biaya servis.
+  </div>
+
+</body>
+</html>`;
+
+    // Cetak lewat iframe tersembunyi: terisolasi dari CSS aplikasi
+    const lama = document.getElementById('print-frame');
+    if (lama) lama.remove();
+
+    const frame = document.createElement('iframe');
+    frame.id = 'print-frame';
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(frame);
+
+    const win = frame.contentWindow;
+    const doc = win.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    // Tunggu font termuat sebelum dialog cetak dibuka
+    try { await win.document.fonts.ready; } catch (_) { /* abaikan */ }
+    setTimeout(() => {
+        win.focus();
+        win.print();
+        setTimeout(() => frame.remove(), 1000);
+    }, 300);
 };
 
 const exportCsv = () => {
@@ -853,376 +1226,384 @@ const exportCsv = () => {
 
 <!-- Saat dicetak: sembunyikan sidebar -->
 <style>
-@media print {
-    /* 1. Setup Halaman dan Margin */
-    @page {
-        size: landscape;
-        margin: 0.8cm;
-    }
-
-    /* 2. Reset Total untuk Cetak (Hapus Margin/Padding Web) */
-    html, body, main, .container, .mx-auto, .max-w-7xl, .p-4, .p-6, .px-4, div {
-        height: auto !important;
-        min-height: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background-color: #ffffff !important;
-    }
-
-    /* 3. Reset Global Warna & Border Hitam Pekat */
-    * {
-        color: #000000 !important;
-        background: transparent !important;
-        background-color: transparent !important;
-        box-shadow: none !important;
-        text-shadow: none !important;
-        -webkit-print-color-adjust: exact !important; 
-        print-color-adjust: exact !important;
-        box-sizing: border-box !important;
-    }
-
-    /* 4. MENGHILANGKAN HALAMAN KOSONG */
-    .card-summary, .rounded-xl, div[class*="card"] {
-        width: 100% !important;
-        margin: 0 0 10px 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        background: transparent !important;
-        break-inside: auto !important;
-        page-break-inside: auto !important;
-    }
-
-    /* 5. Pengaturan Tabel Agar Rapat dan Sejajar */
-    table {
-        border-collapse: collapse !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin-bottom: 12px !important;
-        page-break-inside: auto !important;
-    }
-
-    tr {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-    
-    thead { display: table-header-group !important; }
-    tfoot { display: table-row-group !important; }
-    
-    table, th, td {
-        border: 1px solid #000000 !important;
-        word-wrap: break-word !important; 
-    }
-    
-    th, td {
-        padding: 4px 6px !important;
-        font-size: 9pt !important;
-    }
-
-    /* KUNCI PERUBAHAN: Membuat Judul Tabel (Header) Rata Tengah */
-    th {
-        text-align: center !important;
-        vertical-align: middle !important;
-    }
-
-    /* 6. Hilangkan pembungkus scroll */
-    .overflow-x-auto, 
-    .table-responsive, 
-    .overflow-auto {
-        overflow: visible !important;
-        overflow-x: visible !important;
-    }
-
-    /* 7. Format Badge / Label */
-    .badge, .bg-blue-100, .rounded-full {
-        background-color: transparent !important;
-        border: none !important;
-        padding: 0 !important;
-        color: #000000 !important;
-        font-weight: bold !important;
-    }
-
-    /* 8. Sembunyikan Tombol, Navigasi, dan Elemen Web Lainnya */
-    .no-print, button, .navbar, nav, footer, .header-controls {
-        display: none !important;
-    }
-
-    /* ===== RAPIKAN & BERIKAN KOTAK PADA BAGIAN RINGKASAN ===== */
-    .page-container { font-size: 9pt !important; }
-
-    /* Header */
-    .page-header { margin: 0 0 8px !important; }
-    .header-text h1 { font-size: 16pt !important; margin: 0 0 2px !important; }
-    .header-text p { font-size: 9pt !important; margin: 0 !important; }
-
-    /* Identitas armada */
-    .identity-card {
-        display: flex !important; align-items: center !important; gap: 12px !important;
-        border: 1px solid #000 !important; border-radius: 6px !important;
-        padding: 8px 12px !important; margin: 0 0 8px !important;
-        break-inside: avoid !important;
-    }
-    .identity-tile {
-        width: 34px !important; height: 34px !important; flex: none !important;
-        display: flex !important; align-items: center !important; justify-content: center !important;
-        border: 1px solid #000 !important; border-radius: 8px !important;
-    }
-    .ico-lg { width: 20px !important; height: 20px !important; }
-    .identity-main { flex: 1 !important; width: auto !important; min-width: 0 !important; }
-    .identity-main h2 { font-size: 13pt !important; margin: 0 0 4px !important; }
-    .identity-meta { display: flex !important; align-items: center !important; gap: 10px !important; }
-    .identity-card .badge-nopol {
-        border: 1px solid #000 !important; border-radius: 4px !important;
-        padding: 1px 8px !important; font-size: 9pt !important;
-    }
-    .identity-sopir { display: inline-flex !important; align-items: center !important; gap: 4px !important; font-size: 9pt !important; }
-    .identity-period {
-        width: auto !important; flex: none !important; text-align: right !important;
-        border-left: 1px solid #000 !important; border-radius: 0 !important;
-        padding: 0 0 0 12px !important;
-    }
-    .identity-period-label { font-size: 8pt !important; }
-    .identity-period strong { font-size: 10pt !important; }
-
-    /* Tiga kartu keuangan (Pemasukan, Pengeluaran, Pendapatan Bersih) */
-    .money-grid {
-        display: grid !important; grid-template-columns: repeat(3, 1fr) !important;
-        gap: 8px !important; margin: 0 0 8px !important;
-    }
-    
-    /* MEMBUAT SEMUA KARTU KEUANGAN MEMILIKI KOTAK */
-    div.money-card {
-        width: auto !important; padding: 8px 10px !important; margin: 0 !important;
-        border: 1px solid #000000 !important; /* INI KUNCI AGAR BERBINGKAI KOTAK */
-        border-radius: 6px !important; 
-        display: flex !important; flex-direction: column !important;
-        gap: 3px !important; break-inside: avoid !important;
-        background-color: #ffffff !important;
-    }
-    
-    /* Khusus kotak Pendapatan Bersih dibikin lebih tebal */
-    div.money-card.money-net { border: 2px solid #000000 !important; }
-    
-    .money-value { font-size: 14pt !important; font-weight: bold !important; }
-    .money-lines { display: flex !important; flex-direction: column !important; gap: 1px !important; font-size: 8pt !important; }
-    .stat-label { font-size: 10pt !important; }   /* ← DIPERBESAR dari 8pt */
-    .stat-sub { font-size: 7.5pt !important; }
-
-    /* Ikon pada kartu: kecil, garis hitam */
-    .card-head { display: flex !important; align-items: center !important; gap: 6px !important; }
-    .card-ico {
-        width: 18px !important; height: 18px !important; flex: none !important;
-        display: flex !important; align-items: center !important; justify-content: center !important;
-        border: 1px solid #000 !important; border-radius: 5px !important;
-    }
-    .card-ico svg { width: 11px !important; height: 11px !important; }
-
-    /* Angka pendukung (Total perjalanan, Total tonase, Jumlah servis, dll) */
-    .stats-grid {
-        display: grid !important; grid-template-columns: repeat(4, 1fr) !important;
-        gap: 8px !important; margin: 0 0 8px !important;
-    }
-    
-    /* MEMBUAT SEMUA KARTU STATISTIK KECIL MEMILIKI KOTAK */
-    div.stat-card {
-        width: auto !important; padding: 6px 10px !important; margin: 0 !important;
-        border: 1px solid #000000 !important; /* INI KUNCI AGAR BERBINGKAI KOTAK */
-        border-radius: 6px !important; 
-        display: flex !important; flex-direction: column !important;
-        gap: 2px !important; break-inside: avoid !important;
-        background-color: #ffffff !important;
-    }
-    .stat-value { font-size: 11pt !important; font-weight: bold !important; }
-
-    /* Panel rincian: 2 kolom berbingkai */
-    .breakdown-grid {
-        display: grid !important; grid-template-columns: repeat(2, 1fr) !important;
-        gap: 8px !important; margin: 0 0 10px !important;
-    }
-    .panel {
-        width: auto !important; padding: 8px 12px !important; margin: 0 !important;
-        border: 1px solid #000 !important; border-radius: 6px !important;
-        break-inside: avoid !important; page-break-inside: avoid !important;
-        background-color: #ffffff !important;
-    }
-    .panel-title {
-        font-size: 10pt !important; margin: 0 0 6px !important;
-        padding: 0 0 0 6px !important; border-left: 3px solid #000 !important;
-    }
-    .panel-note { margin: 6px 0 0 !important; font-size: 7.5pt !important; }
-    .panel-empty { font-size: 8.5pt !important; }
-
-
-    /* Cara menghitung pendapatan bersih */
-    .flow { display: flex !important; flex-direction: column !important; }
-    .flow-row {
-        display: flex !important; align-items: center !important; gap: 8px !important;
-        width: auto !important; padding: 6px 2px !important; margin: 0 !important;
-        border: none !important;
-        border-bottom: 1px solid #000 !important; /* Garis seragam 1px hitam pekat */
-        border-radius: 0 !important;
-    }
-    .flow-row:last-child { border-bottom: none !important; }
-    .flow-row:nth-child(2),
-    .flow-row:nth-child(4) {
-        border-bottom: 2px solid #000 !important;
-    }
-
-    .flow-op {
-        width: 18px !important; height: 18px !important; flex: none !important;
-        display: flex !important; align-items: center !important; justify-content: center !important;
-        border: 1px solid #000 !important; border-radius: 50% !important;
-        font-size: 9pt !important; font-weight: 800 !important; padding: 0 !important;
-    }
-    .flow-text { flex: 1 !important; min-width: 0 !important; }
-    .flow-name { display: block !important; font-size: 9pt !important; font-weight: 700 !important; }
-    .flow-text small { font-size: 7.5pt !important; }
-    .flow-val { font-size: 9.5pt !important; white-space: nowrap !important; }
-    .flow-row.subtotal {
-        border-top: none !important;
-        border-bottom: 1px solid #000 !important;
-    }
-    .flow-row.total {
-        border: none !important; 
-        border-bottom: 1px solid #000 !important; /* Disamakan 1px */
-        border-radius: 0 !important;
-        padding: 6px 2px !important; margin-top: 0 !important;
-    }
-    .flow-row.total .flow-val { font-size: 11pt !important; }
-
-    /* ===== GRAFIK BATANG: Garis panjang-pendek berdasarkan proporsi nilai ===== */
-    .bar-list { display: flex !important; flex-direction: column !important; gap: 7px !important; }
-    .bar-row { width: auto !important; }
-    .bar-head { 
-        display: flex !important; justify-content: space-between !important; gap: 8px !important; 
-        margin: 0 0 3px !important; font-size: 8.5pt !important; 
-    }
-    .bar-val { white-space: nowrap !important; font-weight: bold !important; }
-    .bar-track {
-        display: block !important; width: 100% !important; height: 4px !important;
-        border: 1px solid #000000 !important; border-radius: 2px !important; 
-        overflow: hidden !important; background: #f5f5f5 !important;
-    }
-    .bar-fill {
-        display: block !important; height: 100% !important;
-        background: #1d4ed8 !important; border: none !important; border-radius: 1px !important;
-        transition: width 0.3s ease !important;
-    }
-
-    /* Catatan bawah */
-    .footer-note {
-        display: flex !important; align-items: center !important; gap: 6px !important;
-        width: auto !important; padding: 5px 8px !important; margin: 0 !important;
-        border: 1px solid #888 !important; border-radius: 4px !important; font-size: 8pt !important;
-    }
-    .footer-note .ico, .identity-sopir .ico { width: 12px !important; height: 12px !important; }
-
-    /* Opsional: mulai tabel di halaman baru supaya ringkasan utuh dalam 1 halaman */
-    .main-card { break-before: page !important; page-break-before: always !important; } 
-       
-    
-    /* ===== WARNA PADA KARTU PEMASUKAN, PENGELUARAN, PENDAPATAN BERSIH (SAAT CETAK) ===== */
-
-    /* Pemasukan = biru, teks putih */
-    .money-grid > .money-card:first-child,
-    .money-grid > .money-card:first-child * {
-        color: #ffffff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-    .money-grid > .money-card:first-child {
-        background-color: #1d4ed8 !important;
-        border: 1px solid #1d4ed8 !important;
-    }
-
-    /* Pengeluaran = merah, teks putih */
-    .money-grid > .money-card.money-out,
-    .money-grid > .money-card.money-out * {
-        color: #ffffff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-    .money-grid > .money-card.money-out {
-        background-color: #dc2626 !important;
-        border: 1px solid #dc2626 !important;
-    }
-
-    /* Pendapatan Bersih = hijau, teks putih (merah jika minus) */
-    .money-grid > .money-card.money-net,
-    .money-grid > .money-card.money-net * {
-        color: #ffffff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-    .money-grid > .money-card.money-net {
-        background-color: #15803d !important;
-        border: 2px solid #15803d !important;
-    }
-    .money-grid > .money-card.money-net.negatif {
-        background-color: #be123c !important;
-        border: 2px solid #be123c !important;
-    }
-
-    /* Kotak ikon di dalam kartu: transparan putih, garis putih */
-    .money-grid > .money-card .card-ico {
-        background-color: rgba(255, 255, 255, 0.2) !important;
-        border: 1px solid #ffffff !important;
-    }
-    .money-grid > .money-card .card-ico svg {
-        stroke: #ffffff !important;
-    }
-    
-    /* ===== PENGELUARAN: rincian Uang Jalan & Biaya Servis (SAAT CETAK) ===== */
-    .money-grid > .money-card.money-out .money-lines {
-        background: transparent !important;
-        background-color: transparent !important;
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 2px !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        font-size: 8pt !important;
-    }
-    .money-grid > .money-card.money-out .money-lines span,
-    .money-grid > .money-card.money-out .money-lines b {
-        background: transparent !important;
-        background-color: transparent !important;
-        color: #ffffff !important;
-    }
-    .money-grid > .money-card.money-out .money-lines b {
-        font-weight: bold !important;
-        margin-left: 4px !important;
-    }
-
-    /* ===== JUDUL TABEL 3 TABEL BAWAH: WARNA BIRU DENGAN TEKS PUTIH ===== */
-    /* Target thead dari tabel Pendapatan per Muatan, Uang jalan per sumber, Biaya servis */
-    .table-wrapper .history-table thead tr th {
-        background: #1d4ed8 !important;
-        background-color: #1d4ed8 !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-        border: 2px solid #000000 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-    
-    /* ===== BARIS TOTAL TABEL: latar biru, teks putih (SAAT CETAK) ===== */
-    .table-wrapper .history-table tfoot tr td {
-        background: #1d4ed8 !important;
-        background-color: #1d4ed8 !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-        border: 2px solid #000000 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-    
+@page {
+  size: A4 landscape;
+  margin: 8mm;
 }
 
+@media print {
+
+  /* Sembunyikan seluruh aplikasi (sidebar, navbar, dll) */
+  body > *:not(#print-area) {
+    display: none !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  #print-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+  }
+
+  /* Warna tetap tercetak, animasi & efek layar dimatikan */
+  #print-area,
+  #print-area * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    background-image: none !important;
+  }
+
+  #print-area .page-container {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    font-size: 9pt !important;
+    color: #0f172a !important;
+  }
+
+  /* Elemen interaktif tidak ikut tercetak */
+  #print-area .no-print,
+  #print-area .filter-bar,
+  #print-area .header-actions,
+  #print-area button {
+    display: none !important;
+  }
+
+  /* Header */
+  #print-area .header-text h1 {
+    font-size: 14pt !important;
+    margin: 0 0 2px !important;
+    color: #0f172a !important;
+    background: none !important;
+    -webkit-text-fill-color: #0f172a !important;
+  }
+  #print-area .header-text p {
+    font-size: 9pt !important;
+    color: #334155 !important;
+  }
+  #print-area .page-header {
+    display: block !important;
+    margin: 0 0 8px !important;
+  }
+
+  /* Identitas armada */
+  #print-area .identity-card {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 8px 12px !important;
+    margin: 0 0 8px !important;
+    background-color: #dbeafe !important;
+    color: #0f172a !important;
+    border: 1.5px solid #1e3a8a !important;
+    border-radius: 6px !important;
+    break-inside: avoid !important;
+  }
+  #print-area .identity-tile {
+    width: 34px !important;
+    height: 34px !important;
+    flex: none !important;
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #1e3a8a !important;
+    border-radius: 8px !important;
+  }
+  #print-area .identity-tile svg {
+    width: 20px !important;
+    height: 20px !important;
+    stroke: #ffffff !important;
+  }
+  #print-area .identity-main { flex: 1 !important; min-width: 0 !important; }
+  #print-area .identity-main h2 {
+    font-size: 13pt !important;
+    margin: 0 0 3px !important;
+    color: #0f172a !important;
+  }
+  #print-area .identity-meta { display: flex !important; align-items: center !important; gap: 10px !important; }
+  #print-area .badge-nopol {
+    background-color: #ffffff !important;
+    color: #1e3a8a !important;
+    border: 1.5px solid #1e3a8a !important;
+    border-radius: 4px !important;
+    padding: 1px 8px !important;
+    font-size: 9pt !important;
+  }
+  #print-area .identity-sopir { font-size: 9pt !important; opacity: 1 !important; }
+  #print-area .identity-period {
+    flex: none !important;
+    background: none !important;
+    border: none !important;
+    border-left: 1.5px solid #1e3a8a !important;
+    border-radius: 0 !important;
+    padding: 0 0 0 12px !important;
+    text-align: right !important;
+    color: #0f172a !important;
+  }
+  #print-area .identity-period strong { font-size: 10pt !important; }
+
+  /* Tiga kartu keuangan */
+  #print-area .money-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 0 0 8px !important;
+  }
+  #print-area .money-card {
+    padding: 7px 10px !important;
+    margin: 0 !important;
+    border: 1.5px solid #000000 !important;
+    border-radius: 6px !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    break-inside: avoid !important;
+  }
+  #print-area .money-grid > .money-card:first-child {
+    background-color: #1d4ed8 !important;
+    border-color: #1e3a8a !important;
+    color: #ffffff !important;
+  }
+  #print-area .money-card.money-out {
+    background-color: #dc2626 !important;
+    border-color: #991b1b !important;
+    color: #ffffff !important;
+  }
+  #print-area .money-card.money-net {
+    background-color: #15803d !important;
+    border-color: #14532d !important;
+    color: #ffffff !important;
+  }
+  #print-area .money-card.money-net.negatif {
+    background-color: #be123c !important;
+    border-color: #881337 !important;
+  }
+  #print-area .money-card * { color: inherit !important; }
+  #print-area .money-value { font-size: 13pt !important; font-weight: 800 !important; }
+  #print-area .money-lines { font-size: 8pt !important; }
+
+  /* Kartu angka pendukung: 4 kolom */
+  #print-area .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 0 0 8px !important;
+  }
+  #print-area .stat-card {
+    padding: 6px 10px !important;
+    margin: 0 !important;
+    background-color: #dbeafe !important;
+    border: 1.5px solid #1e3a8a !important;
+    border-radius: 6px !important;
+    color: #0f172a !important;
+    break-inside: avoid !important;
+  }
+  #print-area .stats-grid > .stat-card:nth-child(4) {
+    background-color: #dcfce7 !important;
+    border-color: #14532d !important;
+  }
+  #print-area .stat-label { font-size: 9.5pt !important; font-weight: 700 !important; }
+  #print-area .stat-value { font-size: 11pt !important; font-weight: 800 !important; color: #1e3a8a !important; }
+  #print-area .stats-grid > .stat-card:nth-child(4) .stat-value { color: #15803d !important; }
+  #print-area .stat-sub { font-size: 7.5pt !important; }
+  #print-area .card-ico {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    border-radius: 5px !important;
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    border: 1px solid #1e3a8a !important;
+  }
+  #print-area .card-ico svg { width: 11px !important; height: 11px !important; }
+  #print-area .money-card .card-ico {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    border-color: #ffffff !important;
+  }
+
+  /* Panel rincian: 2 kolom */
+  #print-area .breakdown-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 0 0 8px !important;
+  }
+  #print-area .panel {
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    background-color: #ffffff !important;
+    border: 1.5px solid #000000 !important;
+    border-radius: 6px !important;
+    break-inside: avoid !important;
+  }
+  #print-area .panel-title {
+    font-size: 10pt !important;
+    font-weight: 800 !important;
+    margin: 0 0 6px !important;
+    padding: 0 0 0 8px !important;
+    border-left: 4px solid #000000 !important;
+    color: #000000 !important;
+  }
+  #print-area .panel-note { font-size: 7.5pt !important; margin: 6px 0 0 !important; }
+  #print-area .panel-empty { font-size: 8.5pt !important; }
+
+  /* Alur perhitungan */
+  #print-area .flow-row {
+    padding: 5px 2px !important;
+    margin: 0 !important;
+    background: none !important;
+    border: none !important;
+    border-bottom: 1px solid #000000 !important;
+    border-radius: 0 !important;
+  }
+  #print-area .flow-row:last-child { border-bottom: none !important; }
+  #print-area .flow-row:nth-child(2),
+  #print-area .flow-row:nth-child(4) { border-bottom: 2px solid #000000 !important; }
+  #print-area .flow-op {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 1px solid #000000 !important;
+    border-radius: 50% !important;
+    font-size: 9pt !important;
+    font-weight: 800 !important;
+  }
+  /* Simbol + − = pakai teks, bukan garis CSS dari layar */
+  #print-area .flow-op::before,
+  #print-area .flow-op::after { content: none !important; display: none !important; }
+  #print-area .flow-name { font-size: 9pt !important; font-weight: 700 !important; display: block !important; }
+  #print-area .flow-text small { font-size: 7.5pt !important; }
+  #print-area .flow-val { font-size: 9.5pt !important; font-weight: 800 !important; color: #000000 !important; white-space: nowrap !important; }
+  #print-area .flow-row.total .flow-val { font-size: 11pt !important; }
+
+  /* Grafik batang */
+  #print-area .bar-head { font-size: 8.5pt !important; margin: 0 0 3px !important; }
+  #print-area .bar-val { font-weight: 800 !important; color: #000000 !important; white-space: nowrap !important; }
+  #print-area .bar-track {
+    height: 9px !important;
+    border: 1.5px solid #000000 !important;
+    border-radius: 3px !important;
+    background-color: #ffffff !important;
+    overflow: hidden !important;
+  }
+  #print-area .bar-fill { height: 100% !important; background-color: #1d4ed8 !important; }
+  #print-area .breakdown-grid > .panel:nth-child(2) .bar-fill { background-color: #15803d !important; }
+  #print-area .breakdown-grid > .panel:nth-child(3) .bar-fill,
+  #print-area .breakdown-grid > .panel:nth-child(4) .bar-fill { background-color: #dc2626 !important; }
+
+  /* Catatan bawah */
+  #print-area .footer-note {
+    padding: 5px 8px !important;
+    margin: 0 0 8px !important;
+    background: #ffffff !important;
+    border: 1px solid #000000 !important;
+    border-radius: 4px !important;
+    font-size: 8pt !important;
+    color: #000000 !important;
+    break-inside: avoid !important;
+  }
+
+  /* Tabel */
+  #print-area .main-card {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+  #print-area .table-wrapper {
+    border: 1px solid #000000 !important;
+    border-radius: 0 !important;
+    background-color: #ffffff !important;
+    margin: 0 0 8px !important;
+    overflow: visible !important;
+    break-inside: auto !important;
+  }
+  #print-area .table-title {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    font-size: 9.5pt !important;
+    font-weight: 700 !important;
+    padding: 5px 8px !important;
+    border-bottom: 1px solid #000000 !important;
+    break-after: avoid !important;
+  }
+  #print-area .table-responsive { overflow: visible !important; width: 100% !important; }
+  #print-area .history-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    margin: 0 !important;
+  }
+  #print-area .history-table th,
+  #print-area .history-table td {
+    border: 1px solid #000000 !important;
+    padding: 3px 5px !important;
+    font-size: 8pt !important;
+    line-height: 1.3 !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    text-align: left !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+  #print-area .history-table thead th {
+    background-color: #dbeafe !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+  }
+  #print-area .history-table tfoot td {
+    background-color: #dbeafe !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+  #print-area .history-table td.num {
+    text-align: right !important;
+    white-space: nowrap !important;
+  }
+  #print-area .history-table .chip,
+  #print-area .history-table .badge-nopol {
+    background: none !important;
+    border: none !important;
+    padding: 0 !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+  }
+  #print-area .history-table thead { display: table-header-group !important; }
+  #print-area .history-table tr { break-inside: avoid !important; }
+}
+
+
+
+
+
 </style>
+
+
+
 
 <style scoped>
 
@@ -1424,17 +1805,7 @@ const exportCsv = () => {
     .money-value { font-size: 1.35rem; }
 }
 
-/* Cetak */
-@media print {
-    .no-print { display: none !important; }
-    .page-container { max-width: none !important; width: 100% !important; padding: 0 !important; background: #fff !important; }
-    .identity-card, .money-net, .flow-row, .flow-op, .table-title, .history-table thead th, .history-table tfoot td, .bar-fill {
-        -webkit-print-color-adjust: exact; print-color-adjust: exact;
-    }
-    .identity-card { box-shadow: none; }
-    .history-table, .history-table.table-bulan { min-width: 0; }
-    .main-card, .panel, .stat-card, .money-card, .table-wrapper { box-shadow: none; break-inside: avoid; }
-}
+
 
 
 
@@ -1563,12 +1934,7 @@ const exportCsv = () => {
 .chip { background: #dbeafe; color: var(--brand-deep); }
 
 /* Warna latar ikut tercetak */
-@media print {
-    .money-card, .stat-card, .panel, .history-table td, .bar-track {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
-}
+
 /* Sumber uang jalan = hitam pekat */
 .history-table tbody td.col-sumber {
     color: #000;
@@ -1974,422 +2340,7 @@ const exportCsv = () => {
         transform: none !important;
     }
 }
-/* =====================================================================
-   PERBAIKAN WARNA CETAK (TARUH PALING AKHIR)
-   - Spesifisitas tinggi (diawali .page-container)
-   - Warna dobel: background-color + inset box-shadow, supaya tetap
-     tercetak walau "Background graphics" di dialog cetak mati
-   ===================================================================== */
-@media print {
 
-    .page-container,
-    .page-container * {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-
-    /* ---------- Pemasukan = biru ---------- */
-    .page-container .money-grid > div.money-card:first-child {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        border: 1px solid #1d4ed8 !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-    }
-
-    /* ---------- Pengeluaran = merah ---------- */
-    .page-container .money-grid > div.money-card.money-out {
-        background-color: #dc2626 !important;
-        background-image: none !important;
-        border: 1px solid #dc2626 !important;
-        box-shadow: inset 0 0 0 1000px #dc2626 !important;
-    }
-
-    /* ---------- Pendapatan Bersih = hijau ---------- */
-    .page-container .money-grid > div.money-card.money-net {
-        background-color: #15803d !important;
-        background-image: none !important;
-        border: 2px solid #15803d !important;
-        box-shadow: inset 0 0 0 1000px #15803d !important;
-    }
-    .page-container .money-grid > div.money-card.money-net.negatif {
-        background-color: #be123c !important;
-        border-color: #be123c !important;
-        box-shadow: inset 0 0 0 1000px #be123c !important;
-    }
-
-    /* Semua teks & ikon di dalam 3 kartu = putih */
-    .page-container .money-grid > div.money-card,
-    .page-container .money-grid > div.money-card *,
-    .page-container .money-grid > div.money-card .money-lines span,
-    .page-container .money-grid > div.money-card .money-lines b {
-        color: #ffffff !important;
-        background-color: transparent !important;
-        box-shadow: none !important;
-    }
-
-    /* Kotak ikon: transparan putih, garis putih */
-    .page-container .money-grid > div.money-card .card-ico {
-        background-color: rgba(255, 255, 255, 0.25) !important;
-        border: 1px solid #ffffff !important;
-    }
-    .page-container .money-grid > div.money-card .card-ico svg {
-        stroke: #ffffff !important;
-        color: #ffffff !important;
-    }
-
-    /* ---------- Judul kolom 3 tabel = biru, teks putih ---------- */
-    .page-container .table-wrapper .history-table thead tr th {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        color: #ffffff !important;
-        border: 1px solid #000000 !important;
-    }
-
-    /* ---------- Baris total tabel = biru, teks putih ---------- */
-    .page-container .table-wrapper .history-table tfoot tr td {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        color: #ffffff !important;
-        border: 1px solid #000000 !important;
-    }
-
-    /* ---------- Batang grafik ---------- */
-    .page-container .bar-fill {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-    }
-}
-/* =====================================================================
-   PERBAIKAN GARIS & KERAPIAN CETAK (TARUH PALING AKHIR)
-   ===================================================================== */
-@media print {
-
-    /* ---------- Dasar halaman: jangan ada yang terpotong ---------- */
-    .page-container {
-        overflow: visible !important;
-        max-width: none !important;
-        font-size: 9pt !important;
-    }
-    .page-container .main-card,
-    .page-container .table-wrapper,
-    .page-container .table-responsive {
-        overflow: visible !important;
-    }
-
-    /* ---------- Identitas armada ---------- */
-    .page-container .identity-card {
-        border: 1.5px solid #000 !important;
-        padding: 8px 12px !important;
-        margin-bottom: 8px !important;
-    }
-    .page-container .identity-tile {
-        border: 1.5px solid #000 !important;
-    }
-    .page-container .identity-card .badge-nopol {
-        border: 1.5px solid #000 !important;
-    }
-    .page-container .identity-period {
-        border-left: 1px solid #000 !important;
-    }
-
-    /* ---------- Tiga kartu keuangan: garis tegas ---------- */
-    .page-container .money-grid {
-        gap: 8px !important;
-        margin-bottom: 8px !important;
-        align-items: stretch !important;
-    }
-    .page-container .money-grid > div.money-card {
-        padding: 7px 10px !important;
-        border-width: 1.5px !important;
-        border-style: solid !important;
-    }
-    .page-container .money-grid > div.money-card:first-child { border-color: #1e3a8a !important; }
-    .page-container .money-grid > div.money-card.money-out   { border-color: #991b1b !important; }
-    .page-container .money-grid > div.money-card.money-net   { border: 1.5px solid #14532d !important; }
-    .page-container .money-grid > div.money-card.money-net.negatif { border-color: #881337 !important; }
-    .page-container .money-value { font-size: 13pt !important; }
-
-    /* ---------- Kartu angka pendukung ---------- */
-    .page-container .stats-grid {
-        gap: 8px !important;
-        margin-bottom: 8px !important;
-        align-items: stretch !important;
-    }
-    .page-container .stats-grid > div.stat-card {
-        border: 1.5px solid #000 !important;
-        padding: 6px 10px !important;
-    }
-    .page-container .stat-card .card-ico {
-        border: 1.5px solid #000 !important;
-    }
-
-    /* ---------- Panel rincian: tinggi sama, garis tegas ---------- */
-    .page-container .breakdown-grid {
-        gap: 8px !important;
-        margin-bottom: 8px !important;
-        align-items: stretch !important;
-    }
-    .page-container .breakdown-grid > .panel {
-        border: 1.5px solid #000 !important;
-        padding: 8px 12px !important;
-    }
-    .page-container .panel-title {
-        border-left: 4px solid #000 !important;
-        font-weight: 800 !important;
-    }
-
-    /* ---------- Cara menghitung pendapatan bersih ---------- */
-    .page-container .flow-row {
-        border: none !important;
-        border-bottom: 1px solid #000 !important;
-        padding: 5px 2px !important;
-    }
-    .page-container .flow-row:nth-child(2),
-    .page-container .flow-row:nth-child(4) {
-        border-bottom: 2px solid #000 !important;
-    }
-    .page-container .flow-row:last-child {
-        border-bottom: none !important;
-    }
-    .page-container .flow-op {
-        border: 1.5px solid #000 !important;
-    }
-
-    /* ---------- Grafik batang: garis jelas, warna sesuai panel ---------- */
-    .page-container .bar-list { gap: 8px !important; }
-    .page-container .bar-track {
-        height: 9px !important;
-        border: 1.5px solid #000 !important;
-        border-radius: 3px !important;
-        background-color: #ffffff !important;
-        box-shadow: none !important;
-        overflow: hidden !important;
-    }
-    .page-container .bar-fill {
-        height: 100% !important;
-        border-radius: 0 !important;
-        background-color: #1d4ed8 !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-    }
-    /* Pendapatan per muatan = hijau */
-    .page-container .breakdown-grid .panel:nth-child(2) .bar-fill {
-        background-color: #15803d !important;
-        box-shadow: inset 0 0 0 1000px #15803d !important;
-    }
-    /* Uang jalan per sumber & biaya servis = merah */
-    .page-container .breakdown-grid .panel:nth-child(3) .bar-fill,
-    .page-container .breakdown-grid .panel:nth-child(4) .bar-fill {
-        background-color: #dc2626 !important;
-        box-shadow: inset 0 0 0 1000px #dc2626 !important;
-    }
-
-    /* ---------- Catatan bawah ---------- */
-    .page-container .footer-note {
-        border: 1px solid #000 !important;
-    }
-
-    /* ---------- Judul tiap tabel: biru, teks putih ---------- */
-    .page-container .table-wrapper {
-        border: 1.5px solid #000 !important;
-        border-radius: 0 !important;
-    }
-    .page-container .table-title {
-        background-color: #1d4ed8 !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        color: #ffffff !important;
-        font-weight: 700 !important;
-        font-size: 10pt !important;
-        padding: 5px 8px !important;
-        border-bottom: 1.5px solid #000 !important;
-    }
-
-    /* ---------- Tabel: semua garis hitam tegas, isi tidak melebar ---------- */
-    .page-container .history-table,
-    .page-container .history-table.table-bulan {
-        border-collapse: collapse !important;
-        width: 100% !important;
-        min-width: 0 !important;
-        margin: 0 !important;
-        table-layout: auto !important;
-    }
-    .page-container .history-table th,
-    .page-container .history-table td {
-        border: 1px solid #000 !important;
-        padding: 4px 6px !important;
-        font-size: 8.5pt !important;
-        white-space: normal !important;
-        word-break: break-word !important;
-        vertical-align: middle !important;
-    }
-    .page-container .history-table td.num {
-        white-space: nowrap !important;
-        text-align: right !important;
-    }
-    .page-container .history-table thead th {
-        border: 1.5px solid #000 !important;
-        text-align: center !important;
-    }
-    .page-container .history-table tfoot td {
-        border: 1px solid #000 !important;
-    }
-    .page-container .history-table tbody td.text-gray:first-child {
-        text-align: center !important;
-        width: 28px !important;
-    }
-
-    /* Baris selang-seling tipis agar mudah dibaca */
-    .page-container .history-table tbody tr:nth-child(even) td {
-        background-color: #f1f5f9 !important;
-    }
-
-    /* Judul tabel diulang di tiap halaman, baris tidak terpotong */
-    .page-container .history-table thead { display: table-header-group !important; }
-    .page-container .history-table tr { break-inside: avoid !important; page-break-inside: avoid !important; }
-}
-/* =====================================================================
-   GARIS 3 TABEL = HITAM PEKAT (TARUH PALING AKHIR)
-   Hanya mengubah warna & tebal garis, style lain tidak disentuh
-   ===================================================================== */
-@media print {
-
-    /* Bingkai luar tiap tabel dan garis di bawah judul tabel */
-    .page-container .main-card .table-wrapper {
-        border-style: solid !important;
-        border-width: 1px !important;
-        border-color: #000000 !important;
-    }
-    .page-container .main-card .table-wrapper .table-title {
-        border-bottom: 1px solid #000000 !important;
-    }
-
-    /* Tabel dan semua selnya */
-    .page-container .main-card .table-wrapper table.history-table {
-        border-collapse: collapse !important;
-        border: 1px solid #000000 !important;
-    }
-    .page-container .main-card .table-wrapper table.history-table th,
-    .page-container .main-card .table-wrapper table.history-table td {
-        border-style: solid !important;
-        border-width: 1px !important;
-        border-color: #000000 !important;
-    }
-
-    /* Judul kolom dan baris total: lebih tebal, tetap hitam */
-    .page-container .main-card .table-wrapper table.history-table thead th,
-    .page-container .main-card .table-wrapper table.history-table tfoot td {
-        border-width: 1px !important;
-        border-color: #000000 !important;
-    }
-
-    /* Pastikan sisi terakhir dan garis bawah baris tidak jadi abu-abu */
-    .page-container .main-card .table-wrapper table.history-table th:last-child,
-    .page-container .main-card .table-wrapper table.history-table td:last-child {
-        border-right: 1px solid #000000 !important;
-    }
-    .page-container .main-card .table-wrapper table.history-table tbody td {
-        border-bottom: 1px solid #000000 !important;
-    }
-}
-/* =====================================================================
-   GARIS SERAGAM 1px HITAM, TANPA GARIS DOBEL (TARUH PALING AKHIR)
-   ===================================================================== */
-@media print {
-
-    /* 1. Bingkai luar: satu garis saja, dipegang oleh table-wrapper */
-    .page-container .main-card .table-wrapper {
-        border: 1px solid #000000 !important;
-    }
-
-    /* 2. Garis tepi tabel sendiri dihapus (supaya tidak dobel dengan bingkai luar) */
-    .page-container .main-card .table-wrapper table.history-table,
-    .page-container .main-card .table-wrapper table.history-table.table-bulan {
-        border: none !important;
-        border-collapse: collapse !important;
-    }
-
-    /* 3. Semua sel: 1px hitam */
-    .page-container .main-card .table-wrapper table.history-table th,
-    .page-container .main-card .table-wrapper table.history-table td,
-    .page-container .main-card .table-wrapper table.history-table thead th,
-    .page-container .main-card .table-wrapper table.history-table tfoot td {
-        border: 1px solid #000000 !important;
-    }
-
-    /* 4. Garis bawah judul tabel: satu garis, dipegang oleh .table-title */
-    .page-container .main-card .table-wrapper .table-title {
-        border-bottom: 1px solid #000000 !important;
-    }
-    .page-container .main-card .table-wrapper table.history-table thead th {
-        border-top: none !important;
-    }
-
-    /* 5. Tepi luar sel dihapus karena sudah ditutup bingkai luar */
-    .page-container .main-card .table-wrapper table.history-table th:first-child,
-    .page-container .main-card .table-wrapper table.history-table td:first-child {
-        border-left: none !important;
-    }
-    .page-container .main-card .table-wrapper table.history-table th:last-child,
-    .page-container .main-card .table-wrapper table.history-table td:last-child {
-        border-right: none !important;
-    }
-    .page-container .main-card .table-wrapper table.history-table tfoot td {
-        border-bottom: none !important;
-    }
-}
-/* =====================================================================
-   DESKRIPSI TABEL PERJALANAN & SERVIS = RATA TENGAH (TARUH PALING AKHIR)
-   ===================================================================== */
-@media print {
-
-    /* Kolom deskripsi (tabel servis, dan kolom yang memakai kelas cell-desc) */
-    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) td.cell-desc {
-        text-align: center !important;
-    }
-
-    /* Kolom rute di tabel perjalanan (sel yang berisi tanda panah asal → tujuan) */
-    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) td:has(.arrow) {
-        text-align: center !important;
-    }
-}
-/* =====================================================================
-   REKAP PER BULAN: KOLOM PERJALANAN & SERVIS = RATA TENGAH (TARUH PALING AKHIR)
-   ===================================================================== */
-@media print {
-    .page-container .main-card .table-wrapper table.history-table.table-bulan tbody td:nth-child(2),
-    .page-container .main-card .table-wrapper table.history-table.table-bulan tbody td:nth-child(3),
-    .page-container .main-card .table-wrapper table.history-table.table-bulan tfoot td:nth-child(2),
-    .page-container .main-card .table-wrapper table.history-table.table-bulan tfoot td:nth-child(3) {
-        text-align: center !important;
-    }
-}
-/* =====================================================================
-   HEADER "No" SATU BARIS (TARUH PALING AKHIR)
-   ===================================================================== */
-@media print {
-    /* Judul kolom pertama: jangan dipatahkan per huruf */
-    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) thead th:first-child {
-        white-space: nowrap !important;
-        word-break: keep-all !important;
-        overflow-wrap: normal !important;
-        width: 34px !important;
-        min-width: 34px !important;
-        padding-left: 4px !important;
-        padding-right: 4px !important;
-    }
-
-    /* Sel nomor urut di bawahnya ikut selebar itu */
-    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tbody td:first-child,
-    .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tfoot td:first-child {
-        width: 34px !important;
-        min-width: 34px !important;
-    }
-}
-/* =====================================================================
-   CARA MENGHITUNG PENDAPATAN BERSIH: EFEK TIMBUL + IKON TEPAT DI TENGAH
-   ===================================================================== */
 @media screen {
 
     /* ---------- Efek timbul pada setiap baris ---------- */
@@ -2473,390 +2424,12 @@ const exportCsv = () => {
         transform: none !important;
     }
 }
-/* =====================================================================
-   WARNA CETAK: KARTU IDENTITAS ARMADA + 4 KARTU STATISTIK
-   Taruh PALING AKHIR di dalam <style scoped> (setelah semua blok @media print)
-   Warna dobel (background-color + inset box-shadow) supaya tetap tercetak
-   walau "Background graphics" di dialog cetak mati.
-   ===================================================================== */
-@media print {
 
-    /* ---------- Identitas armada (Armada 1) = biru muda, garis biru tua ---------- */
-    .page-container .identity-card {
-        background-color: #dbeafe !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #dbeafe !important;
-        border: 1.5px solid #1e3a8a !important;
-    }
-    .page-container .identity-card,
-    .page-container .identity-card .identity-main h2,
-    .page-container .identity-card .identity-sopir,
-    .page-container .identity-card .identity-sopir strong,
-    .page-container .identity-card .identity-period-label,
-    .page-container .identity-card .identity-period strong {
-        color: #0f172a !important;
-        opacity: 1 !important;
-    }
 
-    /* Kotak ikon truk = biru, ikon putih */
-    .page-container .identity-card .identity-tile {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        border: 1.5px solid #1e3a8a !important;
-        color: #ffffff !important;
-    }
-    .page-container .identity-card .identity-tile svg {
-        stroke: #ffffff !important;
-        color: #ffffff !important;
-    }
 
-    /* Plat nomor = putih, garis biru tua */
-    .page-container .identity-card .badge-nopol {
-        background-color: #ffffff !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #ffffff !important;
-        border: 1.5px solid #1e3a8a !important;
-        color: #1e3a8a !important;
-    }
 
-    /* Periode laporan = putih, garis pemisah biru tua */
-    .page-container .identity-card .identity-period {
-        background-color: transparent !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        border-left: 1.5px solid #1e3a8a !important;
-    }
 
-    /* ---------- 3 kartu statistik pertama = biru muda ---------- */
-    .page-container .stats-grid > div.stat-card {
-        background-color: #dbeafe !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #dbeafe !important;
-        border: 1.5px solid #1e3a8a !important;
-    }
-    .page-container .stats-grid > div.stat-card .stat-label,
-    .page-container .stats-grid > div.stat-card .stat-value,
-    .page-container .stats-grid > div.stat-card .stat-sub {
-        color: #0f172a !important;
-        background-color: transparent !important;
-        box-shadow: none !important;
-    }
-    .page-container .stats-grid > div.stat-card .stat-value {
-        color: #1e3a8a !important;
-    }
 
-    /* Kotak ikon kartu statistik = biru, ikon putih */
-    .page-container .stats-grid > div.stat-card .card-ico {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        border: 1.5px solid #1e3a8a !important;
-    }
-    .page-container .stats-grid > div.stat-card .card-ico svg {
-        stroke: #ffffff !important;
-        color: #ffffff !important;
-    }
-
-    /* ---------- Kartu ke-4 (Pendapatan Sebelum Servis) = hijau muda ---------- */
-    .page-container .stats-grid > div.stat-card:nth-child(4) {
-        background-color: #dcfce7 !important;
-        box-shadow: inset 0 0 0 1000px #dcfce7 !important;
-        border: 1.5px solid #14532d !important;
-    }
-    .page-container .stats-grid > div.stat-card:nth-child(4) .stat-value {
-        color: #15803d !important;
-    }
-    .page-container .stats-grid > div.stat-card:nth-child(4) .card-ico {
-        background-color: #15803d !important;
-        box-shadow: inset 0 0 0 1000px #15803d !important;
-        border: 1.5px solid #14532d !important;
-    }
-}
-/* =====================================================================
-   WARNA CETAK: KARTU IDENTITAS ARMADA + 4 KARTU STATISTIK
-   Taruh PALING AKHIR di dalam <style scoped> (setelah semua blok @media print)
-   Warna dobel (background-color + inset box-shadow) supaya tetap tercetak
-   walau "Background graphics" di dialog cetak mati.
-   ===================================================================== */
-@media print {
-
-    /* ---------- Identitas armada (Armada 1) = biru muda, garis biru tua ---------- */
-    .page-container .identity-card {
-        background-color: #dbeafe !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #dbeafe !important;
-        border: 1.5px solid #1e3a8a !important;
-    }
-    .page-container .identity-card,
-    .page-container .identity-card .identity-main h2,
-    .page-container .identity-card .identity-sopir,
-    .page-container .identity-card .identity-sopir strong,
-    .page-container .identity-card .identity-period-label,
-    .page-container .identity-card .identity-period strong {
-        color: #0f172a !important;
-        opacity: 1 !important;
-    }
-
-    /* Kotak ikon truk = biru, ikon putih */
-    .page-container .identity-card .identity-tile {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        border: 1.5px solid #1e3a8a !important;
-        color: #ffffff !important;
-    }
-    .page-container .identity-card .identity-tile {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 34px !important;
-        height: 34px !important;
-        padding: 0 !important;
-    }
-    .page-container .identity-card .identity-tile svg.ico-lg {
-        display: block !important;
-        width: 22px !important;
-        height: 22px !important;
-        background: transparent !important;
-        background-color: transparent !important;
-        box-shadow: none !important;
-        border: none !important;
-        fill: none !important;
-        stroke: #ffffff !important;
-        color: #ffffff !important;
-    }
-    /* Semua garis & lingkaran truk dipaksa putih (reset "* { color: #000 }" membuat currentColor jadi hitam) */
-    .page-container .identity-card .identity-tile svg.ico-lg *,
-    .page-container .identity-card .identity-tile svg.ico-lg path,
-    .page-container .identity-card .identity-tile svg.ico-lg circle {
-        fill: none !important;
-        stroke: #ffffff !important;
-        stroke-width: 2 !important;
-        color: #ffffff !important;
-        background: transparent !important;
-        box-shadow: none !important;
-    }
-
-    /* Plat nomor = putih, garis biru tua */
-    .page-container .identity-card .badge-nopol {
-        background-color: #ffffff !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #ffffff !important;
-        border: 1.5px solid #1e3a8a !important;
-        color: #1e3a8a !important;
-    }
-
-    /* Periode laporan = putih, garis pemisah biru tua */
-    .page-container .identity-card .identity-period {
-        background-color: transparent !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        border-left: 1.5px solid #1e3a8a !important;
-    }
-
-    /* ---------- 3 kartu statistik pertama = biru muda ---------- */
-    .page-container .stats-grid > div.stat-card {
-        background-color: #dbeafe !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #dbeafe !important;
-        border: 1.5px solid #1e3a8a !important;
-    }
-    .page-container .stats-grid > div.stat-card .stat-label,
-    .page-container .stats-grid > div.stat-card .stat-value,
-    .page-container .stats-grid > div.stat-card .stat-sub {
-        color: #0f172a !important;
-        background-color: transparent !important;
-        box-shadow: none !important;
-    }
-    .page-container .stats-grid > div.stat-card .stat-value {
-        color: #1e3a8a !important;
-    }
-
-    /* Kotak ikon kartu statistik = biru, ikon putih */
-    .page-container .stats-grid > div.stat-card .card-ico {
-        background-color: #1d4ed8 !important;
-        background-image: none !important;
-        box-shadow: inset 0 0 0 1000px #1d4ed8 !important;
-        border: 1.5px solid #1e3a8a !important;
-    }
-    .page-container .stats-grid > div.stat-card .card-ico svg {
-        stroke: #ffffff !important;
-        color: #ffffff !important;
-    }
-
-    /* ---------- Kartu ke-4 (Pendapatan Sebelum Servis) = hijau muda ---------- */
-    .page-container .stats-grid > div.stat-card:nth-child(4) {
-        background-color: #dcfce7 !important;
-        box-shadow: inset 0 0 0 1000px #dcfce7 !important;
-        border: 1.5px solid #14532d !important;
-    }
-    .page-container .stats-grid > div.stat-card:nth-child(4) .stat-value {
-        color: #15803d !important;
-    }
-    .page-container .stats-grid > div.stat-card:nth-child(4) .card-ico {
-        background-color: #15803d !important;
-        box-shadow: inset 0 0 0 1000px #15803d !important;
-        border: 1.5px solid #14532d !important;
-    }
-}
-@media print {
-
-    html body .page-container.page-container section.identity-card.identity-card {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        background-color: #dbeafe !important;
-        background-image: linear-gradient(#dbeafe, #dbeafe) !important;
-        background-repeat: no-repeat !important;
-        background-size: 100% 100% !important;
-        box-shadow: inset 0 0 0 2000px #dbeafe !important;
-        border: 2px solid #1e3a8a !important;
-        border-radius: 6px !important;
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        align-items: center !important;
-        width: 100% !important;
-        padding: 8px 12px !important;
-        overflow: visible !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    /* Semua isi kotak transparan supaya biru muda terlihat */
-    html body .page-container.page-container section.identity-card.identity-card div,
-    html body .page-container.page-container section.identity-card.identity-card span:not(.badge-nopol),
-    html body .page-container.page-container section.identity-card.identity-card h2,
-    html body .page-container.page-container section.identity-card.identity-card strong {
-        background-color: transparent !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        color: #0f172a !important;
-        opacity: 1 !important;
-    }
-
-    html body .page-container.page-container section.identity-card.identity-card .identity-period {
-        border-left: 2px solid #1e3a8a !important;
-    }
-    html body .page-container.page-container section.identity-card.identity-card .identity-sopir svg {
-        stroke: #0f172a !important;
-        fill: none !important;
-    }
-
-    /* Plat nomor: putih, bingkai biru tua */
-    html body .page-container.page-container section.identity-card.identity-card .badge-nopol {
-        background-color: #ffffff !important;
-        box-shadow: inset 0 0 0 2000px #ffffff !important;
-        border: 1.5px solid #1e3a8a !important;
-        color: #1e3a8a !important;
-    }
-
-    /* Kotak ikon truk: biru, truk putih */
-    html body .page-container.page-container section.identity-card.identity-card .identity-tile {
-        background-color: #1d4ed8 !important;
-        box-shadow: inset 0 0 0 2000px #1d4ed8 !important;
-        border: 1.5px solid #1e3a8a !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 34px !important;
-        height: 34px !important;
-        padding: 0 !important;
-    }
-    html body .page-container.page-container section.identity-card.identity-card .identity-tile svg,
-    html body .page-container.page-container section.identity-card.identity-card .identity-tile svg * {
-        stroke: #ffffff !important;
-        fill: none !important;
-        background: transparent !important;
-        box-shadow: none !important;
-    }
-    html body .page-container.page-container section.identity-card.identity-card .identity-tile svg {
-        width: 22px !important;
-        height: 22px !important;
-        display: block !important;
-    }
-}
-@media print {
-    html body .page-container.page-container .breakdown-grid .panel .panel-title.panel-title {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        border-left: 4px solid #000000 !important;
-        border-left-color: #000000 !important;
-        box-shadow: inset 4px 0 0 0 #000000 !important;
-        background-image: linear-gradient(#000000, #000000) !important;
-        background-size: 4px 100% !important;
-        background-repeat: no-repeat !important;
-        background-position: left center !important;
-        color: #000000 !important;
-        padding-left: 8px !important;
-    }
-}
-@media print {
-
-    /* Lingkaran: tidak pakai huruf lagi, isinya digambar dari garis */
-    html body .page-container.page-container .flow-row .flow-op.flow-op {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        position: relative !important;
-        display: block !important;
-        width: 18px !important;
-        height: 18px !important;
-        min-width: 18px !important;
-        flex: none !important;
-        padding: 0 !important;
-        font-size: 0 !important;
-        line-height: 0 !important;
-        color: transparent !important;
-        overflow: visible !important;
-    }
-
-    /* Garis penyusun simbol, selalu di titik tengah lingkaran */
-    html body .page-container.page-container .flow-row .flow-op.flow-op::before,
-    html body .page-container.page-container .flow-row .flow-op.flow-op::after {
-        content: '' !important;
-        position: absolute !important;
-        top: 50% !important;
-        left: 50% !important;
-        background-color: #000000 !important;
-        background-image: linear-gradient(#000000, #000000) !important;
-        border-radius: 1px !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-
-    /* + : garis datar + garis tegak */
-    html body .page-container.page-container .flow-row .flow-op.plus::before {
-        width: 8px !important; height: 2px !important;
-        transform: translate(-50%, -50%) !important;
-    }
-    html body .page-container.page-container .flow-row .flow-op.plus::after {
-        width: 2px !important; height: 8px !important;
-        transform: translate(-50%, -50%) !important;
-    }
-
-    /* − : satu garis datar */
-    html body .page-container.page-container .flow-row .flow-op.minus::before {
-        width: 8px !important; height: 2px !important;
-        transform: translate(-50%, -50%) !important;
-    }
-    html body .page-container.page-container .flow-row .flow-op.minus::after {
-        display: none !important;
-    }
-
-    /* = : dua garis datar, masing-masing 2.5px di atas dan di bawah titik tengah */
-    html body .page-container.page-container .flow-row .flow-op.equal::before {
-        width: 8px !important; height: 2px !important;
-        transform: translate(-50%, calc(-50% - 2.5px)) !important;
-    }
-    html body .page-container.page-container .flow-row .flow-op.equal::after {
-        width: 8px !important; height: 2px !important;
-        transform: translate(-50%, calc(-50% + 2.5px)) !important;
-    }
-}
-/* =====================================================================
-   GRADASI LEBIH REDUP (OVERRIDE DI PALING AKHIR)
-   Tujuan: warna tetap punya identitas (biru = pemasukan, merah =
-   pengeluaran, hijau = pendapatan) tapi tidak terlalu kontras/terang.
-   ===================================================================== */
 @media screen {
 
     /* ---------- Latar halaman: tidak terlalu "glow" ---------- */
@@ -2983,16 +2556,7 @@ const exportCsv = () => {
     }
     
 }
-/* =====================================================================
-   DESKRIPSI & PERBAIKAN (TABEL SERVIS) = RATA KIRI SAAT CETAK
-   Taruh PALING AKHIR. Judul kolom tetap rata tengah.
-   ===================================================================== */
-@media print {
-    html body .page-container .main-card .table-wrapper table.history-table:not(.table-bulan) tbody td.cell-desc {
-        text-align: left !important;
-        padding-left: 8px !important;
-    }
-}
+
 /* =====================================================================
    ===== LATAR BELAKANG BIRU MUDA LEBIH JELAS (TANPA GARIS TEPI) =====
    Ditaruh paling bawah agar menimpa semua pengaturan background sebelumnya.
@@ -3009,199 +2573,6 @@ const exportCsv = () => {
         background-attachment: fixed !important;
     }
 }
-/* =====================================================================
-   RAPIKAN TABEL SAAT CETAK / PDF (TARUH PALING AKHIR)
-   - Lebar kolom dikunci, jadi semua armada hasilnya seragam
-   - Kolom pendek tidak boleh patah per huruf
-   - Hanya kolom teks panjang (rute, deskripsi, keterangan) yang turun baris
-   ===================================================================== */
-@media print {
 
-    /* ---------- Dasar: layout tetap ---------- */
-    html body .page-container .main-card .table-wrapper table.history-table {
-        table-layout: fixed !important;
-        width: 100% !important;
-    }
 
-    /* Semua sel: default tidak boleh patah di tengah kata */
-    html body .page-container .main-card .table-wrapper table.history-table th,
-    html body .page-container .main-card .table-wrapper table.history-table td {
-        word-break: normal !important;
-        overflow-wrap: break-word !important;
-        hyphens: none !important;
-        white-space: nowrap !important;
-        font-size: 8.5pt !important;
-        padding: 4px 5px !important;
-        vertical-align: middle !important;
-        line-height: 1.3 !important;
-    }
-
-    /* Judul kolom boleh 2 baris (antar kata), tidak antar huruf */
-    html body .page-container .main-card .table-wrapper table.history-table thead th {
-        white-space: normal !important;
-        word-break: normal !important;
-        overflow-wrap: normal !important;
-        text-align: center !important;
-    }
-
-    /* ---------- Chip (Muatan / Kategori): hilangkan bubble ---------- */
-    html body .page-container .history-table .chip {
-        display: inline !important;
-        background: none !important;
-        background-image: none !important;
-        background-color: transparent !important;
-        box-shadow: none !important;
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 0 !important;
-        font-weight: 700 !important;
-        color: #000 !important;
-        white-space: nowrap !important;
-    }
-
-    /* =================================================================
-       TABEL 1: REKAP PER BULAN (7 kolom)
-       ================================================================= */
-    html body .page-container table.history-table.table-bulan th:nth-child(1),
-    html body .page-container table.history-table.table-bulan td:nth-child(1) { width: 20% !important; }
-    html body .page-container table.history-table.table-bulan th:nth-child(2),
-    html body .page-container table.history-table.table-bulan td:nth-child(2) { width: 9% !important; }
-    html body .page-container table.history-table.table-bulan th:nth-child(3),
-    html body .page-container table.history-table.table-bulan td:nth-child(3) { width: 8% !important; }
-    html body .page-container table.history-table.table-bulan th:nth-child(4),
-    html body .page-container table.history-table.table-bulan td:nth-child(4),
-    html body .page-container table.history-table.table-bulan th:nth-child(5),
-    html body .page-container table.history-table.table-bulan td:nth-child(5),
-    html body .page-container table.history-table.table-bulan th:nth-child(6),
-    html body .page-container table.history-table.table-bulan td:nth-child(6),
-    html body .page-container table.history-table.table-bulan th:nth-child(7),
-    html body .page-container table.history-table.table-bulan td:nth-child(7) { width: 15.75% !important; }
-
-    /* =================================================================
-       TABEL 2: RINCIAN PERJALANAN (11 kolom)
-       Dikenali dari kolom ke-11 (Keterangan) + kolom ke-9 (Sumber)
-       ================================================================= */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(1),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(1)  { width: 3.5% !important; }  /* No */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(2),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(2)  { width: 8% !important; }    /* Tanggal */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(3),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(3)  { width: 7% !important; }    /* Sopir */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(4),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(4)  { width: 16% !important; }   /* Rute */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(5),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(5)  { width: 8% !important; }    /* Muatan */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(6),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(6)  { width: 8% !important; }    /* Tonase */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(7),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(7)  { width: 10% !important; }   /* Ongkos */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(8),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(8)  { width: 9% !important; }    /* Uang Jalan */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(9),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(9)  { width: 11% !important; }   /* Sumber */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(10),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(10) { width: 10% !important; }   /* Pendapatan */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) th:nth-child(11),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) td:nth-child(11) { width: 9.5% !important; }  /* Keterangan */
-
-    /* Rute & keterangan: boleh turun baris antar kata */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(4),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(9),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(11) {
-        white-space: normal !important;
-    }
-
-    /* =================================================================
-       TABEL 3: RINCIAN SERVIS (9 kolom)
-       Dikenali dari kolom ke-9 tanpa kolom ke-10
-       ================================================================= */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(1),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(1) { width: 3.5% !important; }  /* No */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(2),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(2) { width: 8.5% !important; }  /* Tanggal */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(3),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(3) { width: 7.5% !important; }  /* Sopir */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(4),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(4) { width: 9% !important; }    /* Kategori */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(5),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(5) { width: 24% !important; }   /* Deskripsi */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(6),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(6) { width: 10% !important; }   /* Harga Barang */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(7),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(7) { width: 9% !important; }    /* Tarif Jasa */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(8),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(8) { width: 10% !important; }   /* Total Biaya */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) th:nth-child(9),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) td:nth-child(9) { width: 19% !important; }   /* Keterangan */
-
-    /* Deskripsi & keterangan servis: boleh turun baris antar kata */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(5),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(9) {
-        white-space: normal !important;
-        word-break: normal !important;
-        overflow-wrap: break-word !important;
-        text-align: left !important;
-    }
-
-    /* Angka rupiah selalu satu baris */
-    html body .page-container .history-table td.num {
-        white-space: nowrap !important;
-        text-align: right !important;
-    }
-
-    /* Baris total: tetap satu baris & tidak terpotong halaman */
-    html body .page-container .history-table tfoot td {
-        white-space: nowrap !important;
-    }
-
-    /* Header tabel diulang tiap halaman, baris tidak terpotong */
-    html body .page-container .history-table thead { display: table-header-group !important; }
-    html body .page-container .history-table tr {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-    }
-
-    /* Judul tabel jangan terpisah dari tabelnya */
-    html body .page-container .table-title {
-        break-after: avoid !important;
-        page-break-after: avoid !important;
-    }
-}
-/* =====================================================================
-   RATA TENGAH KOLOM TERTENTU SAAT CETAK (TARUH PALING AKHIR)
-   - Rincian Perjalanan : Sopir (3), Muatan (5), Sumber Uang Jalan (9)
-   - Rincian Servis     : Sopir (3), Kategori (4)
-   ===================================================================== */
-@media print {
-
-    /* ---------- Rincian Perjalanan (11 kolom) ---------- */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(3),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(5),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(9) {
-        text-align: center !important;
-    }
-
-    /* ---------- Rincian Servis (9 kolom) ---------- */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(3),
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(4) {
-        text-align: center !important;
-    }
-}
-/* =====================================================================
-   KETERANGAN = RATA TENGAH SAAT CETAK (TARUH PALING AKHIR)
-   - Rincian Perjalanan : Keterangan (kolom 11)
-   - Rincian Servis     : Keterangan (kolom 9)
-   ===================================================================== */
-@media print {
-
-    /* ---------- Rincian Perjalanan (11 kolom) ---------- */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(11)) tbody td:nth-child(11) {
-        text-align: center !important;
-    }
-
-    /* ---------- Rincian Servis (9 kolom) ---------- */
-    html body .page-container table.history-table:not(.table-bulan):has(th:nth-child(9)):not(:has(th:nth-child(10))) tbody td:nth-child(9) {
-        text-align: center !important;
-    }
-}
 </style>

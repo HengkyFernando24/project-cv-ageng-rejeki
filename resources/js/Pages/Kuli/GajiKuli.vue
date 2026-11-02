@@ -101,68 +101,122 @@
             </p>
         </div>
 
-        <!-- Modal Form Tambah / Edit Data -->
-        <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
-            <div class="modal-content">
-                <div class="modal-head">
-                    <h3 class="modal-title">{{ isEditing ? 'Edit Pekerjaan Kuli' : 'Tambah Pekerjaan Kuli' }}</h3>
-                    <button type="button" class="modal-close" @click="closeModal" aria-label="Tutup">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    </button>
+        <!--
+            ===== MODAL TAMBAH / EDIT PEKERJAAN KULI (gaya History Mobil) =====
+            Dibungkus <Teleport to="body"> supaya overlay selalu menutupi SELURUH layar
+            (tidak terjebak di dalam kontainer halaman / tab), dan tidak ikut terpotong.
+            Susunan: header tetap di atas, isi form bisa di-scroll sendiri, tombol tetap di bawah.
+        -->
+        <Teleport to="body">
+            <div v-if="showModal" class="modal-overlay overlay-form" @click.self="closeModal">
+                <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="judul-form-kuli">
+                    <form class="modal-form" @submit.prevent="submitData">
+                        <div class="modal-header">
+                            <div class="modal-title-wrap">
+                                <span class="modal-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                </span>
+                                <div>
+                                    <h3 id="judul-form-kuli">{{ isEditing ? 'Edit Pekerjaan Kuli' : 'Tambah Pekerjaan Kuli' }}</h3>
+                                    <p class="modal-sub">Catat rincian pekerjaan dan upah kuli.</p>
+                                </div>
+                            </div>
+                            <button type="button" class="close-btn" @click="closeModal" aria-label="Tutup">&times;</button>
+                        </div>
+
+                        <div class="modal-body">
+                            <!-- Pekerjaan & tanggal -->
+                            <section class="form-section">
+                                <div class="section-head">
+                                    <span class="section-ico">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                    </span>
+                                    <div>
+                                        <h4 class="section-title">Pekerjaan dan tanggal</h4>
+                                        <p class="section-desc">Apa yang dikerjakan dan kapan dilakukan.</p>
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group span-2">
+                                        <label>Pekerjaan <span class="req">*</span></label>
+                                        <input v-model="form.pekerjaan" type="text" required class="form-input">
+                                    </div>
+                                    <div class="form-group span-2">
+                                        <label>Tanggal <span class="req">*</span></label>
+                                        <input v-model="form.tanggal" type="date" required class="form-input">
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Tonase & upah -->
+                            <section class="form-section">
+                                <div class="section-head">
+                                    <span class="section-ico">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                                    </span>
+                                    <div>
+                                        <h4 class="section-title">Tonase dan upah</h4>
+                                        <p class="section-desc">Isi tonase untuk hitungan per Kg, atau kosongkan untuk upah tetap.</p>
+                                    </div>
+                                </div>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Tonase <span class="label-opsional">opsional</span></label>
+                                        <div class="input-rp">
+                                            <input v-model="form.tonase" type="number" step="0.01" min="0" class="form-input" placeholder="Kosongkan jika tidak ada">
+                                            <span class="suffix-text">Kg</span>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>{{ formAdaTonase ? 'Tarif / Kg (Rp)' : 'Upah Tetap (Rp)' }} <span class="req">*</span></label>
+                                        <input
+                                            :value="formatInputRupiah(form.tarif)"
+                                            @input="onInputRupiah($event, 'tarif')"
+                                            type="text"
+                                            inputmode="numeric"
+                                            required
+                                            :placeholder="formAdaTonase ? 'Contoh: Rp 50' : 'Contoh: Rp 150.000'"
+                                            class="form-input"
+                                        >
+                                    </div>
+                                    <p v-if="!formAdaTonase" class="field-hint hint-warn span-2">
+                                        Tonase kosong: nilai di kanan dihitung sebagai upah tetap untuk pekerjaan ini.
+                                    </p>
+                                </div>
+
+                                <!-- Perkiraan hitungan (hanya tampilan; total asli dihitung server) -->
+                                <div class="result-card">
+                                    <div>
+                                        <span class="result-label">Perkiraan total upah</span>
+                                        <span class="result-hint">{{ formAdaTonase ? 'Tonase × tarif per Kg.' : 'Sama dengan upah tetap.' }} Total akhir dihitung server.</span>
+                                    </div>
+                                    <div class="input-rp input-readonly-wrapper">
+                                        <span class="rp-text">Rp</span>
+                                        <input type="text" :value="formatRupiah(perkiraanTotal)" readonly tabindex="-1" class="input-readonly" placeholder="0">
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- Catatan -->
+                            <section class="form-section">
+                                <div class="form-group">
+                                    <label>Keterangan <span class="label-opsional">opsional</span></label>
+                                    <input v-model="form.keterangan" type="text" class="form-input" placeholder="Catatan atau nama kuli">
+                                </div>
+                            </section>
+                        </div>
+
+                        <div class="modal-actions">
+                            <span class="actions-note"><span class="req">*</span> wajib diisi</span>
+                            <button type="button" @click="closeModal" class="btn-secondary">Batal</button>
+                            <button type="submit" class="btn-primary" :disabled="isLoading">
+                                {{ isLoading ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Simpan Data') }}
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                <form @submit.prevent="submitData">
-                    <div class="form-group">
-                        <label>Pekerjaan</label>
-                        <input v-model="form.pekerjaan" type="text" required class="form-input">
-                    </div>
-                    <div class="form-group">
-                        <label>Tanggal</label>
-                        <input v-model="form.tanggal" type="date" required class="form-input">
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Tonase (Kg) <span class="label-opsional">opsional</span></label>
-                            <input v-model="form.tonase" type="number" step="0.01" min="0" class="form-input" placeholder="Kosongkan jika tidak ada">
-                        </div>
-                        <div class="form-group">
-                            <label>{{ formAdaTonase ? 'Tarif / Kg (Rp)' : 'Upah Tetap (Rp)' }}</label>
-                            <input
-                                :value="formatInputRupiah(form.tarif)"
-                                @input="onInputRupiah($event, 'tarif')"
-                                type="text"
-                                inputmode="numeric"
-                                required
-                                :placeholder="formAdaTonase ? 'Contoh: Rp 50' : 'Contoh: Rp 150.000'"
-                                class="form-input"
-                            >
-                        </div>
-                    </div>
-                    <small v-if="!formAdaTonase" class="form-hint hint-flat">
-                        Tonase kosong: nilai di kanan dihitung sebagai upah tetap untuk pekerjaan ini.
-                    </small>
-
-                    <div class="form-group" style="margin-top: 16px;">
-                        <label>Keterangan <span class="label-opsional">opsional</span></label>
-                        <input v-model="form.keterangan" type="text" class="form-input" placeholder="Catatan atau nama kuli">
-                    </div>
-
-                    <!-- Perkiraan hitungan (hanya tampilan; total asli dihitung server) -->
-                    <div class="preview-box">
-                        <div class="preview-row preview-total">
-                            <span>Perkiraan total upah</span>
-                            <strong>Rp {{ formatRupiah(perkiraanTotal) }}</strong>
-                        </div>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button type="button" @click="closeModal" class="btn-secondary">Batal</button>
-                        <button type="submit" class="btn-primary" :disabled="isLoading">
-                            {{ isLoading ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Simpan Data') }}
-                        </button>
-                    </div>
-                </form>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Table Container -->
         <div class="table-container">
@@ -759,8 +813,13 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.hint-flat { margin: -6px 0 0; color: #b45309; }
-.gaji-kuli-page {
+/*
+    Variabel & font dipasang juga di .overlay-form, karena modal Tambah/Edit
+    dipindah ke <body> lewat Teleport (di luar .gaji-kuli-page) sehingga tidak
+    mewarisi variabel dari halaman.
+*/
+.gaji-kuli-page,
+.overlay-form {
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
     --brand-deep: #1e3a8a;
@@ -771,10 +830,13 @@ onUnmounted(() => {
     --line-blue: #d6e4f7;
 
     font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.gaji-kuli-page {
     display: flex;
     flex-direction: column;
     gap: 20px;
-    -webkit-font-smoothing: antialiased;
 }
 
 /* ===== Header ===== */
@@ -932,7 +994,10 @@ onUnmounted(() => {
     color: rgba(255, 255, 255, 0.88);
 }
 
-/* ===== Modal ===== */
+/* =====================================================================
+   ===== MODAL TAMBAH / EDIT PEKERJAAN KULI (gaya History Mobil) =====
+   Header gradasi tetap di atas, isi form scroll sendiri, tombol tetap di bawah.
+   ===================================================================== */
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -949,56 +1014,184 @@ onUnmounted(() => {
     backdrop-filter: blur(4px);
 }
 
-.modal-content {
-    background: var(--bg-surface);
-    padding: 24px;
-    border-radius: 18px;
-    width: 100%;
-    max-width: 520px;
-    max-height: 92vh;
-    overflow-y: auto;
-    border-top: 5px solid #2563eb;
-    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+/* Overlay khusus form: menutupi seluruh layar, di atas sidebar & tab */
+.overlay-form {
+    z-index: 1000;
+    backdrop-filter: blur(3px);
+    background:
+        radial-gradient(700px 400px at 20% 10%, rgba(79, 70, 229, 0.25), transparent 60%),
+        rgba(15, 23, 42, 0.55);
 }
 
-.modal-head {
+.modal-content {
+    width: 620px;
+    max-width: 95vw;
+    max-height: 92vh;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #c7d2fe;
+    border-radius: 18px;
+    box-shadow: 0 28px 70px -14px rgba(15, 23, 42, 0.4);
+    animation: modal-pop 0.18s ease-out;
+}
+
+/* <form> membungkus header + isi + tombol; dibuat kolom agar hanya isi yang scroll */
+.modal-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.modal-header {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 26px;
+    background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+}
+
+.modal-title-wrap {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 20px;
+    gap: 14px;
 }
 
-.modal-title {
-    font-size: 1.25rem;
-    font-weight: 800;
+.modal-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ffffff 0%, #e0e7ff 100%);
+    color: #4f46e5;
+    box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.5);
+}
+
+.modal-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.modal-header h3 {
     margin: 0;
-    color: var(--brand-deep);
+    font-size: 1.15rem;
+    font-weight: 800;
     letter-spacing: -0.01em;
+    color: #ffffff;
 }
 
-.modal-close {
+.modal-sub {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    border-radius: 8px;
+    padding: 2px 10px;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+}
+
+.close-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.close-btn:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+.modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px 26px 20px;
+    background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
+}
+
+.form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px 18px;
+    border: 1px solid #c7d9f7;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+    box-shadow: 0 8px 20px -16px rgba(37, 99, 235, 0.5);
+}
+
+.section-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.section-ico {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    border: 1px solid var(--border-color);
-    background: #fff;
-    color: var(--text-muted);
-    display: inline-flex;
+    flex-shrink: 0;
+    display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: #ffffff;
+    box-shadow: 0 5px 12px -4px rgba(79, 70, 229, 0.6);
 }
 
-.modal-close:hover {
-    background: #fee2e2;
-    color: #ef4444;
-    border-color: #fca5a5;
+.section-ico svg {
+    width: 18px;
+    height: 18px;
+}
+
+.section-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #1e3a8a;
+}
+
+.section-desc {
+    margin: 1px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+}
+
+.span-2 {
+    grid-column: span 2;
 }
 
 .form-group {
     margin-bottom: 16px;
+}
+
+.form-section .form-group {
+    margin-bottom: 0;
+    min-width: 0;
 }
 
 .form-group label {
@@ -1007,6 +1200,18 @@ onUnmounted(() => {
     font-size: 0.85rem;
     font-weight: 600;
     color: #1e3a8a;
+}
+
+.req {
+    color: #be123c;
+    font-weight: 700;
+}
+
+.label-opsional {
+    font-weight: 500;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-left: 4px;
 }
 
 .form-input {
@@ -1032,68 +1237,129 @@ onUnmounted(() => {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
-.form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
+.field-hint {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--text-muted);
 }
 
-.form-hint {
+.hint-warn {
+    color: #b45309;
+}
+
+/* Input dengan awalan Rp / akhiran Kg */
+.input-rp {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-rp:hover {
+    border-color: #93c5fd;
+}
+
+.input-rp:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.rp-text,
+.suffix-text {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    background: linear-gradient(180deg, #f1f6ff 0%, #e2ebff 100%);
+}
+
+.rp-text { border-right: 1px solid #e2e8f0; }
+.suffix-text { border-left: 1px solid #e2e8f0; }
+
+.input-rp input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 10px 14px !important;
+    outline: none;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+.input-rp input::placeholder {
+    font-weight: 500;
+    color: #94a3b8;
+}
+
+/* Kartu hasil perkiraan total upah */
+.result-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #e8f7ee 0%, #dff3ff 100%);
+    border: 1px solid #86efac;
+    border-radius: 12px;
+}
+
+.result-label {
     display: block;
-    margin-top: 6px;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #14532d;
+}
+
+.result-hint {
+    display: block;
+    margin-top: 2px;
     font-size: 0.78rem;
     color: var(--text-muted);
 }
 
-.label-opsional {
-    font-weight: 500;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    margin-left: 4px;
+.input-readonly-wrapper {
+    min-width: 220px;
+    background: #fff;
+    border-color: #e2e8f0;
 }
 
-.preview-box {
-    margin-top: 4px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #eef5ff, #dbeafe);
-    border: 1px solid #bfdbfe;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+.input-readonly-wrapper:hover {
+    border-color: #e2e8f0;
 }
 
-.preview-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #475569;
+.input-readonly {
+    background: transparent !important;
+    color: #15803d !important;
+    font-size: 1.1rem !important;
 }
 
-.preview-row strong {
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-}
-
-.preview-total {
-    padding-top: 6px;
-    border-top: 1px dashed #93c5fd;
-    color: var(--brand-deep);
-}
-
-.preview-total strong {
-    font-size: 1.05rem;
-    color: #15803d;
-}
-
+/* Tombol tetap terlihat di bawah modal */
 .modal-actions {
+    flex-shrink: 0;
     display: flex;
     justify-content: flex-end;
-    gap: 12px;
-    margin-top: 24px;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 26px;
+    border-top: 1px solid #c7d9f7;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
+}
+
+.actions-note {
+    margin-right: auto;
+    font-size: 0.78rem;
+    color: var(--text-muted);
 }
 
 /* ===== Pembungkus tabel (gaya History Mobil) ===== */
@@ -1432,7 +1698,14 @@ onUnmounted(() => {
 }
 
 @media (max-width: 600px) {
-    .form-row { grid-template-columns: 1fr; gap: 0; }
+    .form-grid { grid-template-columns: 1fr; }
+    .span-2 { grid-column: auto; }
+    .modal-header,
+    .modal-body,
+    .modal-actions { padding-left: 16px; padding-right: 16px; }
+    .form-section { padding: 14px; }
+    .input-readonly-wrapper { min-width: 0; width: 100%; }
+    .actions-note { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1826,7 +2099,7 @@ onUnmounted(() => {
 .toast-anim-leave-to { opacity: 0; transform: translateY(-20px) scale(0.95); }
 
 @media (prefers-reduced-motion: reduce) {
-    .kelola-modal, .confirm-modal, .icon-confirm, .overlay-confirm, .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+    .modal-content, .kelola-modal, .confirm-modal, .icon-confirm, .overlay-confirm, .kelola-item.item-removing { animation-duration: 0.01s !important; animation-delay: 0s !important; }
     .month-chip, .btn-manage { transition: none; }
     .month-chip:hover, .btn-manage:hover { transform: none; }
 }

@@ -2094,4 +2094,27 @@ onUnmounted(() => {
     .month-chip, .btn-manage { transition: none; }
     .month-chip:hover, .btn-manage:hover { transform: none; }
 }
+/* ===== HAPUS EFEK BLUR DAN TIMBUL PADA TEKS TABEL ===== */
+.cell-pop {
+    transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
+}
+
+.modern-table tbody tr:hover .cell-pop {
+    transform: none !important;
+    filter: none !important;
+}
+
+/* Tetap pertahankan warna hover baris */
+.modern-table tbody tr:hover td {
+    background-color: #e8f1ff;
+}
+
+/* Kolom aksi tetap mempertahankan posisinya */
+.action-buttons.cell-pop {
+    display: flex;
+    transform: none !important;
+    filter: none !important;
+}
 </style>

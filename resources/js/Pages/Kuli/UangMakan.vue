@@ -367,7 +367,13 @@ const fetchUangMakan = async () => {
     try {
         isLoading.value = true;
         const response = await axios.get('/api/kuli/uang-makan');
-        uangMakans.value = response.data;
+
+        uangMakans.value = [...response.data].sort((a, b) =>
+            String(a.tanggal).substring(0, 10).localeCompare(
+                String(b.tanggal).substring(0, 10)
+            )
+        );
+
     } catch (error) {
         console.error('Error fetching data:', error);
         alert('Gagal mengambil data uang makan');

@@ -972,7 +972,7 @@ const cetak = async () => {
         .bar-head { display: flex; justify-content: space-between; font-size: 8.5pt; margin-bottom: 3px; }
         .bar-head small { font-weight: 500; }
         .bv { font-weight: 800; white-space: nowrap; }
-        .track { height: 9px; border: 1.5px solid #000; border-radius: 3px; background: #fff; overflow: hidden; }
+        .track { height: 9px; border: 0; border-radius: 3px; background: #e2e8f0; overflow: hidden; }
         .fill { height: 100%; }
         .fill.hijau { background: #15803d; }
         .fill.merah { background: #dc2626; }

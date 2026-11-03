@@ -649,10 +649,11 @@ const cetak = async () => {
             </div>`).join('')
         : '<p class="muted">Belum ada data pada periode ini.</p>';
 
-    // Tabel gaya seragam: judul di baris pertama thead, semua garis 1px #000
-    const tabel = (judul, kolom, head, body, foot) => `
+    // Tabel gaya seragam: judul di baris pertama thead, lebar kolom tetap lewat colgroup
+    const tabel = (judul, kolom, head, body, foot, widths = []) => `
         <div class="tw">
             <table>
+                ${widths.length ? `<colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : ''}
                 <thead>
                     <tr><th colspan="${kolom}" class="tt">${e(judul)}</th></tr>
                     <tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>
@@ -811,7 +812,8 @@ const cetak = async () => {
             ${ph}
             ${tabel(`Rekap per Bulan ${a.nama_armada} · ${a.plat_nomor}`, 7,
                 ['Bulan', 'Perjalanan', 'Servis', 'Pemasukan', 'Uang Jalan', 'Biaya Servis', 'Pendapatan Bersih'],
-                rekapRows, rekapTotal)}
+                rekapRows, rekapTotal,
+                [16, 10, 8, 16, 16, 16, 18])}
         </section>`;
 
     // ===== HALAMAN 3: Rincian perjalanan =====
@@ -821,14 +823,14 @@ const cetak = async () => {
                 <td class="c">${idx + 1}</td>
                 <td class="c">${e(formatTanggal(i.tanggal))}</td>
                 <td class="c">${e(i.nama_sopir || a.nama_sopir || '-')}</td>
-                <td>${e(i.asal)} → ${e(i.tujuan)}</td>
+                <td class="c">${e(i.asal)} → ${e(i.tujuan)}</td>
                 <td class="c">${e(i.muatan)}</td>
                 <td class="r">${ang(i.tonase) || 0} Kg</td>
                 <td class="r">${rp(i.ongkos)}</td>
                 <td class="r">${rp(i.uang_jalan)}</td>
                 <td class="c">${e(i.sumber_uang_jalan || '-')}</td>
                 <td class="r">${rp(pendapatanTrip(i))}</td>
-                <td class="c">${e(i.keterangan || '-')}</td>
+                <td class="c ket">${e(i.keterangan || '-')}</td>
             </tr>`).join('')
         : kosong(11, 'Tidak ada perjalanan pada periode ini.');
     const perjalananTotal = dataFilter.value.length ? `
@@ -847,7 +849,8 @@ const cetak = async () => {
             ${ph}
             ${tabel(`Rincian Perjalanan · ${labelPeriode.value}`, 11,
                 ['No', 'Tanggal', 'Sopir', 'Rute', 'Muatan', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'],
-                perjalananRows, perjalananTotal)}
+                perjalananRows, perjalananTotal,
+                [3, 7, 6.5, 17, 6, 10, 12, 12, 8, 12, 6.5])}
         </section>`;
 
     // ===== HALAMAN 4: Rincian servis + catatan =====
@@ -858,11 +861,11 @@ const cetak = async () => {
                 <td class="c">${e(formatTanggal(s.tanggal))}</td>
                 <td class="c">${e(s.nama_sopir || a.nama_sopir || '-')}</td>
                 <td class="c">${e(s.kategori)}</td>
-                <td>${e(s.deskripsi)}</td>
+                <td class="c desc">${e(s.deskripsi)}</td>
                 <td class="r">${rp(s.harga_barang)}</td>
                 <td class="r">${rp(s.tarif_jasa)}</td>
                 <td class="r">${rp(totalServis(s))}</td>
-                <td class="c">${e(s.keterangan || '-')}</td>
+                <td class="c ket">${e(s.keterangan || '-')}</td>
             </tr>`).join('')
         : kosong(9, 'Tidak ada servis pada periode ini.');
     const servisTotal = servisFilter.value.length ? `
@@ -879,7 +882,8 @@ const cetak = async () => {
             ${ph}
             ${tabel(`Rincian Servis · ${labelPeriode.value}`, 9,
                 ['No', 'Tanggal', 'Sopir', 'Kategori', 'Deskripsi &amp; perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
-                servisRows, servisTotal)}
+                servisRows, servisTotal,
+                [3, 8, 8, 12, 24, 13, 12, 13, 7])}
             <div class="footer-note">
                 Laporan ini otomatis menggabungkan History Mobil dan Rekap Servis berdasarkan plat nomor yang sama.
                 Pendapatan bersih = ongkos mobil − uang jalan − biaya servis.
@@ -924,7 +928,7 @@ const cetak = async () => {
         .mc-ico { width: 22px; height: 22px; border-radius: 6px; background: rgba(255,255,255,.25);
             border: 1px solid #fff; display: flex; align-items: center; justify-content: center; flex: none; }
         .mc-lbl { font-size: 9.5pt; font-weight: 700; }
-        .mc-val { font-size: 14pt; font-weight: 800; margin: 4px 0 2px; }
+        .mc-val { font-size: 14pt; font-weight: 800; margin: 4px 0 2px; white-space: nowrap; }
         .mc-sub { font-size: 7.5pt; }
         .mc-sub b { font-weight: 700; }
 
@@ -937,7 +941,7 @@ const cetak = async () => {
             display: flex; align-items: center; justify-content: center; flex: none; }
         .sc-green .sc-ico { background: #15803d; border-color: #14532d; }
         .sc-lbl { font-size: 9pt; font-weight: 700; }
-        .sc-val { font-size: 11pt; font-weight: 800; color: #1e3a8a; margin-top: 3px; }
+        .sc-val { font-size: 11pt; font-weight: 800; color: #1e3a8a; margin-top: 3px; white-space: nowrap; }
         .sc-green .sc-val { color: #15803d; }
         .sc-sub { font-size: 7.5pt; margin-top: 2px; }
         .red { color: #be123c; }
@@ -977,20 +981,40 @@ const cetak = async () => {
         .fill.hijau { background: #15803d; }
         .fill.merah { background: #dc2626; }
 
-        /* Tabel: semua garis 1px #000, judul di dalam thead */
+        /* =====================================================================
+           TABEL: lebar kolom tetap (colgroup), SEMUA isi rata tengah,
+           angka & total tidak pernah turun baris, Keterangan/Deskripsi dibungkus.
+           KETEBALAN FONT sama dengan rincian global:
+             judul 800 | header 700 | teks biasa 400 | angka 700 |
+             nama/label 700 | keterangan 500 | total 800
+           ===================================================================== */
         .tw { margin-bottom: 8px; }
-        table { width: 100%; border-collapse: collapse; table-layout: auto; }
-        th, td { border: 1px solid #000; padding: 3px 5px; font-size: 8pt; line-height: 1.3;
-            vertical-align: middle; text-align: left; color: #0f172a; background: #fff; }
-        th.tt { background: #1d4ed8; color: #fff; font-size: 9.5pt; font-weight: 700; text-align: left; padding: 5px 8px; }
-        thead th:not(.tt) { background: #dbeafe; font-weight: 700; text-align: center; }
-        tfoot td { background: #dbeafe; font-weight: 800; }
-        td.r { text-align: right; white-space: nowrap; }
+        table { width: 100%; max-width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { border: 1px solid #000; padding: 3px 4px; font-size: 6.8pt; line-height: 1.3;
+            vertical-align: middle; text-align: center; color: #0f172a; background: #fff;
+            overflow-wrap: anywhere; word-break: break-word; }
+        /* Judul tabel */
+        th.tt { background: #1d4ed8; color: #fff; font-size: 9pt; font-weight: 800; text-align: center; padding: 5px 9px; }
+        /* Header kolom */
+        thead th:not(.tt) { background: #dbeafe; color: #0f172a; font-weight: 700; text-align: center; font-size: 6.8pt; }
+        /* Isi tabel: teks biasa tipis */
+        tbody td { font-weight: 400; }
+        tbody tr:nth-child(even) td { background: #f5f9ff; }
+        /* Angka tebal, tidak pernah dipecah ke baris baru */
+        td.r { text-align: center; font-weight: 700; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
         td.c { text-align: center; }
-        td.b { font-weight: 700; }
+        td.b { font-weight: 700; text-align: center; }
+        /* Baris total paling tebal, satu baris */
+        tfoot td { background: #dbeafe; font-weight: 800; text-align: center; white-space: nowrap;
+            overflow-wrap: normal; word-break: normal; }
+        /* Deskripsi perbaikan: kolom lebih kecil, teks tipis dibungkus ke bawah (rata tengah) */
+        td.desc { font-weight: 400; line-height: 1.25; text-align: center; white-space: normal; }
+        /* Keterangan: kolom sempit, font kecil, teks panjang dibungkus ke bawah */
+        td.ket { font-size: 5.2pt; line-height: 1.15; font-weight: 500; text-align: center; padding: 2px 2px;
+            white-space: normal; overflow-wrap: anywhere; word-break: break-word; hyphens: auto; }
         thead { display: table-header-group; }
-        tr { break-inside: avoid; }
-        .kosong { text-align: center; color: #475569; padding: 10px; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+        .kosong { text-align: center; color: #475569; padding: 10px; font-weight: 400; }
 
         .footer-note { border: 1px solid #000; border-radius: 4px; padding: 5px 8px; font-size: 8pt; margin-top: 8px; }
     `;

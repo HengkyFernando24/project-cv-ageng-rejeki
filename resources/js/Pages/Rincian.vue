@@ -791,6 +791,7 @@ const tanggalCetak = computed(() => { const d = new Date(); return `${d.getDate(
 
 
 
+
 const cetak = async () => {
     const esc = (v) => (v ?? '').toString()
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -808,10 +809,11 @@ const cetak = async () => {
     const SC = { 'st-untung': '#16a34a', 'st-tipis': '#d97706', 'st-rugi': '#dc2626', 'st-nol': '#64748b' };
     const pill = (s) => `<span class="pill" style="background:${SC[s.kelas] || '#64748b'}">${esc(s.teks)}</span>`;
 
-    const tabel = (judul, head, body, foot) => `
+    const tabel = (judul, head, body, foot, widths = []) => `
         <div class="tt-wrap">
             <div class="tt-title">${esc(judul)}</div>
             <table>
+                ${widths.length ? `<colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : ''}
                 <thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
                 <tbody>${body}</tbody>
                 ${foot}
@@ -890,7 +892,7 @@ const cetak = async () => {
             <td class="r">${rp(x.uang_jalan)}</td>
             <td class="c">${esc(x.sumber_uang_jalan || '-')}</td>
             <td class="r">${rp(x.pendapatan)}</td>
-            <td class="c">${esc(x.keterangan || '-')}</td>
+            <td class="c ket">${esc(x.keterangan || '-')}</td>
         </tr>`).join('') || kosong(12, 'Tidak ada perjalanan pada periode ini.');
     const tripFoot = perjalananTampil.value.length ? `
         <tfoot><tr>
@@ -911,11 +913,11 @@ const cetak = async () => {
             <td class="c"><b>${esc(namaArmada(x.nopol))}</b><span class="plat">${esc(x.nopol)}</span></td>
             <td class="c">${esc(sopirServis(x))}</td>
             <td class="c">${esc(x.kategori)}</td>
-            <td>${esc(x.deskripsi)}</td>
+            <td class="c desc">${esc(x.deskripsi)}</td>
             <td class="r">${rp(x.harga_barang)}</td>
             <td class="r">${rp(x.tarif_jasa)}</td>
             <td class="r">${rp(totalServis(x))}</td>
-            <td class="c">${esc(x.keterangan || '-')}</td>
+            <td class="c ket">${esc(x.keterangan || '-')}</td>
         </tr>`).join('') || kosong(10, 'Tidak ada servis pada periode ini.');
     const servisFoot = servisTampil.value.length ? `
         <tfoot><tr>
@@ -1059,7 +1061,7 @@ const cetak = async () => {
         </div>`).join('');
 
     const bawah = `
-        <section class="blok hal">
+        <section class="hal">
             <div class="bawah">
                 <div class="kiri">
                     <div class="chips">${sorotHtml}</div>
@@ -1073,28 +1075,30 @@ const cetak = async () => {
                             ${armadaFoot}
                         </table>
                     </div>
-                    <div class="sp-wrap">
-                        <div class="sp-judul">Rincian Pendapatan, Pengeluaran, dan Keuntungan per Sopir</div>
-                        <div class="sp-grid">
-                            <div class="sp-kiri">
-                                ${sopirBlok(sopir[0])}
-                                ${sopirBlok(sopir[1])}
-                            </div>
-                            <div class="conn"></div>
-                            <div class="sp-kanan">
-                                ${sopirBlok(sopir[2])}
-                            </div>
-                        </div>
-                    </div>
                 </div>
                 <div class="kanan">${barBox}</div>
             </div>
+
             <div class="legend-bar">
                 <span><i class="dot" style="background:#2563eb"></i>Pendapatan</span>
                 <span><i class="dot" style="background:#ea580c"></i>Pengeluaran (servis)</span>
                 <span><i class="dot" style="background:#16a34a"></i>Untung</span>
                 <span><i class="dot" style="background:#dc2626"></i>Rugi</span>
                 <span class="catatan-teks">Untung tipis = biaya servis sudah lebih dari 25% pendapatan.</span>
+            </div>
+
+            <div class="sp-wrap">
+                <div class="sp-judul">Rincian Pendapatan, Pengeluaran, dan Keuntungan per Sopir</div>
+                <div class="sp-grid">
+                    <div class="sp-kiri">
+                        ${sopirBlok(sopir[0])}
+                        ${sopirBlok(sopir[1])}
+                    </div>
+                    <div class="conn"></div>
+                    <div class="sp-kanan">
+                        ${sopirBlok(sopir[2])}
+                    </div>
+                </div>
             </div>
         </section>`;
 
@@ -1118,7 +1122,7 @@ const cetak = async () => {
         .kc-head { display: flex; align-items: center; gap: 6px; font-size: 7pt; font-weight: 700; }
         .kc-ico { width: 20px; height: 20px; border-radius: 5px; background: rgba(255,255,255,.25);
             display: inline-flex; align-items: center; justify-content: center; flex: none; }
-        .kc-val { font-size: 11pt; font-weight: 800; margin-top: 6px; }
+        .kc-val { font-size: 11pt; font-weight: 800; margin-top: 6px; white-space: nowrap; }
         .kc-sub { font-size: 6.5pt; margin-top: 2px; opacity: .95; }
         .k-trip { background: #dbeafe; color: #0f172a; border-left: 4px solid #2563eb; }
         .k-trip .kc-ico { background: #bfdbfe; }
@@ -1130,19 +1134,16 @@ const cetak = async () => {
         .k-neg { background: #9f1239; }
 
         /* =====================================================================
-           TABEL: setiap sel menggambar garisnya sendiri.
-           - Tidak ada border/overflow:hidden di pembungkus (itu yang membuat
-             garis kanan tampak tipis di PDF).
-           - Semua garis 1px solid #000 -> ketebalan sama di semua sisi.
-           - Garis kanan & bawah tiap sel, garis kiri di sel pertama,
-             garis atas di baris header pertama.
-           - Sudut membulat dipasang di sel pojok.
+           TABEL: setiap sel menggambar garisnya sendiri (garis 1px solid #000
+           seragam di semua sisi, sudut membulat dipasang di sel pojok).
+           SEMUA isi tabel rata tengah (horizontal & vertikal).
            ===================================================================== */
         table { width: 100%; max-width: 100%; border-collapse: separate; border-spacing: 0; }
-        th, td { border: 0; border-right: 1px solid #000; border-bottom: 1px solid #000; }
+        th, td { border: 0; border-right: 1px solid #000; border-bottom: 1px solid #000;
+            text-align: center; vertical-align: middle; }
         tr > :first-child { border-left: 1px solid #000; }
         thead tr:first-child > * { border-top: 1px solid #000; }
-        tr { break-inside: avoid; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
         thead { display: table-header-group; }
 
         /* Tabel halaman 1-3 (judul biru di atas tabel) */
@@ -1151,27 +1152,36 @@ const cetak = async () => {
             font-size: 9pt; padding: 5px 9px; border: 1px solid #000; border-radius: 8px 8px 0 0; }
         .tt-wrap thead tr:first-child > * { border-top: 0; }
         .tt-wrap th { background: #1d4ed8; color: #fff; font-weight: 700; font-size: 6.8pt; padding: 4px 3px; text-align: center; }
-        .tt-wrap td { font-size: 6.8pt; padding: 3px 4px; vertical-align: middle; background: #fff; }
+        .tt-wrap td { font-size: 6.8pt; padding: 3px 4px; vertical-align: middle; text-align: center; background: #fff; }
         .tt-wrap tbody tr:nth-child(even) td { background: #f5f9ff; }
-        .tt-wrap tfoot td { background: #1d4ed8; color: #fff; font-weight: 800; }
+        .tt-wrap tfoot td { background: #1d4ed8; color: #fff; font-weight: 800; text-align: center; }
         .tt-wrap tfoot tr:last-child > :first-child,
         .tt-wrap tbody:last-child tr:last-child > :first-child { border-bottom-left-radius: 8px; }
         .tt-wrap tfoot tr:last-child > :last-child,
         .tt-wrap tbody:last-child tr:last-child > :last-child { border-bottom-right-radius: 8px; }
 
-        .r { text-align: right; font-weight: 700; }
-        .tt-wrap .r { white-space: normal; overflow-wrap: anywhere; }
+        .r { text-align: center; font-weight: 700; }
+        .tt-wrap table { table-layout: fixed; }
+        .tt-wrap td { overflow-wrap: anywhere; word-break: break-word; }
+        /* Angka & baris total TIDAK PERNAH dipecah ke baris baru (kolom angka sudah dilebarkan lewat colgroup) */
+        .tt-wrap .r,
+        .tt-wrap tfoot td { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+        .tt-wrap tfoot td { padding: 4px 3px; }
+        /* Keterangan: kolom sempit, font kecil, teks panjang dibungkus ke bawah (rata tengah) */
+        .tt-wrap td.ket { font-size: 5.2pt; line-height: 1.15; font-weight: 500; text-align: center;
+            padding: 2px 2px; white-space: normal; overflow-wrap: anywhere; word-break: break-word; hyphens: auto; }
+        .tt-wrap td.desc { text-align: center; line-height: 1.25; }
         .c { text-align: center; }
-        .plat { display: block; font-size: 6pt; color: #334155; font-weight: 600; }
+        .plat { display: block; white-space: nowrap; font-size: 6pt; color: #334155; font-weight: 600; text-align: center; }
         .kosong { text-align: center; color: #475569; padding: 8px; }
 
         /* Pill status */
         .pill { display: inline-block; color: #fff; font-weight: 800; font-size: 7pt; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 
         /* ===== Rekap Histori: halaman atas ===== */
-        .hal { break-before: page; }
-        body > .hal:first-child { break-before: auto; }
-        .blok { break-inside: avoid; }
+        .hal { break-before: page; page-break-before: always; }
+        body > .hal:first-child { break-before: auto; page-break-before: auto; }
+        .blok { break-inside: avoid; page-break-inside: avoid; }
         .hal .kop { margin-bottom: 10px; }
         .banner { background: #1e3a8a; color: #fff; border-radius: 8px 8px 0 0; padding: 12px 16px;
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -1192,7 +1202,7 @@ const cetak = async () => {
         .chart svg { display: block; width: 100%; height: auto; max-height: 175px; margin: 0 auto; }
         .bt { text-align: center; font-weight: 800; font-size: 9.5pt; margin-bottom: 2px; }
         .legend { display: flex; justify-content: center; gap: 14px; font-size: 7.5pt; font-weight: 600; margin-top: 4px; }
-        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+        .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
         .info-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
         .ic { background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 9px 12px; }
         .ic.lebar { grid-column: 1 / -1; }
@@ -1202,25 +1212,27 @@ const cetak = async () => {
         .gauge { height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin: 4px 0; }
         .gauge i { display: block; height: 100%; }
 
-        /* ===== Rekap Histori: halaman bawah ===== */
-        .bawah { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-        .kiri, .kanan { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-        .chips { display: flex; gap: 10px; }
-        .chip { flex: 1; border-radius: 10px; padding: 7px 12px; font-size: 7.5pt; font-weight: 700; border: 1px solid; }
-        .chip b { display: block; font-size: 9pt; font-weight: 800; margin-top: 2px; }
+        /* ===== Rekap Histori: halaman bawah (dirapatkan) ===== */
+        .bawah { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+        .kiri, .kanan { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+        /* Chip sorotan: diperkecil */
+        .chips { display: flex; gap: 6px; }
+        .chip { flex: 1; border-radius: 7px; padding: 3px 8px; font-size: 6.5pt; font-weight: 700; border: 1px solid; line-height: 1.25; }
+        .chip b { display: block; font-size: 7.5pt; font-weight: 800; margin-top: 1px; }
         .chip-good { background: #dcfce7; border-color: #86efac; color: #166534; }
         .chip-mid { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
         .chip-bad { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
 
-        /* Tabel armada (tanpa judul, jadi header yang memegang garis atas) */
+        /* Tabel armada (semua rata tengah) */
         .rk-tbl th { background: linear-gradient(180deg, #e6efff, #cfe0ff); color: #1e3a8a; font-size: 7pt; font-weight: 800;
-            padding: 5px 6px; text-align: right; }
-        .rk-tbl td { font-size: 7pt; padding: 5px 6px; font-weight: 700; text-align: right; white-space: nowrap;
+            padding: 4px 6px; text-align: center; }
+        .rk-tbl td { font-size: 7pt; padding: 4px 6px; font-weight: 700; text-align: center; white-space: nowrap;
             background: #fff; color: #0f172a; }
-        .rk-tbl th.l, .rk-tbl td.l { text-align: left; }
+        .rk-tbl th.l, .rk-tbl td.l { text-align: center; }
         .rk-tbl th.ctr, .rk-tbl td.ctr { text-align: center; }
         .rk-tbl tbody tr:nth-child(even) td { background: #f6f9fd; }
-        .rk-tbl td small { margin-left: 5px; font-size: 6pt; font-weight: 600; color: #64748b; }
+        .rk-tbl td small { display: block; margin-left: 0; font-size: 6pt; font-weight: 600; color: #64748b; text-align: center; }
         .rk-tbl tfoot td { background: #eaf2ff; color: #0f172a; font-weight: 800; }
         .rk-tbl thead tr:first-child > :first-child { border-top-left-radius: 10px; }
         .rk-tbl thead tr:first-child > :last-child { border-top-right-radius: 10px; }
@@ -1230,41 +1242,47 @@ const cetak = async () => {
         .rk-tbl tbody:last-child tr:last-child > :last-child { border-bottom-right-radius: 10px; }
         .neg { color: #b91c1c !important; }
 
-        /* Tabel per sopir: tiga tabel + konektor */
-        .sp-wrap { background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 10px 12px; }
+        /* Grafik batang mendatar: diperkecil agar hemat tinggi */
+        .bar-box { background: #f1f5fa; border: 1px solid #d6e4f7; border-radius: 8px; padding: 5px 8px; break-inside: avoid; }
+        .bar-t { text-align: center; font-weight: 800; font-size: 8pt; color: #1e3a8a; margin-bottom: 4px; }
+        .brow { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+        .bn { width: 50px; flex: none; text-align: right; font-size: 6pt; font-weight: 700; text-transform: uppercase; color: #475569; }
+        .btrack { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; padding: 0;
+            border-left: 2px solid #94a3b8;
+            background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), #dbe4f0 calc(20% - 1px), #dbe4f0 20%); }
+        .bfill { flex: none; height: 11px; border-radius: 0 3px 3px 0; display: flex; align-items: center; justify-content: flex-end;
+            padding-right: 4px; color: #fff; font-size: 6pt; font-weight: 800; }
+        .bfill span { white-space: nowrap; }
+        .bv { font-size: 6pt; font-weight: 800; white-space: nowrap; color: #0f172a; }
+
+        /* Legenda: dibuat kecil dan rapat */
+        .legend-bar { margin-top: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 10px;
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 6.3pt; font-weight: 600; line-height: 1.3;
+            break-inside: avoid; page-break-inside: avoid; }
+        .legend-bar .dot { width: 7px; height: 7px; margin-right: 3px; }
+        .catatan-teks { color: #334155; }
+
+        /* ===== Rincian per sopir: satu blok utuh, lebar penuh (isi tabel rata tengah) ===== */
+        .sp-wrap { margin-top: 10px; background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 10px 14px;
+            break-inside: avoid; page-break-inside: avoid; }
         .sp-judul { text-align: center; font-weight: 800; font-size: 9pt; color: #1e3a8a; margin-bottom: 8px; }
-        .sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; }
+        .sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); align-items: center; }
         .sp-kiri { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-        .sp-kanan { min-width: 0; margin-left: 14px; }
+        .sp-kanan { min-width: 0; margin-left: 16px; }
         .conn { align-self: stretch; margin: 22px 0; border: 2.5px solid #1e293b; border-left: none; position: relative; }
-        .conn::after { content: ''; position: absolute; left: 100%; top: 50%; width: 14px; margin-top: -1.25px; border-top: 2.5px solid #1e293b; }
+        .conn::after { content: ''; position: absolute; left: 100%; top: 50%; width: 16px; margin-top: -1.25px; border-top: 2.5px solid #1e293b; }
+        .sp { break-inside: avoid; page-break-inside: avoid; }
         .sp-t { text-align: center; font-weight: 800; font-size: 8.5pt; padding: 4px 6px; color: #12395c;
             background: linear-gradient(180deg, #c3dcef, #9ec5e2); border: 1px solid #000; border-radius: 3px 3px 0 0; }
         .sp thead tr:first-child > * { border-top: 0; }
-        .sp th { background: #f5f8fc; color: #0f172a; font-size: 7pt; font-weight: 800; padding: 3px 6px; text-align: left; }
-        .sp td { font-size: 7pt; padding: 3px 6px; font-weight: 600; background: #fff; }
-        .sp .rn { text-align: right; white-space: nowrap; font-weight: 800; }
+        .sp th { background: #f5f8fc; color: #0f172a; font-size: 7.5pt; font-weight: 800; padding: 3px 8px; text-align: center; }
+        .sp td { font-size: 7.5pt; padding: 3px 8px; font-weight: 600; background: #fff; text-align: center; }
+        .sp th.l, .sp td.l { text-align: center; }
+        .sp .rn { text-align: center; white-space: nowrap; font-weight: 800; }
         .sp tbody tr:nth-child(even) td { background: #f8fafd; }
         .sp tfoot td { background: #eaf2fb; color: #0f172a; font-weight: 800; }
         .sp tfoot tr:last-child > :first-child { border-bottom-left-radius: 3px; }
         .sp tfoot tr:last-child > :last-child { border-bottom-right-radius: 3px; }
-
-        /* Grafik batang mendatar */
-        .bar-box { background: #f1f5fa; border: 1px solid #d6e4f7; border-radius: 10px; padding: 8px 10px; }
-        .bar-t { text-align: center; font-weight: 800; font-size: 9pt; color: #1e3a8a; margin-bottom: 7px; }
-        .brow { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-        .bn { width: 56px; flex: none; text-align: right; font-size: 6.5pt; font-weight: 700; text-transform: uppercase; color: #475569; }
-        .btrack { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 1px 0;
-            border-left: 2px solid #94a3b8;
-            background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), #dbe4f0 calc(20% - 1px), #dbe4f0 20%); }
-        .bfill { flex: none; height: 14px; border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: flex-end;
-            padding-right: 5px; color: #fff; font-size: 6.5pt; font-weight: 800; }
-        .bfill span { white-space: nowrap; }
-        .bv { font-size: 6.5pt; font-weight: 800; white-space: nowrap; color: #0f172a; }
-
-        .legend-bar { margin-top: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 6px 14px;
-            display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 7.5pt; font-weight: 600; }
-        .catatan-teks { color: #334155; }
     `;
 
     const html = `<!DOCTYPE html>
@@ -1283,19 +1301,22 @@ const cetak = async () => {
         <div class="kc-grid">${kartuHtml}</div>
         ${tabel('Rekap Per Armada · ' + labelPeriode.value,
             ['No', 'Armada', 'Sopir Tetap', 'Ritase', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih'],
-            rekapRows, rekapFoot)}
+            rekapRows, rekapFoot,
+            [3, 9, 7.5, 6, 12, 13.5, 13, 13, 11, 12])}
     </div>
     <div class="hal">
         ${kop}
         ${tabel('Semua Perjalanan · ' + labelPeriode.value,
             ['No', 'Tanggal', 'Armada', 'Sopir', 'Rute', 'Muatan', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'],
-            tripRows, tripFoot)}
+            tripRows, tripFoot,
+            [2.5, 6, 7.5, 6, 14.5, 5.5, 10, 12, 12, 6.5, 12, 5.5])}
     </div>
     <div class="hal">
         ${kop}
         ${tabel('Semua Servis · ' + labelPeriode.value,
             ['No', 'Tanggal', 'Armada', 'Sopir', 'Kategori', 'Deskripsi / Perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
-            servisRows, servisFoot)}
+            servisRows, servisFoot,
+            [3, 7, 8, 6, 8, 26, 12.5, 11, 12.5, 6])}
     </div>
     ${atas}
     ${bawah}

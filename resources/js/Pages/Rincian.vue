@@ -789,6 +789,8 @@ const grafikArmada = computed(() => {
 // ===== Cetak =====
 const tanggalCetak = computed(() => { const d = new Date(); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; });
 
+
+
 const cetak = async () => {
     const esc = (v) => (v ?? '').toString()
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -797,26 +799,25 @@ const cetak = async () => {
     const ang = angka;
     const r = ringkas.value;
     const an = analisa.value;
+    const w = wawasan.value;
+    const grafik = grafikRingkas.value;
 
-    const kosong = (cols, teks) => `<tr><td colspan="${cols}" class="kosong">${esc(teks)}</td></tr>`;
-    const svg = (d, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    const ikon = (d, c, s = 12) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+    const kosong = (cols, t) => `<tr><td colspan="${cols}" class="kosong">${esc(t)}</td></tr>`;
 
-    // Tabel gaya Laporan Armada: judul di dalam <table> (baris pertama thead),
-    // semua garis 1px solid #000 sehingga tidak ada garis dobel atau tebal
-    const tabel = (judul, colspan, head, body, foot) => `
-        <div class="tw">
+    const SC = { 'st-untung': '#16a34a', 'st-tipis': '#d97706', 'st-rugi': '#dc2626', 'st-nol': '#64748b' };
+    const pill = (s) => `<span class="pill" style="background:${SC[s.kelas] || '#64748b'}">${esc(s.teks)}</span>`;
+
+    const tabel = (judul, head, body, foot) => `
+        <div class="tt-wrap">
+            <div class="tt-title">${esc(judul)}</div>
             <table>
-                <thead>
-                    <tr><th colspan="${colspan}" class="tt">${esc(judul)}</th></tr>
-                    <tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>
-                </thead>
+                <thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
                 <tbody>${body}</tbody>
                 ${foot}
             </table>
         </div>`;
 
-    const SC = { 'st-untung': '#16a34a', 'st-tipis': '#d97706', 'st-rugi': '#dc2626', 'st-nol': '#64748b' };
-    const badge = (s) => `<span class="badge" style="background:${SC[s.kelas] || '#64748b'}">${esc(s.teks)}</span>`;
     const kop = `
         <div class="kop">
             <div>
@@ -826,48 +827,42 @@ const cetak = async () => {
             <div class="kop-r">
                 <div><b>Periode:</b> ${esc(labelPeriode.value)}</div>
                 <div><b>Armada:</b> ${esc(labelArmada.value)}</div>
-                <div>Tanggal Cetak: ${esc(tanggalCetak.value)}</div>
+                <div><b>Tanggal Cetak:</b> ${esc(tanggalCetak.value)}</div>
             </div>
         </div>`;
-    const ph = `<div class="ph">CV AGENG REJEKI · ${esc(labelPeriode.value)} · ${esc(labelArmada.value)}</div>`;
 
-    // ===== Kartu ringkasan =====
-    const WARNA_KARTU = {
-        'kt-trip': ['#dbeafe', '#0f172a', '#1d4ed8'],
-        'kt-tonase': ['#1d4ed8', '#ffffff', '#ffffff'],
-        'kt-uj': ['#dc2626', '#ffffff', '#ffffff'],
-        'kt-pend': ['#15803d', '#ffffff', '#ffffff'],
-        'kt-servis': ['#d97706', '#ffffff', '#ffffff'],
-        'kt-bersih': ['#1e3a8a', '#ffffff', '#ffffff'],
-        'kt-bersih negatif': ['#9f1239', '#ffffff', '#ffffff']
-    };
-    const kartuHtml = kartu.value.map(k => {
-        const [bg, fg, ikonWarna] = WARNA_KARTU[k.kelas] || WARNA_KARTU['kt-trip'];
-        const ikonBg = fg === '#ffffff' ? 'rgba(255,255,255,.25)' : '#bfdbfe';
-        return `
-        <div class="kc" style="background:${bg};color:${fg}">
+    // ===== Enam kartu ringkasan =====
+    const kartuDef = [
+        { label: 'Total Perjalanan', nilai: `${r.trip} Ritase`, sub: '', k: 'k-trip', ic: IKON.trip, ic2: '#1e3a8a' },
+        { label: 'Total Tonase', nilai: `${ang(r.tonase)} Kg`, sub: `${(r.tonase / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} ton`, k: 'k-tonase', ic: IKON.tonase, ic2: '#ffffff' },
+        { label: 'Uang Jalan', nilai: rp(r.uj), sub: '', k: 'k-uj', ic: IKON.uj, ic2: '#ffffff' },
+        { label: 'Pendapatan Perjalanan', nilai: rp(r.pend), sub: 'Ongkos dikurangi uang jalan', k: 'k-pend', ic: IKON.pend, ic2: '#ffffff' },
+        { label: 'Biaya Servis', nilai: rp(r.servis), sub: `${r.jumlahServis} servis`, k: 'k-servis', ic: IKON.servis, ic2: '#ffffff' },
+        { label: 'Pendapatan Bersih', nilai: rp(r.bersih), sub: r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Setelah dikurangi servis', k: r.bersih < 0 ? 'k-bersih k-neg' : 'k-bersih', ic: IKON.bersih, ic2: '#ffffff' }
+    ];
+    const kartuHtml = kartuDef.map(k => `
+        <div class="kc ${k.k}">
             <div class="kc-head">
-                <span class="kc-ico" style="background:${ikonBg}">${svg(k.ikon, 11, ikonWarna)}</span>
-                <span class="kc-lbl">${esc(k.label)}</span>
+                <span class="kc-ico">${ikon(k.ic, k.ic2, 11)}</span>
+                <span>${esc(k.label)}</span>
             </div>
             <div class="kc-val">${esc(k.nilai)}</div>
-            ${k.catatan ? `<div class="kc-sub">${esc(k.catatan)}</div>` : ''}
-        </div>`;
-    }).join('');
+            ${k.sub ? `<div class="kc-sub">${esc(k.sub)}</div>` : ''}
+        </div>`).join('');
 
-    // ===== Halaman 1: Rekap per armada =====
+    // ===== Rekap per armada =====
     const rekapRows = rekapArmada.value.map((x, i) => `
         <tr>
             <td class="c">${i + 1}</td>
-            <td><b>${esc(x.nama)}</b><span class="plat">${esc(x.plat)}</span></td>
-            <td>${esc(x.sopir || '-')}</td>
+            <td class="c"><b>${esc(x.nama)}</b><span class="plat">${esc(x.plat)}</span></td>
+            <td class="c">${esc(x.sopir || '-')}</td>
             <td class="c">${x.trip}</td>
             <td class="r">${ang(x.tonase)} Kg</td>
             <td class="r">${rp(x.ongkos)}</td>
             <td class="r">${rp(x.uj)}</td>
             <td class="r">${rp(x.pend)}</td>
             <td class="r">${rp(x.servis)}</td>
-            <td class="r ${x.bersih < 0 ? 'merah' : ''}">${rp(x.bersih)}</td>
+            <td class="r">${rp(x.bersih)}</td>
         </tr>`).join('') || kosong(10, siap.value ? 'Belum ada armada terdaftar.' : 'Memuat data...');
     const rekapFoot = rekapArmada.value.length ? `
         <tfoot><tr>
@@ -878,25 +873,17 @@ const cetak = async () => {
             <td class="r">${rp(r.uj)}</td>
             <td class="r">${rp(r.pend)}</td>
             <td class="r">${rp(r.servis)}</td>
-            <td class="r ${r.bersih < 0 ? 'merah' : ''}">${rp(r.bersih)}</td>
+            <td class="r">${rp(r.bersih)}</td>
         </tr></tfoot>` : '';
-    const page1 = `
-        <section class="page">
-            ${kop}
-            <div class="kc-grid">${kartuHtml}</div>
-            ${tabel('Rekap Per Armada · ' + labelPeriode.value, 10,
-                ['No', 'Armada', 'Sopir Tetap', 'Ritase', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih'],
-                rekapRows, rekapFoot)}
-        </section>`;
 
-    // ===== Halaman 2: Semua perjalanan =====
+    // ===== Semua perjalanan =====
     const tripRows = perjalananTampil.value.map((x, i) => `
         <tr>
             <td class="c">${i + 1}</td>
             <td class="c">${esc(tanggalPendek(x.tanggal))}</td>
-            <td>${esc(namaArmada(x.nopol))}<span class="plat">${esc(x.nopol)}</span></td>
-            <td>${esc(x.nama_sopir || '-')}</td>
-            <td>${esc(x.asal)} → ${esc(x.tujuan)}</td>
+            <td class="c"><b>${esc(namaArmada(x.nopol))}</b><span class="plat">${esc(x.nopol)}</span></td>
+            <td class="c">${esc(x.nama_sopir || '-')}</td>
+            <td class="c">${esc(x.asal)} → ${esc(x.tujuan)}</td>
             <td class="c">${esc(x.muatan)}</td>
             <td class="r">${ang(x.tonase)} Kg</td>
             <td class="r">${rp(x.ongkos)}</td>
@@ -904,7 +891,7 @@ const cetak = async () => {
             <td class="c">${esc(x.sumber_uang_jalan || '-')}</td>
             <td class="r">${rp(x.pendapatan)}</td>
             <td class="c">${esc(x.keterangan || '-')}</td>
-        </tr>`).join('') || kosong(12, siap.value ? 'Tidak ada perjalanan pada periode ini.' : 'Memuat data...');
+        </tr>`).join('') || kosong(12, 'Tidak ada perjalanan pada periode ini.');
     const tripFoot = perjalananTampil.value.length ? `
         <tfoot><tr>
             <td colspan="6" class="r">Total ${esc(labelPeriode.value)}</td>
@@ -915,28 +902,21 @@ const cetak = async () => {
             <td class="r">${rp(r.pend)}</td>
             <td></td>
         </tr></tfoot>` : '';
-    const page2 = `
-        <section class="page">
-            ${ph}
-            ${tabel('Semua Perjalanan · ' + labelPeriode.value, 12,
-                ['No', 'Tanggal', 'Armada', 'Sopir', 'Rute', 'Muatan', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'],
-                tripRows, tripFoot)}
-        </section>`;
 
-    // ===== Halaman 3: Semua servis =====
+    // ===== Semua servis =====
     const servisRows = servisTampil.value.map((x, i) => `
         <tr>
             <td class="c">${i + 1}</td>
             <td class="c">${esc(tanggalPendek(x.tanggal))}</td>
-            <td>${esc(namaArmada(x.nopol))}<span class="plat">${esc(x.nopol)}</span></td>
-            <td>${esc(sopirServis(x))}</td>
+            <td class="c"><b>${esc(namaArmada(x.nopol))}</b><span class="plat">${esc(x.nopol)}</span></td>
+            <td class="c">${esc(sopirServis(x))}</td>
             <td class="c">${esc(x.kategori)}</td>
             <td>${esc(x.deskripsi)}</td>
             <td class="r">${rp(x.harga_barang)}</td>
             <td class="r">${rp(x.tarif_jasa)}</td>
             <td class="r">${rp(totalServis(x))}</td>
             <td class="c">${esc(x.keterangan || '-')}</td>
-        </tr>`).join('') || kosong(10, siap.value ? 'Tidak ada servis pada periode ini.' : 'Memuat data...');
+        </tr>`).join('') || kosong(10, 'Tidak ada servis pada periode ini.');
     const servisFoot = servisTampil.value.length ? `
         <tfoot><tr>
             <td colspan="6" class="r">Total ${esc(labelPeriode.value)}</td>
@@ -945,124 +925,176 @@ const cetak = async () => {
             <td class="r">${rp(r.servis)}</td>
             <td></td>
         </tr></tfoot>` : '';
-    const page3 = `
-        <section class="page">
-            ${ph}
-            ${tabel('Semua Servis · ' + labelPeriode.value, 10,
-                ['No', 'Tanggal', 'Armada', 'Sopir', 'Kategori', 'Deskripsi / Perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
-                servisRows, servisFoot)}
-        </section>`;
 
-    // ===== Halaman 4: Rekap histori (ringkasan dan grafik) =====
-    const kpi = (bg, label, nilai, ket) => `
-        <div class="kpi" style="background:${bg}">
-            <small>${esc(label)}</small>
-            <strong>${rp(nilai)}</strong>
-            <em>${esc(ket)}</em>
-        </div>`;
-    const kpiRow = `
-        <div class="kpi-row">
-            ${kpi('#1d4ed8', 'Pendapatan', r.pend, 'Ongkos mobil dikurangi uang jalan')}
-            <span class="op">−</span>
-            ${kpi('#ea580c', 'Pengeluaran', r.servis, `Biaya servis (${r.jumlahServis} servis)`)}
-            <span class="op">=</span>
-            ${kpi(r.bersih < 0 ? '#dc2626' : '#16a34a', r.bersih < 0 ? 'Rugi' : 'Keuntungan', r.bersih,
-                r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Uang yang benar-benar didapat')}
-        </div>`;
-    const batang = grafikRingkas.value.map((b, i) => {
-        const h = Math.max(b.tinggi * 100, 0);
-        const x = 25 + i * 130;
+    // ===== Rekap Histori: bagian atas =====
+    const warnaBersih = r.bersih < 0 ? '#dc2626' : '#16a34a';
+    const labelBersih = r.bersih < 0 ? 'Rugi' : 'Keuntungan';
+    const ketBersih = r.bersih < 0 ? 'Servis lebih besar dari pendapatan' : 'Uang yang benar-benar didapat';
+
+    const maks = Math.max(...grafik.map(b => Math.abs(b.nilai)), 1);
+    const WARNA_BATANG = ['#2563eb', '#ea580c', warnaBersih];
+    const BASE = 200, TMAX = 150;
+    const batang = grafik.map((b, i) => {
+        const h = b.nilai === 0 ? 0 : Math.max((Math.abs(b.nilai) / maks) * TMAX, 2);
+        const x = 45 + i * 105;
         return `
-            <rect x="${x}" y="${115 - h}" width="90" height="${h}" fill="${b.warna}" rx="3"/>
-            <text x="${x + 45}" y="${107 - h}" text-anchor="middle" font-size="12" font-weight="800" fill="#000">${rp(b.nilai)}</text>
-            <text x="${x + 45}" y="136" text-anchor="middle" font-size="11" fill="#334155">${esc(b.label)}</text>`;
+            <rect x="${x}" y="${BASE - h}" width="80" height="${h}" rx="3" fill="${WARNA_BATANG[i]}"/>
+            <text x="${x + 40}" y="${BASE - h - 6}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">${rp(b.nilai)}</text>`;
     }).join('');
-    const chartSvg = `<svg viewBox="0 0 420 145" width="100%"><line x1="10" y1="115" x2="410" y2="115" stroke="#475569" stroke-width="1.5"/>${batang}</svg>`;
-    const wawasanHtml = wawasan.value.map(w => `
-        <div class="wv ${w.kelas}">
-            <small>${esc(w.label)}</small>
-            <strong>${esc(w.nilai)}</strong>
-            ${w.bar !== undefined ? `<div class="gauge"><i style="width:${w.bar}%"></i></div>` : ''}
-            <em>${esc(w.ket)}</em>
-        </div>`).join('');
-    const row2 = `
-        <div class="row2">
-            <div class="box">
-                <div class="bt">Perbandingan Total</div>
-                ${chartSvg}
-            </div>
-            <div class="wv-grid">${wawasanHtml}</div>
+
+    const WARNA_TEKS = { 'i-biru': '#1d4ed8', 'i-hijau': '#15803d', 'i-kuning': '#b45309', 'i-merah': '#b91c1c', 'i-abu': '#334155' };
+    const WARNA_GAUGE = { 'i-hijau': '#16a34a', 'i-kuning': '#d97706', 'i-merah': '#dc2626' };
+    const kartuInfo = (x, extra = '') => `
+        <div class="ic ${extra}">
+            <small>${esc(x.label)}</small>
+            <strong style="color:${WARNA_TEKS[x.kelas] || '#334155'}">${esc(x.nilai)}</strong>
+            ${x.bar !== undefined ? `<div class="gauge"><i style="width:${x.bar}%;background:${WARNA_GAUGE[x.kelas] || '#16a34a'}"></i></div>` : ''}
+            <em>${esc(x.ket)}</em>
         </div>`;
-    const hbarBoxes = grafikArmada.value.map(g => `
-        <div class="box">
-            <div class="bt">${esc(g.judul)}</div>
-            ${g.baris.map(b => `
-                <div class="hb">
-                    <span class="hbn">${esc(b.nama)}</span>
-                    <div class="hbt">
-                        ${b.lebar > 0 ? `<div class="hbf ${g.warna}${b.nilai < 0 ? ' neg' : ''}" style="width:${b.lebar}%">${b.dalam ? `<span>${rp(b.nilai)}</span>` : ''}</div>` : ''}
-                        ${b.dalam ? '' : `<span class="hbv">${rp(b.nilai)}</span>`}
+
+    const atas = `
+        <section class="blok hal">
+            <div class="banner">
+                <div>
+                    <h2>Rekap Histori Mobil Kantor</h2>
+                    <p>${esc(labelArmada.value)} / ${esc(labelPeriode.value)}</p>
+                </div>
+                <div class="banner-kanan">
+                    ${pill(an.status)}
+                    ${an.ada ? `<span>Margin ${pct(an.margin)} · Servis ${pct(an.rasio)} dari pendapatan</span>` : ''}
+                </div>
+            </div>
+
+            <div class="kpi-row">
+                <div class="kpi" style="background:#1d4ed8">
+                    <small>Pendapatan</small>
+                    <strong>${rp(r.pend)}</strong>
+                    <em>Ongkos mobil dikurangi uang jalan</em>
+                </div>
+                <span class="op">−</span>
+                <div class="kpi" style="background:#ea580c">
+                    <small>Pengeluaran</small>
+                    <strong>${rp(r.servis)}</strong>
+                    <em>Biaya servis (${r.jumlahServis} servis)</em>
+                </div>
+                <span class="op">=</span>
+                <div class="kpi" style="background:${warnaBersih}">
+                    <small>${labelBersih}</small>
+                    <strong>${rp(r.bersih)}</strong>
+                    <em>${ketBersih}</em>
+                </div>
+            </div>
+
+            <div class="atas-grid">
+                <div class="box chart">
+                    <div class="bt">Perbandingan Total</div>
+                    <svg viewBox="0 0 360 220" preserveAspectRatio="xMidYMid meet">
+                        <line x1="20" y1="${BASE}" x2="340" y2="${BASE}" stroke="#94a3b8" stroke-width="1.5"/>
+                        ${batang}
+                    </svg>
+                    <div class="legend">
+                        <span><i class="dot" style="background:#2563eb"></i>Pendapatan</span>
+                        <span><i class="dot" style="background:#ea580c"></i>Pengeluaran</span>
+                        <span><i class="dot" style="background:${warnaBersih}"></i>${labelBersih}</span>
                     </div>
-                </div>`).join('') || '<div class="kosong">Belum ada data.</div>'}
-        </div>`).join('');
-    const banner = `
-        <div class="rh-banner">
-            <div>
-                <h2>Rekap Histori Mobil Kantor</h2>
-                <p>${esc(labelArmada.value)} / ${esc(labelPeriode.value)}</p>
+                </div>
+                <div class="info-grid">
+                    ${kartuInfo(w[0])}
+                    ${kartuInfo(w[1])}
+                    ${kartuInfo(w[2], 'lebar')}
+                </div>
             </div>
-            <div>
-                ${badge(an.status)}
-                ${an.ada ? `<span>Margin ${pct(an.margin)} · Servis ${pct(an.rasio)} dari pendapatan</span>` : ''}
-            </div>
-        </div>`;
-    const page4 = `
-        <section class="page">
-            ${ph}
-            ${banner}
-            ${kpiRow}
-            ${row2}
-            <div class="row3">${hbarBoxes}</div>
         </section>`;
 
-    // ===== Halaman 5: Tabel armada, tabel sopir, dan keterangan =====
-    const sorotHtml = sorotArmada.value.map(x =>
-        `<div class="sorot ${x.kelas}">${esc(x.jenis)}<b>${esc(x.r.nama)} · ${rp(x.r.bersih)}</b></div>`
-    ).join('');
+    // ===== Rekap Histori: bagian bawah =====
+    const sorotHtml = sorotArmada.value.map(x => {
+        const kls = x.kelas.includes('rugi') ? 'chip-bad' : (x.kelas.includes('rendah') ? 'chip-mid' : 'chip-good');
+        return `<div class="chip ${kls}">${esc(x.jenis)}<b>${esc(x.r.nama)} · ${rp(x.r.bersih)}</b></div>`;
+    }).join('');
+
     const armadaRows = tabelArmada.value.map(x => `
         <tr>
-            <td><b>${esc(x.nama)}</b><span class="plat">${esc(x.plat)}</span></td>
-            <td class="r">${rp(x.pend)}</td>
-            <td class="r">${rp(x.servis)}</td>
-            <td class="r ${x.bersih < 0 ? 'merah' : ''}">${rp(x.bersih)}</td>
-            <td class="c">${x.margin === null ? '-' : pct(x.margin)}</td>
-            <td class="c">${badge(x.status)}</td>
-        </tr>`).join('') || kosong(6, siap.value ? 'Belum ada armada terdaftar.' : 'Memuat data...');
+            <td class="l"><b>${esc(x.nama)}</b><small>${esc(x.plat)}</small></td>
+            <td>${rp(x.pend)}</td>
+            <td>${rp(x.servis)}</td>
+            <td class="${x.bersih < 0 ? 'neg' : ''}">${rp(x.bersih)}</td>
+            <td>${x.margin === null ? '-' : pct(x.margin)}</td>
+            <td class="ctr">${pill(x.status)}</td>
+        </tr>`).join('') || kosong(6, 'Belum ada armada terdaftar.');
     const armadaFoot = tabelArmada.value.length ? `
         <tfoot><tr>
-            <td>Total</td>
-            <td class="r">${rp(r.pend)}</td>
-            <td class="r">${rp(r.servis)}</td>
-            <td class="r ${r.bersih < 0 ? 'merah' : ''}">${rp(r.bersih)}</td>
-            <td class="c">${an.ada && r.pend > 0 ? pct(an.margin) : '-'}</td>
-            <td class="c">${badge(an.status)}</td>
+            <td class="l">Total</td>
+            <td>${rp(r.pend)}</td>
+            <td>${rp(r.servis)}</td>
+            <td class="${r.bersih < 0 ? 'neg' : ''}">${rp(r.bersih)}</td>
+            <td>${an.ada && r.pend > 0 ? pct(an.margin) : '-'}</td>
+            <td class="ctr">${pill(an.status)}</td>
         </tr></tfoot>` : '';
-    const sopirTabel = tabelRekap.value.map(t => tabel(t.judul, 2, ['Sopir', 'Nominal'],
-        t.baris.map(x => `<tr><td>${esc(x.nama)}</td><td class="r ${x.nilai < 0 ? 'merah' : ''}">${rp(x.nilai)}</td></tr>`).join('')
-            || kosong(2, 'Belum ada data.'),
-        `<tfoot><tr><td>Total ${esc(t.judul)}</td><td class="r ${t.total < 0 ? 'merah' : ''}">${rp(t.total)}</td></tr></tfoot>`
-    )).join('');
-    const page5 = `
-        <section class="page">
-            ${ph}
-            ${sorotHtml ? `<div class="sorot-wrap">${sorotHtml}</div>` : ''}
-            ${tabel('Rekap Per Armada · ' + labelPeriode.value, 6,
-                ['Armada', 'Pendapatan', 'Pengeluaran', 'Keuntungan', 'Margin', 'Status'],
-                armadaRows, armadaFoot)}
-            <div class="row3">${sopirTabel}</div>
-            <div class="legend">
-                Cara membaca: Pendapatan = ongkos mobil dikurangi uang jalan. Keuntungan = pendapatan dikurangi biaya servis.
-                Untung tipis = biaya servis sudah lebih dari 25% pendapatan.
+
+    const sopirBlok = (t) => `
+        <div class="sp">
+            <div class="sp-t">${esc(t.judul)}</div>
+            <table>
+                <thead><tr><th class="l">Sopir</th><th class="rn">Nominal</th></tr></thead>
+                <tbody>
+                    ${t.baris.map(x => `<tr><td class="l">${esc(x.nama)}</td><td class="rn ${x.nilai < 0 ? 'neg' : ''}">${rp(x.nilai)}</td></tr>`).join('') || kosong(2, 'Belum ada data.')}
+                </tbody>
+                <tfoot><tr><td class="l">Total ${esc(t.judul)}</td><td class="rn ${t.total < 0 ? 'neg' : ''}">${rp(t.total)}</td></tr></tfoot>
+            </table>
+        </div>`;
+    const sopir = tabelRekap.value;
+    const WARNA_GRUP = { 'h-bersih': '#16a34a', 'h-pend': '#2563eb', 'h-servis': '#ea580c' };
+    const barisBar = (b, warna) => `
+        <div class="brow">
+            <span class="bn">${esc(b.nama)}</span>
+            <div class="btrack">
+                ${b.lebar > 0 ? `<div class="bfill" style="width:${b.lebar}%;background:${b.nilai < 0 ? '#dc2626' : warna}">${b.dalam ? `<span>${rp(b.nilai)}</span>` : ''}</div>` : ''}
+                ${b.dalam ? '' : `<span class="bv">${rp(b.nilai)}</span>`}
+            </div>
+        </div>`;
+    const barBox = grafikArmada.value.map(g => `
+        <div class="bar-box">
+            <div class="bar-t">${esc(g.judul)}</div>
+            ${g.baris.map(b => barisBar(b, WARNA_GRUP[g.warna])).join('') || '<div class="kosong">Belum ada data.</div>'}
+        </div>`).join('');
+
+    const bawah = `
+        <section class="blok hal">
+            <div class="bawah">
+                <div class="kiri">
+                    <div class="chips">${sorotHtml}</div>
+                    <div class="rk-tbl">
+                        <table>
+                            <thead><tr>
+                                <th class="l">Armada</th><th>Pendapatan</th><th>Pengeluaran</th>
+                                <th>Keuntungan</th><th>Margin</th><th class="ctr">Status</th>
+                            </tr></thead>
+                            <tbody>${armadaRows}</tbody>
+                            ${armadaFoot}
+                        </table>
+                    </div>
+                    <div class="sp-wrap">
+                        <div class="sp-judul">Rincian Pendapatan, Pengeluaran, dan Keuntungan per Sopir</div>
+                        <div class="sp-grid">
+                            <div class="sp-kiri">
+                                ${sopirBlok(sopir[0])}
+                                ${sopirBlok(sopir[1])}
+                            </div>
+                            <div class="conn"></div>
+                            <div class="sp-kanan">
+                                ${sopirBlok(sopir[2])}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="kanan">${barBox}</div>
+            </div>
+            <div class="legend-bar">
+                <span><i class="dot" style="background:#2563eb"></i>Pendapatan</span>
+                <span><i class="dot" style="background:#ea580c"></i>Pengeluaran (servis)</span>
+                <span><i class="dot" style="background:#16a34a"></i>Untung</span>
+                <span><i class="dot" style="background:#dc2626"></i>Rugi</span>
+                <span class="catatan-teks">Untung tipis = biaya servis sudah lebih dari 25% pendapatan.</span>
             </div>
         </section>`;
 
@@ -1070,93 +1102,169 @@ const cetak = async () => {
         @page { size: A4 landscape; margin: 8mm; }
         * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         html, body { margin: 0; padding: 0; background: #fff; color: #0f172a;
-            font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size: 8pt; }
-        .page { break-after: page; }
-        .page:last-child { break-after: auto; }
-        .ph { font-size: 8pt; color: #334155; border-bottom: 1px solid #94a3b8; padding-bottom: 3px; margin-bottom: 6px; font-weight: 700; }
+            font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif; font-size: 7.5pt; }
 
-        .kop { background: #1e3a8a; color: #fff; border-bottom: 4px solid #f59e0b; border-radius: 6px;
-            padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .kop h1 { margin: 0; font-size: 15pt; letter-spacing: .04em; }
-        .kop p { margin: 2px 0 0; font-size: 8pt; color: #dbeafe; }
-        .kop-r { text-align: right; font-size: 8pt; line-height: 1.5; }
+        /* Kop */
+        .kop { background: linear-gradient(90deg, #1e3a8a, #1d4ed8 70%, #2563eb); color: #fff;
+            border-bottom: 4px solid #f59e0b; border-radius: 6px; padding: 8px 14px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center; }
+        .kop h1 { margin: 0; font-size: 15pt; letter-spacing: .02em; }
+        .kop p { margin: 2px 0 0; font-size: 7.5pt; color: #dbeafe; }
+        .kop-r { text-align: right; font-size: 7.5pt; line-height: 1.6; }
 
+        /* Kartu ringkasan */
         .kc-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
-        .kc { border-radius: 8px; padding: 7px 9px; min-width: 0; }
-        .kc-head { display: flex; align-items: center; gap: 5px; }
-        .kc-ico { width: 18px; height: 18px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-        .kc-lbl { font-size: 7.5pt; font-weight: 700; }
-        .kc-val { font-size: 11pt; font-weight: 800; margin-top: 4px; }
-        .kc-sub { font-size: 6.5pt; margin-top: 2px; }
+        .kc { border-radius: 8px; padding: 7px 9px; color: #fff; min-height: 62px; }
+        .kc-head { display: flex; align-items: center; gap: 6px; font-size: 7pt; font-weight: 700; }
+        .kc-ico { width: 20px; height: 20px; border-radius: 5px; background: rgba(255,255,255,.25);
+            display: inline-flex; align-items: center; justify-content: center; flex: none; }
+        .kc-val { font-size: 11pt; font-weight: 800; margin-top: 6px; }
+        .kc-sub { font-size: 6.5pt; margin-top: 2px; opacity: .95; }
+        .k-trip { background: #dbeafe; color: #0f172a; border-left: 4px solid #2563eb; }
+        .k-trip .kc-ico { background: #bfdbfe; }
+        .k-tonase { background: #1d4ed8; }
+        .k-uj { background: #dc2626; }
+        .k-pend { background: #15803d; }
+        .k-servis { background: #d97706; }
+        .k-bersih { background: #1e3a8a; }
+        .k-neg { background: #9f1239; }
 
-        /* ===== TABEL: sama dengan Laporan Armada ===== */
-        .tw { margin-bottom: 8px; break-inside: auto; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #000; padding: 3px 5px; font-size: 7.5pt; line-height: 1.3; vertical-align: middle; text-align: left; background: #fff; }
-        th.tt { background: #1d4ed8; color: #fff; font-size: 9.5pt; font-weight: 700; text-align: left; padding: 4px 8px; }
-        thead th:not(.tt) { background: #dbeafe; font-weight: 700; text-align: center; }
-        tfoot td { background: #dbeafe; font-weight: 800; }
+        /* =====================================================================
+           TABEL: setiap sel menggambar garisnya sendiri.
+           - Tidak ada border/overflow:hidden di pembungkus (itu yang membuat
+             garis kanan tampak tipis di PDF).
+           - Semua garis 1px solid #000 -> ketebalan sama di semua sisi.
+           - Garis kanan & bawah tiap sel, garis kiri di sel pertama,
+             garis atas di baris header pertama.
+           - Sudut membulat dipasang di sel pojok.
+           ===================================================================== */
+        table { width: 100%; max-width: 100%; border-collapse: separate; border-spacing: 0; }
+        th, td { border: 0; border-right: 1px solid #000; border-bottom: 1px solid #000; }
+        tr > :first-child { border-left: 1px solid #000; }
+        thead tr:first-child > * { border-top: 1px solid #000; }
         tr { break-inside: avoid; }
         thead { display: table-header-group; }
-        .r { text-align: right; white-space: nowrap; }
+
+        /* Tabel halaman 1-3 (judul biru di atas tabel) */
+        .tt-wrap { margin-bottom: 12px; }
+        .tt-title { background: linear-gradient(90deg, #2563eb, #3b82f6); color: #fff; font-weight: 800;
+            font-size: 9pt; padding: 5px 9px; border: 1px solid #000; border-radius: 8px 8px 0 0; }
+        .tt-wrap thead tr:first-child > * { border-top: 0; }
+        .tt-wrap th { background: #1d4ed8; color: #fff; font-weight: 700; font-size: 6.8pt; padding: 4px 3px; text-align: center; }
+        .tt-wrap td { font-size: 6.8pt; padding: 3px 4px; vertical-align: middle; background: #fff; }
+        .tt-wrap tbody tr:nth-child(even) td { background: #f5f9ff; }
+        .tt-wrap tfoot td { background: #1d4ed8; color: #fff; font-weight: 800; }
+        .tt-wrap tfoot tr:last-child > :first-child,
+        .tt-wrap tbody:last-child tr:last-child > :first-child { border-bottom-left-radius: 8px; }
+        .tt-wrap tfoot tr:last-child > :last-child,
+        .tt-wrap tbody:last-child tr:last-child > :last-child { border-bottom-right-radius: 8px; }
+
+        .r { text-align: right; font-weight: 700; }
+        .tt-wrap .r { white-space: normal; overflow-wrap: anywhere; }
         .c { text-align: center; }
-        .merah { color: #b91c1c; }
-        .plat { display: inline-block; font-size: 6.5pt; color: #334155; margin-left: 5px; }
+        .plat { display: block; font-size: 6pt; color: #334155; font-weight: 600; }
         .kosong { text-align: center; color: #475569; padding: 8px; }
 
-        .row2 { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; margin-bottom: 8px; }
-        .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; align-items: start; }
-        .row3 .tw { margin-bottom: 0; }
-        .box { border: 1px solid #94a3b8; border-radius: 6px; padding: 6px 8px; break-inside: avoid; }
-        .bt { font-weight: 800; font-size: 8.5pt; text-align: center; margin-bottom: 4px; color: #1e3a8a; }
-        .wv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-        .wv { border: 1px solid #cbd5e1; border-left: 4px solid #94a3b8; border-radius: 6px; padding: 5px 8px; }
-        .wv small { display: block; font-weight: 700; font-size: 7pt; color: #475569; }
-        .wv strong { display: block; font-size: 12pt; font-weight: 800; margin: 2px 0; }
-        .wv em { font-style: normal; font-size: 6.5pt; color: #475569; }
-        .gauge { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin: 3px 0; }
-        .gauge i { display: block; height: 100%; background: #16a34a; }
-        .i-hijau { border-left-color: #16a34a; } .i-hijau strong { color: #15803d; }
-        .i-kuning { border-left-color: #d97706; } .i-kuning strong { color: #b45309; }
-        .i-merah { border-left-color: #dc2626; } .i-merah strong { color: #b91c1c; }
-        .i-biru { border-left-color: #2563eb; } .i-biru strong { color: #1d4ed8; }
-        .i-abu { border-left-color: #94a3b8; }
+        /* Pill status */
+        .pill { display: inline-block; color: #fff; font-weight: 800; font-size: 7pt; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 
-        .kpi-row { display: grid; grid-template-columns: 1fr 26px 1fr 26px 1fr; align-items: center; gap: 6px; margin-bottom: 8px; }
-        .op { font-size: 18pt; font-weight: 800; color: #475569; text-align: center; }
-        .kpi { border-radius: 8px; padding: 7px 10px; color: #fff; display: flex; flex-direction: column; gap: 2px; }
-        .kpi small { font-size: 7.5pt; font-weight: 700; }
-        .kpi strong { font-size: 13pt; font-weight: 800; }
-        .kpi em { font-style: normal; font-size: 6.5pt; }
-
-        .rh-banner { background: #1e3a8a; color: #fff; border-radius: 6px; padding: 8px 14px;
+        /* ===== Rekap Histori: halaman atas ===== */
+        .hal { break-before: page; }
+        body > .hal:first-child { break-before: auto; }
+        .blok { break-inside: avoid; }
+        .hal .kop { margin-bottom: 10px; }
+        .banner { background: #1e3a8a; color: #fff; border-radius: 8px 8px 0 0; padding: 12px 16px;
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .rh-banner h2 { margin: 0; font-size: 13pt; }
-        .rh-banner p { margin: 2px 0 0; font-size: 8pt; color: #dbeafe; }
-        .badge { display: inline-block; color: #fff; font-weight: 800; font-size: 7pt; padding: 2px 9px; border-radius: 999px; margin-right: 6px; }
+        .banner h2 { margin: 0; font-size: 14pt; font-weight: 800; }
+        .banner p { margin: 2px 0 0; font-size: 8.5pt; color: #dbeafe; }
+        .banner-kanan { display: flex; align-items: center; gap: 10px; font-size: 8pt; }
+        .banner .pill { font-size: 9pt; padding: 4px 16px; }
+        .kpi-row { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr; align-items: center; gap: 4px; margin-bottom: 8px; }
+        .op { font-size: 16pt; font-weight: 800; color: #64748b; text-align: center; }
+        .kpi { border-radius: 8px; padding: 9px 12px; color: #fff; }
+        .kpi small { display: block; font-size: 8.5pt; font-weight: 700; }
+        .kpi strong { display: block; font-size: 15pt; font-weight: 800; margin: 2px 0; }
+        .kpi em { font-style: normal; font-size: 7.5pt; }
 
-        .hb { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
-        .hbn { width: 64px; flex: none; text-align: right; font-size: 6.5pt; font-weight: 700; text-transform: uppercase;
-            overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-        .hbt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; border-left: 1.5px solid #475569; min-height: 13px; }
-        .hbf { height: 13px; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; color: #fff;
-            font-size: 6.5pt; font-weight: 800; box-sizing: border-box; border-radius: 0 3px 3px 0; }
-        .hbf span { white-space: nowrap; }
-        .hbv { font-size: 6.5pt; font-weight: 800; white-space: nowrap; }
-        .h-bersih { background: #16a34a; }
-        .h-pend { background: #2563eb; }
-        .h-servis { background: #ea580c; }
-        .hbf.neg { background: #dc2626; }
+        .atas-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; align-items: stretch; }
+        .box { background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 8px 10px; }
+        .chart { display: flex; flex-direction: column; justify-content: center; }
+        .chart svg { display: block; width: 100%; height: auto; max-height: 175px; margin: 0 auto; }
+        .bt { text-align: center; font-weight: 800; font-size: 9.5pt; margin-bottom: 2px; }
+        .legend { display: flex; justify-content: center; gap: 14px; font-size: 7.5pt; font-weight: 600; margin-top: 4px; }
+        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
+        .ic { background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 9px 12px; }
+        .ic.lebar { grid-column: 1 / -1; }
+        .ic small { display: block; font-weight: 800; font-size: 8.5pt; }
+        .ic strong { display: block; font-size: 15pt; font-weight: 800; margin: 3px 0; }
+        .ic em { font-style: normal; font-size: 7.5pt; color: #334155; line-height: 1.35; }
+        .gauge { height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+        .gauge i { display: block; height: 100%; }
 
-        .sorot-wrap { display: flex; gap: 8px; margin-bottom: 8px; }
-        .sorot { flex: 1; border-radius: 6px; padding: 5px 9px; font-size: 7pt; font-weight: 700; border: 1px solid; }
-        .sorot b { display: block; font-size: 8pt; font-weight: 800; }
-        .sorot-baik { background: #dcfce7; border-color: #86efac; color: #166534; }
-        .sorot-rendah { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
-        .sorot-rugi { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+        /* ===== Rekap Histori: halaman bawah ===== */
+        .bawah { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+        .kiri, .kanan { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+        .chips { display: flex; gap: 10px; }
+        .chip { flex: 1; border-radius: 10px; padding: 7px 12px; font-size: 7.5pt; font-weight: 700; border: 1px solid; }
+        .chip b { display: block; font-size: 9pt; font-weight: 800; margin-top: 2px; }
+        .chip-good { background: #dcfce7; border-color: #86efac; color: #166534; }
+        .chip-mid { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+        .chip-bad { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
 
-        .legend { margin-top: 8px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 6px;
-            padding: 5px 9px; font-size: 7pt; color: #1e3a8a; }
+        /* Tabel armada (tanpa judul, jadi header yang memegang garis atas) */
+        .rk-tbl th { background: linear-gradient(180deg, #e6efff, #cfe0ff); color: #1e3a8a; font-size: 7pt; font-weight: 800;
+            padding: 5px 6px; text-align: right; }
+        .rk-tbl td { font-size: 7pt; padding: 5px 6px; font-weight: 700; text-align: right; white-space: nowrap;
+            background: #fff; color: #0f172a; }
+        .rk-tbl th.l, .rk-tbl td.l { text-align: left; }
+        .rk-tbl th.ctr, .rk-tbl td.ctr { text-align: center; }
+        .rk-tbl tbody tr:nth-child(even) td { background: #f6f9fd; }
+        .rk-tbl td small { margin-left: 5px; font-size: 6pt; font-weight: 600; color: #64748b; }
+        .rk-tbl tfoot td { background: #eaf2ff; color: #0f172a; font-weight: 800; }
+        .rk-tbl thead tr:first-child > :first-child { border-top-left-radius: 10px; }
+        .rk-tbl thead tr:first-child > :last-child { border-top-right-radius: 10px; }
+        .rk-tbl tfoot tr:last-child > :first-child,
+        .rk-tbl tbody:last-child tr:last-child > :first-child { border-bottom-left-radius: 10px; }
+        .rk-tbl tfoot tr:last-child > :last-child,
+        .rk-tbl tbody:last-child tr:last-child > :last-child { border-bottom-right-radius: 10px; }
+        .neg { color: #b91c1c !important; }
+
+        /* Tabel per sopir: tiga tabel + konektor */
+        .sp-wrap { background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 10px 12px; }
+        .sp-judul { text-align: center; font-weight: 800; font-size: 9pt; color: #1e3a8a; margin-bottom: 8px; }
+        .sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: center; }
+        .sp-kiri { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+        .sp-kanan { min-width: 0; margin-left: 14px; }
+        .conn { align-self: stretch; margin: 22px 0; border: 2.5px solid #1e293b; border-left: none; position: relative; }
+        .conn::after { content: ''; position: absolute; left: 100%; top: 50%; width: 14px; margin-top: -1.25px; border-top: 2.5px solid #1e293b; }
+        .sp-t { text-align: center; font-weight: 800; font-size: 8.5pt; padding: 4px 6px; color: #12395c;
+            background: linear-gradient(180deg, #c3dcef, #9ec5e2); border: 1px solid #000; border-radius: 3px 3px 0 0; }
+        .sp thead tr:first-child > * { border-top: 0; }
+        .sp th { background: #f5f8fc; color: #0f172a; font-size: 7pt; font-weight: 800; padding: 3px 6px; text-align: left; }
+        .sp td { font-size: 7pt; padding: 3px 6px; font-weight: 600; background: #fff; }
+        .sp .rn { text-align: right; white-space: nowrap; font-weight: 800; }
+        .sp tbody tr:nth-child(even) td { background: #f8fafd; }
+        .sp tfoot td { background: #eaf2fb; color: #0f172a; font-weight: 800; }
+        .sp tfoot tr:last-child > :first-child { border-bottom-left-radius: 3px; }
+        .sp tfoot tr:last-child > :last-child { border-bottom-right-radius: 3px; }
+
+        /* Grafik batang mendatar */
+        .bar-box { background: #f1f5fa; border: 1px solid #d6e4f7; border-radius: 10px; padding: 8px 10px; }
+        .bar-t { text-align: center; font-weight: 800; font-size: 9pt; color: #1e3a8a; margin-bottom: 7px; }
+        .brow { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+        .bn { width: 56px; flex: none; text-align: right; font-size: 6.5pt; font-weight: 700; text-transform: uppercase; color: #475569; }
+        .btrack { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 1px 0;
+            border-left: 2px solid #94a3b8;
+            background-image: repeating-linear-gradient(90deg, transparent 0, transparent calc(20% - 1px), #dbe4f0 calc(20% - 1px), #dbe4f0 20%); }
+        .bfill { flex: none; height: 14px; border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: flex-end;
+            padding-right: 5px; color: #fff; font-size: 6.5pt; font-weight: 800; }
+        .bfill span { white-space: nowrap; }
+        .bv { font-size: 6.5pt; font-weight: 800; white-space: nowrap; color: #0f172a; }
+
+        .legend-bar { margin-top: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 6px 14px;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 7.5pt; font-weight: 600; }
+        .catatan-teks { color: #334155; }
     `;
 
     const html = `<!DOCTYPE html>
@@ -1170,15 +1278,40 @@ const cetak = async () => {
 <style>${css}</style>
 </head>
 <body>
-${page1}
-${page2}
-${page3}
-${page4}
-${page5}
+    <div class="hal">
+        ${kop}
+        <div class="kc-grid">${kartuHtml}</div>
+        ${tabel('Rekap Per Armada · ' + labelPeriode.value,
+            ['No', 'Armada', 'Sopir Tetap', 'Ritase', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Pendapatan', 'Servis', 'Pendapatan Bersih'],
+            rekapRows, rekapFoot)}
+    </div>
+    <div class="hal">
+        ${kop}
+        ${tabel('Semua Perjalanan · ' + labelPeriode.value,
+            ['No', 'Tanggal', 'Armada', 'Sopir', 'Rute', 'Muatan', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'],
+            tripRows, tripFoot)}
+    </div>
+    <div class="hal">
+        ${kop}
+        ${tabel('Semua Servis · ' + labelPeriode.value,
+            ['No', 'Tanggal', 'Armada', 'Sopir', 'Kategori', 'Deskripsi / Perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
+            servisRows, servisFoot)}
+    </div>
+    ${atas}
+    ${bawah}
 </body>
 </html>`;
 
-    // Cetak lewat iframe tersembunyi: terisolasi dari CSS aplikasi
+    const namaFile = `Rincian ${labelPeriode.value}`.replace(/[\\/:*?"<>|]/g, '').trim();
+    const judulAsli = document.title;
+    document.title = namaFile;
+    const pulihkan = () => {
+        document.title = judulAsli;
+        window.removeEventListener('afterprint', pulihkan);
+    };
+    window.addEventListener('afterprint', pulihkan);
+    setTimeout(pulihkan, 30000);
+
     const lama = document.getElementById('print-frame');
     if (lama) lama.remove();
 

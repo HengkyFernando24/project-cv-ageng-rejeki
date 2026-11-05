@@ -1,4 +1,3 @@
-
 <template>
     <div class="kuli-page">
         <!-- Tab sub-menu Kuli -->
@@ -43,7 +42,8 @@ const tabs = [
     flex-direction: column;
     gap: 24px;
     padding-left: 27px;
-    font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+    font-family:
+        "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
 
     /* Menggunakan tinggi area yang tersedia */
@@ -133,7 +133,9 @@ const tabs = [
 }
 
 .kuli-tab:focus-visible {
-    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--primary);
+    box-shadow:
+        0 0 0 2px #fff,
+        0 0 0 4px var(--primary);
 }
 
 /* =========================================

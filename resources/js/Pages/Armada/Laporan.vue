@@ -1,18 +1,51 @@
- <template>
+<template>
     <div class="page-container">
         <!-- Header halaman -->
         <header class="page-header">
             <div class="header-text">
                 <h1>Laporan Armada</h1>
-                <p>Pendapatan, pengeluaran, dan pendapatan bersih dari gabungan perjalanan dan servis.</p>
+                <p>
+                    Pendapatan, pengeluaran, dan pendapatan bersih dari gabungan
+                    perjalanan dan servis.
+                </p>
             </div>
             <div class="header-actions no-print">
-                <button class="btn-secondary" @click="exportCsv" :disabled="dataFilter.length === 0 && servisFilter.length === 0">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+                <button
+                    class="btn-secondary btn-excel"
+                    @click="exportCsv"
+                    :disabled="
+                        dataFilter.length === 0 && servisFilter.length === 0
+                    "
+                >
+                    <svg
+                        class="ico"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M12 3v12" />
+                        <path d="M7 11l5 5 5-5" />
+                        <path d="M5 21h14" />
+                    </svg>
                     Export EXCEL
                 </button>
                 <button class="btn-primary" @click="cetak">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+                    <svg
+                        class="ico"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M6 9V3h12v6" />
+                        <rect x="4" y="9" width="16" height="8" rx="2" />
+                        <path d="M7 14h10v7H7z" />
+                    </svg>
                     Cetak
                 </button>
             </div>
@@ -21,15 +54,42 @@
         <!-- Identitas armada: terisi otomatis dari data armada (nama, plat, sopir) -->
         <section class="identity-card">
             <div class="identity-tile">
-                <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>
+                <svg
+                    class="ico-lg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M3 7h11v9H3z" />
+                    <path d="M14 10h4l3 3v3h-7z" />
+                    <circle cx="7" cy="18" r="1.8" />
+                    <circle cx="17" cy="18" r="1.8" />
+                </svg>
             </div>
             <div class="identity-main">
                 <h2>{{ armadaSekarang.nama_armada }}</h2>
                 <div class="identity-meta">
-                    <span class="badge-nopol">{{ armadaSekarang.plat_nomor }}</span>
+                    <span class="badge-nopol">{{
+                        armadaSekarang.plat_nomor
+                    }}</span>
                     <span class="identity-sopir">
-                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-                        Sopir Tetap: <strong>{{ armadaSekarang.nama_sopir }}</strong>
+                        <svg
+                            class="ico"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+                        </svg>
+                        Sopir Tetap:
+                        <strong>{{ armadaSekarang.nama_sopir }}</strong>
                     </span>
                 </div>
             </div>
@@ -42,19 +102,33 @@
         <!-- Filter periode -->
         <section class="filter-bar no-print">
             <div class="chips">
-                <button v-for="p in daftarPeriode" :key="p.key" class="chip-btn" :class="{ active: periode === p.key }" @click="setPeriode(p.key)">
+                <button
+                    v-for="p in daftarPeriode"
+                    :key="p.key"
+                    class="chip-btn"
+                    :class="{ active: periode === p.key }"
+                    @click="setPeriode(p.key)"
+                >
                     {{ p.label }}
                 </button>
             </div>
             <div class="date-range">
                 <div class="date-field">
                     <label>Dari</label>
-                    <input type="date" v-model="dari" @input="periode = 'kustom'" />
+                    <input
+                        type="date"
+                        v-model="dari"
+                        @input="periode = 'kustom'"
+                    />
                 </div>
                 <span class="date-sep">–</span>
                 <div class="date-field">
                     <label>Sampai</label>
-                    <input type="date" v-model="sampai" @input="periode = 'kustom'" />
+                    <input
+                        type="date"
+                        v-model="sampai"
+                        @input="periode = 'kustom'"
+                    />
                 </div>
             </div>
         </section>
@@ -64,39 +138,94 @@
             <div class="money-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path
+                                d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+                            />
+                            <path d="M3 7l3-3h11" />
+                            <circle cx="16.5" cy="13.5" r="1.2" />
+                        </svg>
                     </span>
                     <span class="stat-label">Pemasukan</span>
                 </div>
-                <strong class="money-value">{{ formatRupiah(ringkas.ongkos) }}</strong>
-                <span class="stat-sub">Ongkos mobil dari {{ ringkas.trip }} perjalanan</span>
+                <strong class="money-value">{{
+                    formatRupiah(ringkas.ongkos)
+                }}</strong>
+                <span class="stat-sub"
+                    >Ongkos mobil dari {{ ringkas.trip }} perjalanan</span
+                >
             </div>
 
             <div class="money-card money-out">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M7 17L17 7" />
+                            <path d="M8 7h9v9" />
+                        </svg>
                     </span>
                     <span class="stat-label">Pengeluaran</span>
                 </div>
-                <strong class="money-value">{{ formatRupiah(ringkas.pengeluaran) }}</strong>
+                <strong class="money-value">{{
+                    formatRupiah(ringkas.pengeluaran)
+                }}</strong>
                 <div class="money-lines">
-                    <span>Uang Jalan <b>{{ formatRupiah(ringkas.uj) }}</b></span>
-                    <span>Biaya Servis <b>{{ formatRupiah(ringkas.servis) }}</b></span>
+                    <span
+                        >Uang Jalan <b>{{ formatRupiah(ringkas.uj) }}</b></span
+                    >
+                    <span
+                        >Biaya Servis
+                        <b>{{ formatRupiah(ringkas.servis) }}</b></span
+                    >
                 </div>
             </div>
 
-            <div class="money-card money-net" :class="{ negatif: ringkas.bersih < 0 }">
+            <div
+                class="money-card money-net"
+                :class="{ negatif: ringkas.bersih < 0 }"
+            >
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <rect x="2" y="6" width="20" height="12" rx="2" />
+                            <circle cx="12" cy="12" r="2.5" />
+                            <path d="M6 12h.01" />
+                            <path d="M18 12h.01" />
+                        </svg>
                     </span>
                     <span class="stat-label">Pendapatan Bersih</span>
                 </div>
-                <strong class="money-value">{{ formatRupiah(ringkas.bersih) }}</strong>
+                <strong class="money-value">{{
+                    formatRupiah(ringkas.bersih)
+                }}</strong>
                 <span class="stat-sub">
-                    <template v-if="ringkas.bersih < 0">Pengeluaran lebih besar dari pemasukan</template>
-                    <template v-else>Margin {{ ringkas.margin }}% dari pemasukan</template>
+                    <template v-if="ringkas.bersih < 0"
+                        >Pengeluaran lebih besar dari pemasukan</template
+                    >
+                    <template v-else
+                        >Margin {{ ringkas.margin }}% dari pemasukan</template
+                    >
                 </span>
             </div>
         </section>
@@ -106,38 +235,88 @@
             <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path
+                                d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"
+                            />
+                            <circle cx="12" cy="10" r="2.5" />
+                        </svg>
                     </span>
                     <span class="stat-label">Total Perjalanan</span>
                 </div>
-                <strong class="stat-value">{{ ringkas.trip }}  Ritase</strong>
+                <strong class="stat-value">{{ ringkas.trip }} Ritase</strong>
             </div>
             <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />
+                            <path d="M3 8l9 5 9-5" />
+                            <path d="M12 13v8" />
+                        </svg>
                     </span>
                     <span class="stat-label">Total Tonase</span>
                 </div>
-                <strong class="stat-value">{{ formatNumber(ringkas.tonase) || 0 }} Kg</strong>
+                <strong class="stat-value"
+                    >{{ formatNumber(ringkas.tonase) || 0 }} Kg</strong
+                >
             </div>
             <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path
+                                d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"
+                            />
+                        </svg>
                     </span>
                     <span class="stat-label">Jumlah Servis</span>
                 </div>
-                <strong class="stat-value">{{ ringkas.jumlahServis }}  Servis</strong>
+                <strong class="stat-value"
+                    >{{ ringkas.jumlahServis }} Servis</strong
+                >
             </div>
             <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <path d="M3 3v18h18" />
+                            <path d="M7 15l4-4 3 3 5-6" />
+                        </svg>
                     </span>
                     <span class="stat-label">Pendapatan Sebelum Servis</span>
                 </div>
-                <strong class="stat-value">{{ formatRupiah(ringkas.pendTrip) }}</strong>
+                <strong class="stat-value">{{
+                    formatRupiah(ringkas.pendTrip)
+                }}</strong>
                 <span class="stat-sub">Ongkos Dikurangi Uang Jalan</span>
             </div>
         </section>
@@ -153,7 +332,9 @@
                             <span class="flow-name">Ongkos Mobil</span>
                             <small>{{ ringkas.trip }} Perjalanan</small>
                         </div>
-                        <strong class="flow-val">{{ formatRupiah(ringkas.ongkos) }}</strong>
+                        <strong class="flow-val">{{
+                            formatRupiah(ringkas.ongkos)
+                        }}</strong>
                     </div>
                     <div class="flow-row">
                         <span class="flow-op minus">−</span>
@@ -161,7 +342,9 @@
                             <span class="flow-name">Uang Jalan</span>
                             <small>Diberikan ke sopir</small>
                         </div>
-                        <strong class="flow-val">{{ formatRupiah(ringkas.uj) }}</strong>
+                        <strong class="flow-val">{{
+                            formatRupiah(ringkas.uj)
+                        }}</strong>
                     </div>
                     <div class="flow-row subtotal">
                         <span class="flow-op equal">=</span>
@@ -169,23 +352,36 @@
                             <span class="flow-name">Pendapatan Perjalanan</span>
                             <small>Sama dengan total di History Mobil</small>
                         </div>
-                        <strong class="flow-val">{{ formatRupiah(ringkas.pendTrip) }}</strong>
+                        <strong class="flow-val">{{
+                            formatRupiah(ringkas.pendTrip)
+                        }}</strong>
                     </div>
                     <div class="flow-row">
                         <span class="flow-op minus">−</span>
                         <div class="flow-text">
                             <span class="flow-name">Biaya Servis</span>
-                            <small>Barang {{ formatRupiah(ringkas.servisBarang) }} + jasa {{ formatRupiah(ringkas.servisJasa) }}</small>
+                            <small
+                                >Barang
+                                {{ formatRupiah(ringkas.servisBarang) }} + jasa
+                                {{ formatRupiah(ringkas.servisJasa) }}</small
+                            >
                         </div>
-                        <strong class="flow-val">{{ formatRupiah(ringkas.servis) }}</strong>
+                        <strong class="flow-val">{{
+                            formatRupiah(ringkas.servis)
+                        }}</strong>
                     </div>
-                    <div class="flow-row total" :class="{ negatif: ringkas.bersih < 0 }">
+                    <div
+                        class="flow-row total"
+                        :class="{ negatif: ringkas.bersih < 0 }"
+                    >
                         <span class="flow-op equal">=</span>
                         <div class="flow-text">
                             <span class="flow-name">Pendapatan Bersih</span>
                             <small>Setelah uang jalan dan servis</small>
                         </div>
-                        <strong class="flow-val">{{ formatRupiah(ringkas.bersih) }}</strong>
+                        <strong class="flow-val">{{
+                            formatRupiah(ringkas.bersih)
+                        }}</strong>
                     </div>
                 </div>
             </div>
@@ -195,15 +391,31 @@
                 <div v-if="perMuatan.length" class="bar-list">
                     <div v-for="m in perMuatan" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} Ritase</small></span>
-                            <span class="bar-val" :class="{ 'text-red': m.nilai < 0 }">{{ formatRupiah(m.nilai) }}</span>
+                            <span class="bar-name"
+                                >{{ m.nama }}
+                                <small>· {{ m.jumlah }} Ritase</small></span
+                            >
+                            <span
+                                class="bar-val"
+                                :class="{ 'text-red': m.nilai < 0 }"
+                                >{{ formatRupiah(m.nilai) }}</span
+                            >
                         </div>
-                        
-                        <div class="bar-track"><div class="bar-fill" :style="{ width: m.persen + '%' }"></div></div>
+
+                        <div class="bar-track">
+                            <div
+                                class="bar-fill"
+                                :style="{ width: m.persen + '%' }"
+                            ></div>
+                        </div>
                     </div>
                 </div>
-                <p v-else class="panel-empty">Belum ada perjalanan pada periode ini.</p>
-                <p v-if="perMuatan.length" class="panel-note">Ongkos dikurangi uang jalan, sebelum biaya servis.</p>
+                <p v-else class="panel-empty">
+                    Belum ada perjalanan pada periode ini.
+                </p>
+                <p v-if="perMuatan.length" class="panel-note">
+                    Ongkos dikurangi uang jalan, sebelum biaya servis.
+                </p>
             </div>
 
             <div class="panel">
@@ -211,13 +423,25 @@
                 <div v-if="perSumber.length" class="bar-list">
                     <div v-for="m in perSumber" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} Ritase</small></span>
-                            <span class="bar-val">{{ formatRupiah(m.nilai) }}</span>
+                            <span class="bar-name"
+                                >{{ m.nama }}
+                                <small>· {{ m.jumlah }} Ritase</small></span
+                            >
+                            <span class="bar-val">{{
+                                formatRupiah(m.nilai)
+                            }}</span>
                         </div>
-                        <div class="bar-track"><div class="bar-fill bar-light" :style="{ width: m.persen + '%' }"></div></div>
+                        <div class="bar-track">
+                            <div
+                                class="bar-fill bar-light"
+                                :style="{ width: m.persen + '%' }"
+                            ></div>
+                        </div>
                     </div>
                 </div>
-                <p v-else class="panel-empty">Belum ada perjalanan pada periode ini.</p>
+                <p v-else class="panel-empty">
+                    Belum ada perjalanan pada periode ini.
+                </p>
             </div>
 
             <div class="panel">
@@ -225,13 +449,25 @@
                 <div v-if="perKategori.length" class="bar-list">
                     <div v-for="m in perKategori" :key="m.nama" class="bar-row">
                         <div class="bar-head">
-                            <span class="bar-name">{{ m.nama }} <small>· {{ m.jumlah }} Servis</small></span>
-                            <span class="bar-val">{{ formatRupiah(m.nilai) }}</span>
+                            <span class="bar-name"
+                                >{{ m.nama }}
+                                <small>· {{ m.jumlah }} Servis</small></span
+                            >
+                            <span class="bar-val">{{
+                                formatRupiah(m.nilai)
+                            }}</span>
                         </div>
-                        <div class="bar-track"><div class="bar-fill bar-amber" :style="{ width: m.persen + '%' }"></div></div>
+                        <div class="bar-track">
+                            <div
+                                class="bar-fill bar-amber"
+                                :style="{ width: m.persen + '%' }"
+                            ></div>
+                        </div>
                     </div>
                 </div>
-                <p v-else class="panel-empty">Belum ada servis pada periode ini.</p>
+                <p v-else class="panel-empty">
+                    Belum ada servis pada periode ini.
+                </p>
             </div>
         </section>
 
@@ -240,7 +476,8 @@
             <!-- Rekap per bulan: gabungan perjalanan + servis -->
             <div class="table-wrapper">
                 <div class="table-title">
-                    Rekap per Bulan {{ armadaSekarang.nama_armada }} · {{ armadaSekarang.plat_nomor }}
+                    Rekap per Bulan {{ armadaSekarang.nama_armada }} ·
+                    {{ armadaSekarang.plat_nomor }}
                 </div>
                 <div class="table-responsive">
                     <table class="history-table table-bulan">
@@ -260,13 +497,28 @@
                                 <td class="font-bold">{{ b.label }}</td>
                                 <td class="num">{{ b.trip }}</td>
                                 <td class="num">{{ b.jumlahServis }}</td>
-                                <td class="font-bold num">{{ formatRupiah(b.ongkos) }}</td>
-                                <td class="font-bold text-orange num">{{ formatRupiah(b.uj) }}</td>
-                                <td class="font-bold text-orange num">{{ formatRupiah(b.servis) }}</td>
-                                <td class="font-bold num" :class="b.bersih < 0 ? 'text-red' : 'text-green'">{{ formatRupiah(b.bersih) }}</td>
+                                <td class="font-bold num">
+                                    {{ formatRupiah(b.ongkos) }}
+                                </td>
+                                <td class="font-bold text-orange num">
+                                    {{ formatRupiah(b.uj) }}
+                                </td>
+                                <td class="font-bold text-orange num">
+                                    {{ formatRupiah(b.servis) }}
+                                </td>
+                                <td
+                                    class="font-bold num"
+                                    :class="
+                                        b.bersih < 0 ? 'text-red' : 'text-green'
+                                    "
+                                >
+                                    {{ formatRupiah(b.bersih) }}
+                                </td>
                             </tr>
                             <tr v-if="perBulan.length === 0 && siapTampil">
-                                <td colspan="7" class="empty-state">Tidak ada data pada periode ini.</td>
+                                <td colspan="7" class="empty-state">
+                                    Tidak ada data pada periode ini.
+                                </td>
                             </tr>
                         </tbody>
                         <tfoot v-if="perBulan.length">
@@ -274,10 +526,21 @@
                                 <td>Total</td>
                                 <td class="num">{{ ringkas.trip }}</td>
                                 <td class="num">{{ ringkas.jumlahServis }}</td>
-                                <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
-                                <td class="num">{{ formatRupiah(ringkas.uj) }}</td>
-                                <td class="num">{{ formatRupiah(ringkas.servis) }}</td>
-                                <td class="num" :class="{ 'text-red': ringkas.bersih < 0 }">{{ formatRupiah(ringkas.bersih) }}</td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.ongkos) }}
+                                </td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.uj) }}
+                                </td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.servis) }}
+                                </td>
+                                <td
+                                    class="num"
+                                    :class="{ 'text-red': ringkas.bersih < 0 }"
+                                >
+                                    {{ formatRupiah(ringkas.bersih) }}
+                                </td>
                             </tr>
                         </tfoot>
                     </table>
@@ -307,31 +570,69 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(item, index) in dataFilter" :key="item.id">
+                            <tr
+                                v-for="(item, index) in dataFilter"
+                                :key="item.id"
+                            >
                                 <td class="text-gray">{{ index + 1 }}</td>
-                                <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
-                                <td class="font-bold">{{ item.nama_sopir || armadaSekarang.nama_sopir || '-' }}</td>
-                                <td class="font-bold">{{ item.asal }} <span class="arrow">→</span> {{ item.tujuan }}</td>
-                                <td><span class="chip">{{ item.muatan }}</span></td>
-                                <td class="num">{{ formatNumber(item.tonase) || 0 }} Kg</td>
-                                <td class="font-bold num">{{ formatRupiah(item.ongkos) }}</td>
-                                <td class="font-bold text-orange num">{{ formatRupiah(item.uang_jalan) }}</td>
-                                <td class="col-sumber">{{ item.sumber_uang_jalan }}</td>
-                                <td class="font-bold text-green num">{{ formatRupiah(pendapatanTrip(item)) }}</td>
-                                <td>{{ item.keterangan || '-' }}</td>
+                                <td>
+                                    <span class="link-blue">{{
+                                        formatTanggal(item.tanggal)
+                                    }}</span>
+                                </td>
+                                <td class="font-bold">
+                                    {{
+                                        item.nama_sopir ||
+                                        armadaSekarang.nama_sopir ||
+                                        "-"
+                                    }}
+                                </td>
+                                <td class="font-bold">
+                                    {{ item.asal }} <span class="arrow">→</span>
+                                    {{ item.tujuan }}
+                                </td>
+                                <td>
+                                    <span class="chip">{{ item.muatan }}</span>
+                                </td>
+                                <td class="num">
+                                    {{ formatNumber(item.tonase) || 0 }} Kg
+                                </td>
+                                <td class="font-bold num">
+                                    {{ formatRupiah(item.ongkos) }}
+                                </td>
+                                <td class="font-bold text-orange num">
+                                    {{ formatRupiah(item.uang_jalan) }}
+                                </td>
+                                <td class="col-sumber">
+                                    {{ item.sumber_uang_jalan }}
+                                </td>
+                                <td class="font-bold text-green num">
+                                    {{ formatRupiah(pendapatanTrip(item)) }}
+                                </td>
+                                <td>{{ item.keterangan || "-" }}</td>
                             </tr>
                             <tr v-if="dataFilter.length === 0 && siapTampil">
-                                <td colspan="11" class="empty-state">Tidak ada perjalanan pada periode ini.</td>
+                                <td colspan="11" class="empty-state">
+                                    Tidak ada perjalanan pada periode ini.
+                                </td>
                             </tr>
                         </tbody>
                         <tfoot v-if="dataFilter.length">
                             <tr>
                                 <td colspan="5">Total</td>
-                                <td class="num">{{ formatNumber(ringkas.tonase) || 0 }} Kg</td>
-                                <td class="num">{{ formatRupiah(ringkas.ongkos) }}</td>
-                                <td class="num">{{ formatRupiah(ringkas.uj) }}</td>
+                                <td class="num">
+                                    {{ formatNumber(ringkas.tonase) || 0 }} Kg
+                                </td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.ongkos) }}
+                                </td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.uj) }}
+                                </td>
                                 <td></td>
-                                <td class="num">{{ formatRupiah(ringkas.pendTrip) }}</td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.pendTrip) }}
+                                </td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -360,27 +661,58 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(item, index) in servisFilter" :key="item.id">
+                            <tr
+                                v-for="(item, index) in servisFilter"
+                                :key="item.id"
+                            >
                                 <td class="text-gray">{{ index + 1 }}</td>
-                                <td><span class="link-blue">{{ formatTanggal(item.tanggal) }}</span></td>
-                                <td class="font-bold">{{ item.nama_sopir || armadaSekarang.nama_sopir || '-' }}</td>
-                                <td><span class="chip">{{ item.kategori }}</span></td>
+                                <td>
+                                    <span class="link-blue">{{
+                                        formatTanggal(item.tanggal)
+                                    }}</span>
+                                </td>
+                                <td class="font-bold">
+                                    {{
+                                        item.nama_sopir ||
+                                        armadaSekarang.nama_sopir ||
+                                        "-"
+                                    }}
+                                </td>
+                                <td>
+                                    <span class="chip">{{
+                                        item.kategori
+                                    }}</span>
+                                </td>
                                 <td class="cell-desc">{{ item.deskripsi }}</td>
-                                <td class="font-bold num">{{ formatRupiah(item.harga_barang) }}</td>
-                                <td class="font-bold text-orange num">{{ formatRupiah(item.tarif_jasa) }}</td>
-                                <td class="font-bold text-red num">{{ formatRupiah(totalServis(item)) }}</td>
-                                <td>{{ item.keterangan || '-' }}</td>
+                                <td class="font-bold num">
+                                    {{ formatRupiah(item.harga_barang) }}
+                                </td>
+                                <td class="font-bold text-orange num">
+                                    {{ formatRupiah(item.tarif_jasa) }}
+                                </td>
+                                <td class="font-bold text-red num">
+                                    {{ formatRupiah(totalServis(item)) }}
+                                </td>
+                                <td>{{ item.keterangan || "-" }}</td>
                             </tr>
                             <tr v-if="servisFilter.length === 0 && siapTampil">
-                                <td colspan="9" class="empty-state">Tidak ada servis pada periode ini.</td>
+                                <td colspan="9" class="empty-state">
+                                    Tidak ada servis pada periode ini.
+                                </td>
                             </tr>
                         </tbody>
                         <tfoot v-if="servisFilter.length">
                             <tr>
                                 <td colspan="5">Total</td>
-                                <td class="num">{{ formatRupiah(ringkas.servisBarang) }}</td>
-                                <td class="num">{{ formatRupiah(ringkas.servisJasa) }}</td>
-                                <td class="num">{{ formatRupiah(ringkas.servis) }}</td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.servisBarang) }}
+                                </td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.servisJasa) }}
+                                </td>
+                                <td class="num">
+                                    {{ formatRupiah(ringkas.servis) }}
+                                </td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -389,8 +721,27 @@
             </div>
 
             <div class="footer-note">
-                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
-                <span>Laporan ini otomatis menggabungkan History Mobil dan Rekap Servis berdasarkan plat nomor yang sama. Pendapatan bersih = ongkos mobil − uang jalan − biaya servis.</span>
+                <svg
+                    class="ico"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path
+                        d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"
+                    />
+                    <path
+                        d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"
+                    />
+                </svg>
+                <span
+                    >Laporan ini otomatis menggabungkan History Mobil dan Rekap
+                    Servis berdasarkan plat nomor yang sama. Pendapatan bersih =
+                    ongkos mobil − uang jalan − biaya servis.</span
+                >
             </div>
         </div>
     </div>
@@ -406,31 +757,44 @@ let globalServis = null;
 </script>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue';
-import { useRoute } from 'vue-router';
-import axios from 'axios';
+import { ref, watch, onMounted, onUnmounted, computed } from "vue";
+import { useRoute } from "vue-router";
+import axios from "axios";
 
 const route = useRoute();
 
 // ===== URL bersih: /armada/:id/laporan, yang dibaca adalah id armada =====
-const getIdFromRoute = () => String(route.params.id ?? '').trim();
+const getIdFromRoute = () => String(route.params.id ?? "").trim();
 
-const samaPlat = (a, b) => (a || '').toString().trim().toLowerCase() === (b || '').toString().trim().toLowerCase();
+const samaPlat = (a, b) =>
+    (a || "").toString().trim().toLowerCase() ===
+    (b || "").toString().trim().toLowerCase();
 
 const getCachedArmada = (id) => {
-    if (!globalArmadas) return { id, nama_armada: '', plat_nomor: '', nama_sopir: '' };
-    return globalArmadas.find(a => String(a.id) === id)
-        || { id, nama_armada: 'Tidak Ditemukan', plat_nomor: '', nama_sopir: '-' };
+    if (!globalArmadas)
+        return { id, nama_armada: "", plat_nomor: "", nama_sopir: "" };
+    return (
+        globalArmadas.find((a) => String(a.id) === id) || {
+            id,
+            nama_armada: "Tidak Ditemukan",
+            plat_nomor: "",
+            nama_sopir: "-",
+        }
+    );
 };
 const getCachedHistory = (id) => {
     if (!globalHistory) return [];
     const plat = getCachedArmada(id).plat_nomor;
-    return plat ? globalHistory.filter(h => h.nopol && samaPlat(h.nopol, plat)) : [];
+    return plat
+        ? globalHistory.filter((h) => h.nopol && samaPlat(h.nopol, plat))
+        : [];
 };
 const getCachedServis = (id) => {
     if (!globalServis) return [];
     const plat = getCachedArmada(id).plat_nomor;
-    return plat ? globalServis.filter(s => s.nopol && samaPlat(s.nopol, plat)) : [];
+    return plat
+        ? globalServis.filter((s) => s.nopol && samaPlat(s.nopol, plat))
+        : [];
 };
 
 // --- STATE (langsung dari cache, tanpa kedipan) ---
@@ -446,9 +810,9 @@ const fetchData = async (forceRefresh = false) => {
     if (!globalArmadas || !globalHistory || !globalServis || forceRefresh) {
         try {
             const [resArmada, resHistory, resServis] = await Promise.all([
-                axios.get('/api/armadas'),
-                axios.get('/api/history-mobil'),
-                axios.get('/api/rekap-servis')
+                axios.get("/api/armadas"),
+                axios.get("/api/history-mobil"),
+                axios.get("/api/rekap-servis"),
             ]);
             globalArmadas = resArmada.data;
             globalHistory = resHistory.data;
@@ -459,115 +823,157 @@ const fetchData = async (forceRefresh = false) => {
             dataServis.value = getCachedServis(id);
             siapTampil.value = true;
         } catch (error) {
-            console.error('Gagal sinkron data laporan:', error);
+            console.error("Gagal sinkron data laporan:", error);
         }
     }
 };
 
 // Klik armada lain di sidebar -> langsung ganti dari cache
-watch(() => route.params.id, () => {
-    const baru = getIdFromRoute();
-    if (globalArmadas) armadaSekarang.value = getCachedArmada(baru);
-    if (globalHistory) dataHistory.value = getCachedHistory(baru);
-    if (globalServis) dataServis.value = getCachedServis(baru);
-    fetchData();
-});
+watch(
+    () => route.params.id,
+    () => {
+        const baru = getIdFromRoute();
+        if (globalArmadas) armadaSekarang.value = getCachedArmada(baru);
+        if (globalHistory) dataHistory.value = getCachedHistory(baru);
+        if (globalServis) dataServis.value = getCachedServis(baru);
+        fetchData();
+    },
+);
 
 // Sidebar mengirim kedua nama event ini saat armada ditambah/diubah/dihapus
 const handleUpdate = () => fetchData(true);
 onMounted(() => {
     fetchData(true);
-    window.addEventListener('armadaUpdated', handleUpdate);
-    window.addEventListener('armada-updated', handleUpdate);
+    window.addEventListener("armadaUpdated", handleUpdate);
+    window.addEventListener("armada-updated", handleUpdate);
 });
 onUnmounted(() => {
-    window.removeEventListener('armadaUpdated', handleUpdate);
-    window.removeEventListener('armada-updated', handleUpdate);
+    window.removeEventListener("armadaUpdated", handleUpdate);
+    window.removeEventListener("armada-updated", handleUpdate);
 });
 
 // ===== Filter periode =====
-const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-const daftarPeriode = [
-    { key: 'semua', label: 'Semua' },
-    { key: 'bulan', label: 'Bulan ini' },
-    { key: '3bulan', label: '3 bulan' },
-    { key: 'tahun', label: 'Tahun ini' }
+const NAMA_BULAN = [
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
 ];
-const periode = ref('semua');
-const dari = ref('');
-const sampai = ref('');
+const daftarPeriode = [
+    { key: "semua", label: "Semua" },
+    { key: "bulan", label: "Bulan ini" },
+    { key: "3bulan", label: "3 bulan" },
+    { key: "tahun", label: "Tahun ini" },
+];
+const periode = ref("semua");
+const dari = ref("");
+const sampai = ref("");
 
-const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const iso = (d) =>
+    new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 10);
 
 const setPeriode = (key) => {
     periode.value = key;
     const n = new Date();
-    if (key === 'semua') { dari.value = ''; sampai.value = ''; }
-    else if (key === 'bulan') { dari.value = iso(new Date(n.getFullYear(), n.getMonth(), 1)); sampai.value = iso(new Date(n.getFullYear(), n.getMonth() + 1, 0)); }
-    else if (key === '3bulan') { dari.value = iso(new Date(n.getFullYear(), n.getMonth() - 2, 1)); sampai.value = iso(new Date(n.getFullYear(), n.getMonth() + 1, 0)); }
-    else if (key === 'tahun') { dari.value = iso(new Date(n.getFullYear(), 0, 1)); sampai.value = iso(new Date(n.getFullYear(), 11, 31)); }
+    if (key === "semua") {
+        dari.value = "";
+        sampai.value = "";
+    } else if (key === "bulan") {
+        dari.value = iso(new Date(n.getFullYear(), n.getMonth(), 1));
+        sampai.value = iso(new Date(n.getFullYear(), n.getMonth() + 1, 0));
+    } else if (key === "3bulan") {
+        dari.value = iso(new Date(n.getFullYear(), n.getMonth() - 2, 1));
+        sampai.value = iso(new Date(n.getFullYear(), n.getMonth() + 1, 0));
+    } else if (key === "tahun") {
+        dari.value = iso(new Date(n.getFullYear(), 0, 1));
+        sampai.value = iso(new Date(n.getFullYear(), 11, 31));
+    }
 };
 
 const dalamPeriode = (item) => {
-    const t = (item.tanggal || '').toString().slice(0, 10);
+    const t = (item.tanggal || "").toString().slice(0, 10);
     if (dari.value && t < dari.value) return false;
     if (sampai.value && t > sampai.value) return false;
     return true;
 };
-const urutkan = (list) => [...list].sort((a, b) => {
-    const ta = (a.tanggal || '').toString().slice(0, 10);
-    const tb = (b.tanggal || '').toString().slice(0, 10);
-    if (ta !== tb) return ta < tb ? -1 : 1;
-    return (Number(a.id) || 0) - (Number(b.id) || 0);
-});
+const urutkan = (list) =>
+    [...list].sort((a, b) => {
+        const ta = (a.tanggal || "").toString().slice(0, 10);
+        const tb = (b.tanggal || "").toString().slice(0, 10);
+        if (ta !== tb) return ta < tb ? -1 : 1;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
 
-const dataFilter = computed(() => urutkan(dataHistory.value.filter(dalamPeriode)));
-const servisFilter = computed(() => urutkan(dataServis.value.filter(dalamPeriode)));
+const dataFilter = computed(() =>
+    urutkan(dataHistory.value.filter(dalamPeriode)),
+);
+const servisFilter = computed(() =>
+    urutkan(dataServis.value.filter(dalamPeriode)),
+);
 
 // ===== Formatter =====
-const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka || 0);
+const formatRupiah = (angka) =>
+    new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+    }).format(angka || 0);
 const formatTanggal = (tgl) => {
-    if (!tgl) return '-';
-    const split = tgl.toString().slice(0, 10).split('-');
+    if (!tgl) return "-";
+    const split = tgl.toString().slice(0, 10).split("-");
     return split.length < 3 ? tgl : `${split[2]}/${split[1]}/${split[0]}`;
 };
-const formatNumber = (num) => (num == null || num === '') ? '' : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const formatNumber = (num) =>
+    num == null || num === ""
+        ? ""
+        : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 const labelPeriode = computed(() => {
-    if (!dari.value && !sampai.value) return 'Semua waktu';
-    return `${dari.value ? formatTanggal(dari.value) : 'Awal'} – ${sampai.value ? formatTanggal(sampai.value) : 'Sekarang'}`;
+    if (!dari.value && !sampai.value) return "Semua waktu";
+    return `${dari.value ? formatTanggal(dari.value) : "Awal"} – ${sampai.value ? formatTanggal(sampai.value) : "Sekarang"}`;
 });
 
 // ===== Perhitungan keuangan =====
 const num = (v) => Number(v) || 0;
 
 const pendapatanTrip = (i) => num(i.ongkos) - num(i.uang_jalan);
-const totalServis = (s) => num(s.total) || (num(s.harga_barang) + num(s.tarif_jasa));
+const totalServis = (s) =>
+    num(s.total) || num(s.harga_barang) + num(s.tarif_jasa);
 
 const ringkas = computed(() => {
     const t = dataFilter.value;
     const s = servisFilter.value;
     const jumlah = (list, fn) => list.reduce((a, i) => a + fn(i), 0);
 
-    const ongkos = jumlah(t, i => num(i.ongkos));
-    const uj = jumlah(t, i => num(i.uang_jalan));
+    const ongkos = jumlah(t, (i) => num(i.ongkos));
+    const uj = jumlah(t, (i) => num(i.uang_jalan));
     const servis = jumlah(s, totalServis);
     const pengeluaran = uj + servis;
     const bersih = ongkos - pengeluaran;
 
     return {
         trip: t.length,
-        tonase: jumlah(t, i => num(i.tonase)),
+        tonase: jumlah(t, (i) => num(i.tonase)),
         ongkos,
         uj,
         pendTrip: ongkos - uj,
         jumlahServis: s.length,
-        servisBarang: jumlah(s, i => num(i.harga_barang)),
-        servisJasa: jumlah(s, i => num(i.tarif_jasa)),
+        servisBarang: jumlah(s, (i) => num(i.harga_barang)),
+        servisJasa: jumlah(s, (i) => num(i.tarif_jasa)),
         servis,
         pengeluaran,
         bersih,
-        margin: ongkos ? Math.round((bersih / ongkos) * 100) : 0
+        margin: ongkos ? Math.round((bersih / ongkos) * 100) : 0,
     };
 });
 
@@ -575,43 +981,72 @@ const ringkas = computed(() => {
 const perBulan = computed(() => {
     const map = {};
     const ambil = (tgl) => {
-        const k = (tgl || '').toString().slice(0, 7);
+        const k = (tgl || "").toString().slice(0, 7);
         if (!/^\d{4}-\d{2}$/.test(k)) return null;
         if (!map[k]) {
-            const [y, m] = k.split('-');
-            map[k] = { key: k, label: `${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}`, trip: 0, jumlahServis: 0, ongkos: 0, uj: 0, servis: 0 };
+            const [y, m] = k.split("-");
+            map[k] = {
+                key: k,
+                label: `${NAMA_BULAN[parseInt(m, 10) - 1]} ${y}`,
+                trip: 0,
+                jumlahServis: 0,
+                ongkos: 0,
+                uj: 0,
+                servis: 0,
+            };
         }
         return map[k];
     };
-    dataFilter.value.forEach(i => {
-        const b = ambil(i.tanggal); if (!b) return;
-        b.trip += 1; b.ongkos += num(i.ongkos); b.uj += num(i.uang_jalan);
+    dataFilter.value.forEach((i) => {
+        const b = ambil(i.tanggal);
+        if (!b) return;
+        b.trip += 1;
+        b.ongkos += num(i.ongkos);
+        b.uj += num(i.uang_jalan);
     });
-    servisFilter.value.forEach(s => {
-        const b = ambil(s.tanggal); if (!b) return;
-        b.jumlahServis += 1; b.servis += totalServis(s);
+    servisFilter.value.forEach((s) => {
+        const b = ambil(s.tanggal);
+        if (!b) return;
+        b.jumlahServis += 1;
+        b.servis += totalServis(s);
     });
     return Object.values(map)
-        .map(b => ({ ...b, bersih: b.ongkos - b.uj - b.servis }))
+        .map((b) => ({ ...b, bersih: b.ongkos - b.uj - b.servis }))
         .sort((a, b) => a.key.localeCompare(b.key));
 });
 
 // Pengelompokan untuk grafik batang
 const kelompok = (list, keyFn, valFn) => {
     const map = {};
-    list.forEach(i => {
-        const k = keyFn(i) || 'Lainnya';
+    list.forEach((i) => {
+        const k = keyFn(i) || "Lainnya";
         map[k] = map[k] || { nama: k, jumlah: 0, nilai: 0 };
         map[k].jumlah += 1;
         map[k].nilai += valFn(i);
     });
     const arr = Object.values(map).sort((a, b) => b.nilai - a.nilai);
-    const max = Math.max(...arr.map(x => Math.abs(x.nilai)), 0);
-    return arr.map(x => ({ ...x, persen: max > 0 ? Math.max(4, Math.round((Math.abs(x.nilai) / max) * 100)) : 0 }));
+    const max = Math.max(...arr.map((x) => Math.abs(x.nilai)), 0);
+    return arr.map((x) => ({
+        ...x,
+        persen:
+            max > 0
+                ? Math.max(4, Math.round((Math.abs(x.nilai) / max) * 100))
+                : 0,
+    }));
 };
-const perMuatan = computed(() => kelompok(dataFilter.value, i => i.muatan, pendapatanTrip));
-const perSumber = computed(() => kelompok(dataFilter.value, i => i.sumber_uang_jalan, i => num(i.uang_jalan)));
-const perKategori = computed(() => kelompok(servisFilter.value, s => s.kategori, totalServis));
+const perMuatan = computed(() =>
+    kelompok(dataFilter.value, (i) => i.muatan, pendapatanTrip),
+);
+const perSumber = computed(() =>
+    kelompok(
+        dataFilter.value,
+        (i) => i.sumber_uang_jalan,
+        (i) => num(i.uang_jalan),
+    ),
+);
+const perKategori = computed(() =>
+    kelompok(servisFilter.value, (s) => s.kategori, totalServis),
+);
 
 // ===== Cetak & Export =====
 const cetak = async () => {
@@ -619,44 +1054,55 @@ const cetak = async () => {
     const r = ringkas.value;
     const rp = formatRupiah;
     const ang = formatNumber;
-    const e = (v) => (v ?? '').toString()
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const e = (v) =>
+        (v ?? "")
+            .toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
     const negatif = r.bersih < 0;
-    const kosong = (cols, teks) => `<tr><td colspan="${cols}" class="kosong">${e(teks)}</td></tr>`;
+    const kosong = (cols, teks) =>
+        `<tr><td colspan="${cols}" class="kosong">${e(teks)}</td></tr>`;
 
-    const ic = (paths, size, color) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    const ic = (paths, size, color) =>
+        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
     const IKON = {
-        truk:   '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
-        user:   '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+        truk: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
+        user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
         dompet: '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-3h11"/><circle cx="16.5" cy="13.5" r="1.2"/>',
         keluar: '<path d="M7 17L17 7"/><path d="M8 7h9v9"/>',
-        kartu:  '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
-        pin:    '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
-        kubus:  '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
-        kunci:  '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',
-        grafik: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'
+        kartu: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
+        pin: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+        kubus: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+        kunci: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>',
+        grafik: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
     };
 
-    const bars = (list, warna, satuan) => list.length
-        ? list.map(m => `
+    const bars = (list, warna, satuan) =>
+        list.length
+            ? list
+                  .map(
+                      (m) => `
             <div class="bar-row">
                 <div class="bar-head">
                     <span><b>${e(m.nama)}</b> <small>· ${m.jumlah} ${satuan}</small></span>
                     <span class="bv">${rp(m.nilai)}</span>
                 </div>
                 <div class="track"><div class="fill ${warna}" style="width:${m.persen}%"></div></div>
-            </div>`).join('')
-        : '<p class="muted">Belum ada data pada periode ini.</p>';
+            </div>`,
+                  )
+                  .join("")
+            : '<p class="muted">Belum ada data pada periode ini.</p>';
 
     // Tabel gaya seragam: judul di baris pertama thead, lebar kolom tetap lewat colgroup
     const tabel = (judul, kolom, head, body, foot, widths = []) => `
         <div class="tw">
             <table>
-                ${widths.length ? `<colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>` : ''}
+                ${widths.length ? `<colgroup>${widths.map((w) => `<col style="width:${w}%">`).join("")}</colgroup>` : ""}
                 <thead>
                     <tr><th colspan="${kolom}" class="tt">${e(judul)}</th></tr>
-                    <tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>
+                    <tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>
                 </thead>
                 <tbody>${body}</tbody>
                 ${foot}
@@ -673,12 +1119,12 @@ const cetak = async () => {
     // ===== HALAMAN 1: Identitas, ringkasan, dan rincian =====
     const identitas = `
         <div class="identity">
-            <div class="tile">${ic(IKON.truk, 20, '#ffffff')}</div>
+            <div class="tile">${ic(IKON.truk, 20, "#ffffff")}</div>
             <div class="identity-main">
                 <h1>${e(a.nama_armada)}</h1>
                 <div class="meta">
                     <span class="badge">${e(a.plat_nomor)}</span>
-                    <span class="sopir">${ic(IKON.user, 11, '#0f172a')} Sopir Tetap: <b>${e(a.nama_sopir || '-')}</b></span>
+                    <span class="sopir">${ic(IKON.user, 11, "#0f172a")} Sopir Tetap: <b>${e(a.nama_sopir || "-")}</b></span>
                 </div>
             </div>
             <div class="period">
@@ -690,38 +1136,38 @@ const cetak = async () => {
     const money = `
         <div class="money">
             <div class="mc mc-in">
-                <div class="mc-head"><span class="mc-ico">${ic(IKON.dompet, 13, '#ffffff')}</span><span class="mc-lbl">Pemasukan</span></div>
+                <div class="mc-head"><span class="mc-ico">${ic(IKON.dompet, 13, "#ffffff")}</span><span class="mc-lbl">Pemasukan</span></div>
                 <div class="mc-val">${rp(r.ongkos)}</div>
                 <div class="mc-sub">Ongkos mobil dari ${r.trip} perjalanan</div>
             </div>
             <div class="mc mc-out">
-                <div class="mc-head"><span class="mc-ico">${ic(IKON.keluar, 13, '#ffffff')}</span><span class="mc-lbl">Pengeluaran</span></div>
+                <div class="mc-head"><span class="mc-ico">${ic(IKON.keluar, 13, "#ffffff")}</span><span class="mc-lbl">Pengeluaran</span></div>
                 <div class="mc-val">${rp(r.pengeluaran)}</div>
                 <div class="mc-sub">Uang Jalan <b>${rp(r.uj)}</b><br>Biaya Servis <b>${rp(r.servis)}</b></div>
             </div>
-            <div class="mc ${negatif ? 'mc-neg' : 'mc-net'}">
-                <div class="mc-head"><span class="mc-ico">${ic(IKON.kartu, 13, '#ffffff')}</span><span class="mc-lbl">Pendapatan Bersih</span></div>
+            <div class="mc ${negatif ? "mc-neg" : "mc-net"}">
+                <div class="mc-head"><span class="mc-ico">${ic(IKON.kartu, 13, "#ffffff")}</span><span class="mc-lbl">Pendapatan Bersih</span></div>
                 <div class="mc-val">${rp(r.bersih)}</div>
-                <div class="mc-sub">${negatif ? 'Pengeluaran lebih besar dari pemasukan' : 'Margin ' + r.margin + '% dari pemasukan'}</div>
+                <div class="mc-sub">${negatif ? "Pengeluaran lebih besar dari pemasukan" : "Margin " + r.margin + "% dari pemasukan"}</div>
             </div>
         </div>`;
 
     const stats = `
         <div class="stats">
             <div class="sc">
-                <div class="sc-head"><span class="sc-ico">${ic(IKON.pin, 11, '#ffffff')}</span><span class="sc-lbl">Total Perjalanan</span></div>
+                <div class="sc-head"><span class="sc-ico">${ic(IKON.pin, 11, "#ffffff")}</span><span class="sc-lbl">Total Perjalanan</span></div>
                 <div class="sc-val">${r.trip} Ritase</div>
             </div>
             <div class="sc">
-                <div class="sc-head"><span class="sc-ico">${ic(IKON.kubus, 11, '#ffffff')}</span><span class="sc-lbl">Total Tonase</span></div>
+                <div class="sc-head"><span class="sc-ico">${ic(IKON.kubus, 11, "#ffffff")}</span><span class="sc-lbl">Total Tonase</span></div>
                 <div class="sc-val">${ang(r.tonase) || 0} Kg</div>
             </div>
             <div class="sc">
-                <div class="sc-head"><span class="sc-ico">${ic(IKON.kunci, 11, '#ffffff')}</span><span class="sc-lbl">Jumlah Servis</span></div>
+                <div class="sc-head"><span class="sc-ico">${ic(IKON.kunci, 11, "#ffffff")}</span><span class="sc-lbl">Jumlah Servis</span></div>
                 <div class="sc-val">${r.jumlahServis} Servis</div>
             </div>
             <div class="sc sc-green">
-                <div class="sc-head"><span class="sc-ico">${ic(IKON.grafik, 11, '#ffffff')}</span><span class="sc-lbl">Pendapatan Sebelum Servis</span></div>
+                <div class="sc-head"><span class="sc-ico">${ic(IKON.grafik, 11, "#ffffff")}</span><span class="sc-lbl">Pendapatan Sebelum Servis</span></div>
                 <div class="sc-val">${rp(r.pendTrip)}</div>
                 <div class="sc-sub">Ongkos Dikurangi Uang Jalan</div>
             </div>
@@ -751,7 +1197,7 @@ const cetak = async () => {
                     <div class="flow-text"><span class="flow-name">Biaya Servis</span><small>Barang ${rp(r.servisBarang)} + jasa ${rp(r.servisJasa)}</small></div>
                     <span class="flow-val">${rp(r.servis)}</span>
                 </div>
-                <div class="flow-row total last ${negatif ? 'neg' : ''}">
+                <div class="flow-row total last ${negatif ? "neg" : ""}">
                     <span class="op eq"></span>
                     <div class="flow-text"><span class="flow-name">Pendapatan Bersih</span><small>Setelah uang jalan dan servis</small></div>
                     <span class="flow-val">${rp(r.bersih)}</span>
@@ -760,18 +1206,18 @@ const cetak = async () => {
 
             <div class="panel">
                 <div class="panel-title">Pendapatan per Muatan</div>
-                ${bars(perMuatan.value, 'hijau', 'Ritase')}
-                ${perMuatan.value.length ? '<p class="panel-note">Ongkos dikurangi uang jalan, sebelum biaya servis.</p>' : ''}
+                ${bars(perMuatan.value, "hijau", "Ritase")}
+                ${perMuatan.value.length ? '<p class="panel-note">Ongkos dikurangi uang jalan, sebelum biaya servis.</p>' : ""}
             </div>
 
             <div class="panel">
                 <div class="panel-title">Uang jalan per sumber</div>
-                ${bars(perSumber.value, 'merah', 'Ritase')}
+                ${bars(perSumber.value, "merah", "Ritase")}
             </div>
 
             <div class="panel">
                 <div class="panel-title">Biaya servis per kategori</div>
-                ${bars(perKategori.value, 'merah', 'Servis')}
+                ${bars(perKategori.value, "merah", "Servis")}
             </div>
         </div>`;
 
@@ -785,7 +1231,9 @@ const cetak = async () => {
 
     // ===== HALAMAN 2: Rekap per bulan =====
     const rekapRows = perBulan.value.length
-        ? perBulan.value.map(b => `
+        ? perBulan.value
+              .map(
+                  (b) => `
             <tr>
                 <td class="b">${e(b.label)}</td>
                 <td class="c">${b.trip}</td>
@@ -793,10 +1241,13 @@ const cetak = async () => {
                 <td class="r">${rp(b.ongkos)}</td>
                 <td class="r">${rp(b.uj)}</td>
                 <td class="r">${rp(b.servis)}</td>
-                <td class="r ${b.bersih < 0 ? 'red' : ''}">${rp(b.bersih)}</td>
-            </tr>`).join('')
-        : kosong(7, 'Tidak ada data pada periode ini.');
-    const rekapTotal = perBulan.value.length ? `
+                <td class="r ${b.bersih < 0 ? "red" : ""}">${rp(b.bersih)}</td>
+            </tr>`,
+              )
+              .join("")
+        : kosong(7, "Tidak ada data pada periode ini.");
+    const rekapTotal = perBulan.value.length
+        ? `
         <tfoot><tr>
             <td>Total</td>
             <td class="c">${r.trip}</td>
@@ -804,36 +1255,54 @@ const cetak = async () => {
             <td class="r">${rp(r.ongkos)}</td>
             <td class="r">${rp(r.uj)}</td>
             <td class="r">${rp(r.servis)}</td>
-            <td class="r ${negatif ? 'red' : ''}">${rp(r.bersih)}</td>
-        </tr></tfoot>` : '';
+            <td class="r ${negatif ? "red" : ""}">${rp(r.bersih)}</td>
+        </tr></tfoot>`
+        : "";
 
     const page2 = `
         <section class="page">
             ${ph}
-            ${tabel(`Rekap per Bulan ${a.nama_armada} · ${a.plat_nomor}`, 7,
-                ['Bulan', 'Perjalanan', 'Servis', 'Pemasukan', 'Uang Jalan', 'Biaya Servis', 'Pendapatan Bersih'],
-                rekapRows, rekapTotal,
-                [16, 10, 8, 16, 16, 16, 18])}
+            ${tabel(
+                `Rekap per Bulan ${a.nama_armada} · ${a.plat_nomor}`,
+                7,
+                [
+                    "Bulan",
+                    "Perjalanan",
+                    "Servis",
+                    "Pemasukan",
+                    "Uang Jalan",
+                    "Biaya Servis",
+                    "Pendapatan Bersih",
+                ],
+                rekapRows,
+                rekapTotal,
+                [16, 10, 8, 16, 16, 16, 18],
+            )}
         </section>`;
 
     // ===== HALAMAN 3: Rincian perjalanan =====
     const perjalananRows = dataFilter.value.length
-        ? dataFilter.value.map((i, idx) => `
+        ? dataFilter.value
+              .map(
+                  (i, idx) => `
             <tr>
                 <td class="c">${idx + 1}</td>
                 <td class="c">${e(formatTanggal(i.tanggal))}</td>
-                <td class="c">${e(i.nama_sopir || a.nama_sopir || '-')}</td>
+                <td class="c">${e(i.nama_sopir || a.nama_sopir || "-")}</td>
                 <td class="c">${e(i.asal)} → ${e(i.tujuan)}</td>
                 <td class="c">${e(i.muatan)}</td>
                 <td class="r">${ang(i.tonase) || 0} Kg</td>
                 <td class="r">${rp(i.ongkos)}</td>
                 <td class="r">${rp(i.uang_jalan)}</td>
-                <td class="c">${e(i.sumber_uang_jalan || '-')}</td>
+                <td class="c">${e(i.sumber_uang_jalan || "-")}</td>
                 <td class="r">${rp(pendapatanTrip(i))}</td>
-                <td class="c ket">${e(i.keterangan || '-')}</td>
-            </tr>`).join('')
-        : kosong(11, 'Tidak ada perjalanan pada periode ini.');
-    const perjalananTotal = dataFilter.value.length ? `
+                <td class="c ket">${e(i.keterangan || "-")}</td>
+            </tr>`,
+              )
+              .join("")
+        : kosong(11, "Tidak ada perjalanan pada periode ini.");
+    const perjalananTotal = dataFilter.value.length
+        ? `
         <tfoot><tr>
             <td colspan="5">Total</td>
             <td class="r">${ang(r.tonase) || 0} Kg</td>
@@ -842,48 +1311,85 @@ const cetak = async () => {
             <td></td>
             <td class="r">${rp(r.pendTrip)}</td>
             <td></td>
-        </tr></tfoot>` : '';
+        </tr></tfoot>`
+        : "";
 
     const page3 = `
         <section class="page">
             ${ph}
-            ${tabel(`Rincian Perjalanan · ${labelPeriode.value}`, 11,
-                ['No', 'Tanggal', 'Sopir', 'Rute', 'Muatan', 'Tonase', 'Ongkos Mobil', 'Uang Jalan', 'Sumber Uang Jalan', 'Pendapatan', 'Keterangan'],
-                perjalananRows, perjalananTotal,
-                [3, 7, 6.5, 17, 6, 10, 12, 12, 8, 12, 6.5])}
+            ${tabel(
+                `Rincian Perjalanan · ${labelPeriode.value}`,
+                11,
+                [
+                    "No",
+                    "Tanggal",
+                    "Sopir",
+                    "Rute",
+                    "Muatan",
+                    "Tonase",
+                    "Ongkos Mobil",
+                    "Uang Jalan",
+                    "Sumber Uang Jalan",
+                    "Pendapatan",
+                    "Keterangan",
+                ],
+                perjalananRows,
+                perjalananTotal,
+                [3, 7, 6.5, 17, 6, 10, 12, 12, 8, 12, 6.5],
+            )}
         </section>`;
 
     // ===== HALAMAN 4: Rincian servis + catatan =====
     const servisRows = servisFilter.value.length
-        ? servisFilter.value.map((s, idx) => `
+        ? servisFilter.value
+              .map(
+                  (s, idx) => `
             <tr>
                 <td class="c">${idx + 1}</td>
                 <td class="c">${e(formatTanggal(s.tanggal))}</td>
-                <td class="c">${e(s.nama_sopir || a.nama_sopir || '-')}</td>
+                <td class="c">${e(s.nama_sopir || a.nama_sopir || "-")}</td>
                 <td class="c">${e(s.kategori)}</td>
                 <td class="c desc">${e(s.deskripsi)}</td>
                 <td class="r">${rp(s.harga_barang)}</td>
                 <td class="r">${rp(s.tarif_jasa)}</td>
                 <td class="r">${rp(totalServis(s))}</td>
-                <td class="c ket">${e(s.keterangan || '-')}</td>
-            </tr>`).join('')
-        : kosong(9, 'Tidak ada servis pada periode ini.');
-    const servisTotal = servisFilter.value.length ? `
+                <td class="c ket">${e(s.keterangan || "-")}</td>
+            </tr>`,
+              )
+              .join("")
+        : kosong(9, "Tidak ada servis pada periode ini.");
+    const servisTotal = servisFilter.value.length
+        ? `
         <tfoot><tr>
             <td colspan="5">Total</td>
             <td class="r">${rp(r.servisBarang)}</td>
             <td class="r">${rp(r.servisJasa)}</td>
             <td class="r">${rp(r.servis)}</td>
             <td></td>
-        </tr></tfoot>` : '';
+        </tr></tfoot>`
+        : "";
 
     const page4 = `
         <section class="page">
             ${ph}
-            ${tabel(`Rincian Servis · ${labelPeriode.value}`, 9,
-                ['No', 'Tanggal', 'Sopir', 'Kategori', 'Deskripsi &amp; perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
-                servisRows, servisTotal,
-                [3, 8, 8, 12, 24, 13, 12, 13, 7])}
+            ${tabel(
+                `Rincian Servis · ${labelPeriode.value}`,
+                9,
+                [
+                    "No",
+                    "Tanggal",
+                    "Sopir",
+                    "Kategori",
+                    "Deskripsi &amp; perbaikan",
+                    "Harga Barang",
+                    "Tarif Jasa",
+                    "Total Biaya",
+                    "Keterangan",
+                ],
+                servisRows,
+                servisTotal,
+                [3, 8, 8, 12, 24, 13, 12, 13, 7],
+            )}
             <div class="footer-note">
                 Laporan ini otomatis menggabungkan History Mobil dan Rekap Servis berdasarkan plat nomor yang sama.
                 Pendapatan bersih = ongkos mobil − uang jalan − biaya servis.
@@ -1023,7 +1529,7 @@ const cetak = async () => {
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>${e(a.nama_armada || 'Laporan Armada')}</title>
+<title>${e(a.nama_armada || "Laporan Armada")}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1038,22 +1544,25 @@ ${page4}
 </html>`;
 
     // Judul halaman utama dijadikan nama armada agar nama file PDF otomatis
-    const namaFile = (a.nama_armada || 'Laporan Armada').replace(/[\\/:*?"<>|]/g, '').trim();
+    const namaFile = (a.nama_armada || "Laporan Armada")
+        .replace(/[\\/:*?"<>|]/g, "")
+        .trim();
     const judulAsli = document.title;
     document.title = namaFile;
     const pulihkan = () => {
         document.title = judulAsli;
-        window.removeEventListener('afterprint', pulihkan);
+        window.removeEventListener("afterprint", pulihkan);
     };
-    window.addEventListener('afterprint', pulihkan);
+    window.addEventListener("afterprint", pulihkan);
     setTimeout(pulihkan, 30000);
 
-    const lama = document.getElementById('print-frame');
+    const lama = document.getElementById("print-frame");
     if (lama) lama.remove();
 
-    const frame = document.createElement('iframe');
-    frame.id = 'print-frame';
-    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    const frame = document.createElement("iframe");
+    frame.id = "print-frame";
+    frame.style.cssText =
+        "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
     document.body.appendChild(frame);
 
     const win = frame.contentWindow;
@@ -1061,7 +1570,11 @@ ${page4}
     win.document.write(html);
     win.document.close();
 
-    try { await win.document.fonts.ready; } catch (_) { /* abaikan */ }
+    try {
+        await win.document.fonts.ready;
+    } catch (_) {
+        /* abaikan */
+    }
     setTimeout(() => {
         win.focus();
         win.print();
@@ -1070,22 +1583,25 @@ ${page4}
 };
 
 const exportCsv = () => {
-    const esc = (v) => (v ?? '').toString()
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    const esc = (v) =>
+        (v ?? "")
+            .toString()
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
 
     const r = ringkas.value;
     const a = armadaSekarang.value;
     const num = (v) => Number(v) || 0;
-    const fmtRp = (v) => 'Rp ' + num(v).toLocaleString('id-ID');
+    const fmtRp = (v) => "Rp " + num(v).toLocaleString("id-ID");
     const fmtDate = (tgl) => {
-        if (!tgl) return '-';
-        const s = tgl.toString().slice(0, 10).split('-');
+        if (!tgl) return "-";
+        const s = tgl.toString().slice(0, 10).split("-");
         return s.length < 3 ? tgl : `${s[2]}/${s[1]}/${s[0]}`;
     };
-    const fmtNum = (v) => (v == null || v === '') ? '0' : num(v).toLocaleString('id-ID');
+    const fmtNum = (v) =>
+        v == null || v === "" ? "0" : num(v).toLocaleString("id-ID");
 
     const COLS = 11;
 
@@ -1137,9 +1653,9 @@ const exportCsv = () => {
 
     // ---------- Identitas Armada ----------
     html += `<tr><td colspan="${COLS}" class="section">IDENTITAS ARMADA</td></tr>`;
-    html += `<tr><td colspan="3" class="info-label">Nama Armada</td><td colspan="${COLS - 3}">${esc(a.nama_armada || '-')}</td></tr>`;
-    html += `<tr><td colspan="3" class="info-label">Plat Nomor</td><td colspan="${COLS - 3}">${esc(a.plat_nomor || '-')}</td></tr>`;
-    html += `<tr><td colspan="3" class="info-label">Sopir Tetap</td><td colspan="${COLS - 3}">${esc(a.nama_sopir || '-')}</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Nama Armada</td><td colspan="${COLS - 3}">${esc(a.nama_armada || "-")}</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Plat Nomor</td><td colspan="${COLS - 3}">${esc(a.plat_nomor || "-")}</td></tr>`;
+    html += `<tr><td colspan="3" class="info-label">Sopir Tetap</td><td colspan="${COLS - 3}">${esc(a.nama_sopir || "-")}</td></tr>`;
     html += `<tr><td colspan="3" class="info-label">Periode Laporan</td><td colspan="${COLS - 3}">${esc(labelPeriode.value)}</td></tr>`;
     html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
 
@@ -1149,7 +1665,7 @@ const exportCsv = () => {
     html += `<tr><td colspan="5" class="label">Uang Jalan</td><td colspan="6" class="money-out num">${esc(fmtRp(r.uj))}</td></tr>`;
     html += `<tr><td colspan="5" class="label">Biaya Servis</td><td colspan="6" class="money-out num">${esc(fmtRp(r.servis))}</td></tr>`;
     html += `<tr><td colspan="5" class="label">Total Pengeluaran</td><td colspan="6" class="money-out num">${esc(fmtRp(r.pengeluaran))}</td></tr>`;
-    html += `<tr><td colspan="5" class="label">Pendapatan Bersih</td><td colspan="6" class="${r.bersih < 0 ? 'money-net-neg' : 'money-net'} num">${esc(fmtRp(r.bersih))}</td></tr>`;
+    html += `<tr><td colspan="5" class="label">Pendapatan Bersih</td><td colspan="6" class="${r.bersih < 0 ? "money-net-neg" : "money-net"} num">${esc(fmtRp(r.bersih))}</td></tr>`;
     html += `<tr class="gap"><td colspan="${COLS}"></td></tr>`;
 
     // ---------- Rekap per Bulan ----------
@@ -1167,7 +1683,7 @@ const exportCsv = () => {
     if (perBulan.value.length === 0) {
         html += `<tr><td colspan="${COLS}" class="empty">Tidak ada data pada periode ini.</td></tr>`;
     } else {
-        perBulan.value.forEach(b => {
+        perBulan.value.forEach((b) => {
             html += `<tr>
               <td class="label">${esc(b.label)}</td>
               <td class="center">${b.trip}</td>
@@ -1175,7 +1691,7 @@ const exportCsv = () => {
               <td class="money-in num">${esc(fmtRp(b.ongkos))}</td>
               <td class="money-out num">${esc(fmtRp(b.uj))}</td>
               <td class="money-out num">${esc(fmtRp(b.servis))}</td>
-              <td class="${b.bersih < 0 ? 'money-net-neg' : 'money-net'} num">${esc(fmtRp(b.bersih))}</td>
+              <td class="${b.bersih < 0 ? "money-net-neg" : "money-net"} num">${esc(fmtRp(b.bersih))}</td>
               <td colspan="${COLS - 7}"></td>
             </tr>`;
         });
@@ -1214,15 +1730,15 @@ const exportCsv = () => {
             html += `<tr>
               <td class="center">${idx + 1}</td>
               <td class="center">${esc(fmtDate(i.tanggal))}</td>
-              <td>${esc(i.nama_sopir || a.nama_sopir || '-')}</td>
+              <td>${esc(i.nama_sopir || a.nama_sopir || "-")}</td>
               <td>${esc(i.asal)} → ${esc(i.tujuan)}</td>
               <td class="center">${esc(i.muatan)}</td>
               <td class="num">${esc(fmtNum(i.tonase))}</td>
               <td class="money-in num">${esc(fmtRp(i.ongkos))}</td>
               <td class="money-out num">${esc(fmtRp(i.uang_jalan))}</td>
-              <td>${esc(i.sumber_uang_jalan || '-')}</td>
+              <td>${esc(i.sumber_uang_jalan || "-")}</td>
               <td class="money-net num">${esc(fmtRp(pendapatanTrip(i)))}</td>
-              <td>${esc(i.keterangan || '-')}</td>
+              <td>${esc(i.keterangan || "-")}</td>
             </tr>`;
         });
         html += `<tr class="total">
@@ -1258,13 +1774,13 @@ const exportCsv = () => {
             html += `<tr>
               <td class="center">${idx + 1}</td>
               <td class="center">${esc(fmtDate(s.tanggal))}</td>
-              <td>${esc(s.nama_sopir || a.nama_sopir || '-')}</td>
+              <td>${esc(s.nama_sopir || a.nama_sopir || "-")}</td>
               <td class="center">${esc(s.kategori)}</td>
               <td>${esc(s.deskripsi)}</td>
               <td class="money-in num">${esc(fmtRp(s.harga_barang))}</td>
               <td class="money-out num">${esc(fmtRp(s.tarif_jasa))}</td>
               <td class="money-out num">${esc(fmtRp(totalServis(s)))}</td>
-              <td>${esc(s.keterangan || '-')}</td>
+              <td>${esc(s.keterangan || "-")}</td>
               <td colspan="${COLS - 9}"></td>
             </tr>`;
         });
@@ -1280,25 +1796,20 @@ const exportCsv = () => {
 
     html += `</table></body></html>`;
 
-    const blob = new Blob(['\ufeff', html], {
-        type: 'application/vnd.ms-excel;charset=utf-8;'
+    const blob = new Blob(["\ufeff", html], {
+        type: "application/vnd.ms-excel;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `laporan-${(a.plat_nomor || 'armada').replace(/\s+/g, '')}.xls`;
+    link.download = `laporan-${(a.plat_nomor || "armada").replace(/\s+/g, "")}.xls`;
     link.click();
     URL.revokeObjectURL(url);
 };
 </script>
 
-
-
-
-
 <style scoped>
-
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 .page-container {
     --ink: #0f172a;
@@ -1317,188 +1828,704 @@ const exportCsv = () => {
     padding: 28px 32px 40px;
     background-color: var(--bg);
     min-height: 100vh;
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family:
+        "Plus Jakarta Sans",
+        "Inter",
+        system-ui,
+        -apple-system,
+        "Segoe UI",
+        sans-serif;
     color: var(--ink);
     width: 100%;
     max-width: calc(100vw - 270px);
     box-sizing: border-box;
     overflow-x: hidden;
 }
-.ico { width: 16px; height: 16px; flex-shrink: 0; }
-.ico-lg { width: 26px; height: 26px; }
+.ico {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+.ico-lg {
+    width: 26px;
+    height: 26px;
+}
 
 /* Header */
-.page-header { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.header-text h1 { font-size: 1.6rem; margin: 0 0 4px; font-weight: 800; letter-spacing: -0.02em; }
-.header-text p { margin: 0; color: var(--muted); font-size: 0.92rem; }
-.header-actions { display: flex; gap: 10px; }
-
-.btn-primary, .btn-secondary {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    border: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
-    cursor: pointer; font-family: inherit; transition: background-color 0.15s ease;
+.page-header {
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
 }
-.btn-primary { background-color: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35); }
-.btn-primary:hover { background-color: var(--brand-dark); }
-.btn-secondary { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; }
-.btn-secondary:hover:not(:disabled) { background-color: #f1f5f9; }
-.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary:focus-visible, .btn-secondary:focus-visible, .chip-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.header-text h1 {
+    font-size: 1.6rem;
+    margin: 0 0 4px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+.header-text p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+.header-actions {
+    display: flex;
+    gap: 10px;
+}
 
+.btn-primary,
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s ease;
+}
+.btn-primary {
+    background-color: var(--brand);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35);
+}
+.btn-primary:hover {
+    background-color: var(--brand-dark);
+}
+.btn-secondary {
+    background-color: #fff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+.btn-secondary:hover:not(:disabled) {
+    background-color: #f1f5f9;
+}
+.btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.chip-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+/* ===== Tombol Export Excel (hijau) ===== */
+.header-actions .btn-excel {
+    border: none;
+    color: #fff;
+    background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+    box-shadow: 0 8px 16px -8px rgba(21, 128, 61, 0.7);
+    transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s ease,
+        filter 0.2s ease;
+}
+.header-actions .btn-excel:hover:not(:disabled) {
+    background: linear-gradient(135deg, #166534 0%, #16a34a 100%);
+    box-shadow: 0 14px 22px -10px rgba(21, 128, 61, 0.8);
+    transform: translateY(-3px);
+    filter: saturate(1.1) brightness(1.04);
+}
+.header-actions .btn-excel:active:not(:disabled) {
+    transform: translateY(-1px);
+}
+.header-actions .btn-excel:disabled {
+    opacity: 0.5;
+    filter: grayscale(0.4);
+    box-shadow: none;
+}
 /* Identitas armada */
 .identity-card {
-    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-    background: var(--brand-dark); color: #fff; border-radius: 14px; padding: 20px 24px; margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: var(--brand-dark);
+    color: #fff;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
     box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
 }
 .identity-tile {
-    width: 56px; height: 56px; border-radius: 16px; background: #fff; color: var(--brand-dark);
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--brand-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
-.identity-main { flex: 1; min-width: 220px; }
-.identity-main h2 { margin: 0 0 8px; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
-.identity-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.identity-card .badge-nopol { background: #fff; color: var(--brand-dark); border: none; padding: 4px 12px; font-size: 0.85rem; letter-spacing: 0.04em; white-space: nowrap; }
-.identity-sopir { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; opacity: 0.95; }
-.identity-period { display: flex; flex-direction: column; gap: 2px; text-align: right; background: rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 16px; }
-.identity-period-label { font-size: 0.75rem; opacity: 0.85; }
-.identity-period strong { font-size: 0.95rem; }
+.identity-main {
+    flex: 1;
+    min-width: 220px;
+}
+.identity-main h2 {
+    margin: 0 0 8px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+.identity-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.identity-card .badge-nopol {
+    background: #fff;
+    color: var(--brand-dark);
+    border: none;
+    padding: 4px 12px;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+.identity-sopir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.88rem;
+    opacity: 0.95;
+}
+.identity-period {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: right;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 10px 16px;
+}
+.identity-period-label {
+    font-size: 0.75rem;
+    opacity: 0.85;
+}
+.identity-period strong {
+    font-size: 0.95rem;
+}
 
 /* Filter */
 .filter-bar {
-    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
 }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
 .chip-btn {
-    border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 7px 16px;
-    font-family: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
 }
-.chip-btn:hover { border-color: #93c5fd; background: var(--brand-soft); }
-.chip-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
-.date-range { display: flex; align-items: flex-end; gap: 10px; }
-.date-sep { color: var(--muted); padding-bottom: 9px; }
-.date-field label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.chip-btn:hover {
+    border-color: #93c5fd;
+    background: var(--brand-soft);
+}
+.chip-btn.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+.date-range {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+.date-sep {
+    color: var(--muted);
+    padding-bottom: 9px;
+}
+.date-field label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
 .date-field input {
-    padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-family: inherit; font-size: 0.88rem; color: var(--ink);
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--ink);
 }
-.date-field input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+.date-field input:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
 
 /* Ringkasan keuangan */
-.money-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
-.money-card {
-    background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 14px;
-    padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+.money-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
 }
-.money-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.money-out { border-left-color: #d97706; }
-.money-out .money-value { color: var(--amber); }
-.money-lines { display: flex; flex-direction: column; gap: 3px; font-size: 0.8rem; color: var(--muted); }
-.money-lines b { color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 4px; }
-.money-net { background: var(--brand-dark); border-color: var(--brand-dark); border-left-color: var(--brand-deep); color: #fff; box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6); }
-.money-net .stat-label, .money-net .stat-sub { color: rgba(255, 255, 255, 0.85); }
-.money-net.negatif { background: var(--danger); border-color: var(--danger); box-shadow: 0 8px 24px -12px rgba(190, 18, 60, 0.6); }
+.money-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.money-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.money-out {
+    border-left-color: #d97706;
+}
+.money-out .money-value {
+    color: var(--amber);
+}
+.money-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+.money-lines b {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-left: 4px;
+}
+.money-net {
+    background: var(--brand-dark);
+    border-color: var(--brand-dark);
+    border-left-color: var(--brand-deep);
+    color: #fff;
+    box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
+}
+.money-net .stat-label,
+.money-net .stat-sub {
+    color: rgba(255, 255, 255, 0.85);
+}
+.money-net.negatif {
+    background: var(--danger);
+    border-color: var(--danger);
+    box-shadow: 0 8px 24px -12px rgba(190, 18, 60, 0.6);
+}
 
 /* Angka pendukung */
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; }
-.stat-card {
-    background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px;
-    padding: 15px 18px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
 }
-.stat-label { color: var(--muted); font-size: 1.15rem; font-weight: 600; }   /* ← DIPERBESAR dari 0.8rem */
-.stat-value { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.stat-sub { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.stat-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--brand);
+    border-radius: 12px;
+    padding: 15px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.stat-label {
+    color: var(--muted);
+    font-size: 1.15rem;
+    font-weight: 600;
+} /* ← DIPERBESAR dari 0.8rem */
+.stat-value {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+.stat-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 600;
+}
 
 /* Rincian */
-.breakdown-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-.panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
-.panel-title { margin: 0 0 14px; font-size: 0.9rem; font-weight: 800; color: var(--brand-deep); padding-left: 10px; border-left: 3px solid var(--brand); }
-.panel-empty { margin: 0; color: var(--muted); font-size: 0.88rem; }
-.panel-note { margin: 14px 0 0; font-size: 0.76rem; color: var(--muted); }
-.bar-list { display: flex; flex-direction: column; gap: 13px; }
-.bar-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.85rem; }
-.bar-name { font-weight: 700; }
-.bar-name small { color: var(--muted); font-weight: 500; }
-.bar-val { font-weight: 700; color: var(--brand-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bar-track { height: 9px; background: var(--brand-soft); border-radius: 999px; overflow: hidden; }
-.bar-fill { height: 100%; background: var(--brand); border-radius: 999px; transition: width 0.3s ease; }
-.bar-light { background: #60a5fa; }
-.bar-amber { background: #f59e0b; }
+.breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+.panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+}
+.panel-title {
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--brand-deep);
+    padding-left: 10px;
+    border-left: 3px solid var(--brand);
+}
+.panel-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+.panel-note {
+    margin: 14px 0 0;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+.bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+.bar-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+}
+.bar-name {
+    font-weight: 700;
+}
+.bar-name small {
+    color: var(--muted);
+    font-weight: 500;
+}
+.bar-val {
+    font-weight: 700;
+    color: var(--brand-dark);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.bar-track {
+    height: 9px;
+    background: var(--brand-soft);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.bar-fill {
+    height: 100%;
+    background: var(--brand);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+.bar-light {
+    background: #60a5fa;
+}
+.bar-amber {
+    background: #f59e0b;
+}
 
 /* Alur perhitungan */
-.flow { display: flex; flex-direction: column; }
-.flow-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed var(--line); }
-.flow-row:last-child { border-bottom: none; }
-.flow-op {
-    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 0.95rem; line-height: 1;
+.flow {
+    display: flex;
+    flex-direction: column;
 }
-.flow-op.plus { background: var(--brand-soft); color: var(--brand-dark); }
-.flow-op.minus { background: #fff7ed; color: var(--amber); }
-.flow-op.equal { background: var(--brand-dark); color: #fff; }
-.flow-text { flex: 1; min-width: 0; }
-.flow-name { display: block; font-weight: 700; font-size: 0.88rem; }
-.flow-text small { color: var(--muted); font-size: 0.75rem; }
-.flow-val { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
-.flow-row.subtotal { background: var(--brand-soft); border-radius: 10px; padding: 11px 12px; border-bottom: none; margin: 4px 0; }
-.flow-row.total { background: var(--brand-dark); color: #fff; border-radius: 12px; padding: 14px 12px; margin-top: 8px; border-bottom: none; }
-.flow-row.total .flow-op { background: #fff; color: var(--brand-dark); }
-.flow-row.total small { color: rgba(255, 255, 255, 0.8); }
-.flow-row.total .flow-val { font-size: 1.1rem; }
-.flow-row.total.negatif { background: var(--danger); }
-.flow-row.total.negatif .flow-op { color: var(--danger); }
+.flow-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 2px;
+    border-bottom: 1px dashed var(--line);
+}
+.flow-row:last-child {
+    border-bottom: none;
+}
+.flow-op {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+    line-height: 1;
+}
+.flow-op.plus {
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+}
+.flow-op.minus {
+    background: #fff7ed;
+    color: var(--amber);
+}
+.flow-op.equal {
+    background: var(--brand-dark);
+    color: #fff;
+}
+.flow-text {
+    flex: 1;
+    min-width: 0;
+}
+.flow-name {
+    display: block;
+    font-weight: 700;
+    font-size: 0.88rem;
+}
+.flow-text small {
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+.flow-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+.flow-row.subtotal {
+    background: var(--brand-soft);
+    border-radius: 10px;
+    padding: 11px 12px;
+    border-bottom: none;
+    margin: 4px 0;
+}
+.flow-row.total {
+    background: var(--brand-dark);
+    color: #fff;
+    border-radius: 12px;
+    padding: 14px 12px;
+    margin-top: 8px;
+    border-bottom: none;
+}
+.flow-row.total .flow-op {
+    background: #fff;
+    color: var(--brand-dark);
+}
+.flow-row.total small {
+    color: rgba(255, 255, 255, 0.8);
+}
+.flow-row.total .flow-val {
+    font-size: 1.1rem;
+}
+.flow-row.total.negatif {
+    background: var(--danger);
+}
+.flow-row.total.negatif .flow-op {
+    color: var(--danger);
+}
 
 /* Tabel */
 .main-card {
-    background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px;
-    box-shadow: 0 1px 2px rgba(30, 58, 138, 0.05), 0 8px 24px -12px rgba(37, 99, 235, 0.18);
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; width: 100%; box-sizing: border-box; overflow: hidden;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow:
+        0 1px 2px rgba(30, 58, 138, 0.05),
+        0 8px 24px -12px rgba(37, 99, 235, 0.18);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
 }
-.table-wrapper { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.table-title { background: var(--brand-dark); color: #fff; padding: 13px 20px; font-size: 0.88rem; font-weight: 700; }
-.table-responsive { width: 100%; overflow-x: auto; }
-.table-responsive::-webkit-scrollbar { height: 10px; }
-.table-responsive::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 8px; }
-.history-table { width: 100%; min-width: 1300px; border-collapse: separate; border-spacing: 0; text-align: left; }
-.history-table.table-bulan { min-width: 900px; }
-.history-table thead th { background: var(--brand-soft); color: var(--brand-deep); font-size: 0.78rem; font-weight: 700; padding: 13px 18px; border-bottom: 1px solid var(--brand-line); white-space: nowrap; }
-.history-table td { padding: 13px 18px; border-bottom: 1px solid #eef2f9; font-size: 0.88rem; white-space: nowrap; background: #fff; }
-.history-table tbody tr:hover td { background: #f6f9ff; }
-.history-table tfoot td { background: var(--brand-soft); font-weight: 800; color: var(--brand-deep); border-top: 1px solid var(--brand-line); border-bottom: none; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
-.cell-desc { white-space: normal !important; min-width: 240px; max-width: 340px; line-height: 1.45; }
-.arrow { color: var(--brand); margin: 0 4px; }
-.font-bold { font-weight: 700; }
-.text-gray { color: #94a3b8; font-weight: 600; }
-.link-blue { color: var(--brand); font-weight: 600; }
-.text-orange { color: var(--amber); }
-.text-green { color: var(--green); }
-.text-red { color: var(--danger); }
-.history-table tfoot td.text-red { color: var(--danger); }
-.badge-nopol { border: 1px solid var(--brand-line); padding: 3px 9px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-deep); font-size: 0.8rem; font-weight: 700; }
-.chip { background: var(--brand-soft); color: var(--brand-dark); padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
-.empty-state { text-align: center; padding: 34px 20px !important; color: var(--muted); font-weight: 500; }
+.table-wrapper {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+.table-title {
+    background: var(--brand-dark);
+    color: #fff;
+    padding: 13px 20px;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+.table-responsive::-webkit-scrollbar {
+    height: 10px;
+}
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #bfdbfe;
+    border-radius: 8px;
+}
+.history-table {
+    width: 100%;
+    min-width: 1300px;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+}
+.history-table.table-bulan {
+    min-width: 900px;
+}
+.history-table thead th {
+    background: var(--brand-soft);
+    color: var(--brand-deep);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--brand-line);
+    white-space: nowrap;
+}
+.history-table td {
+    padding: 13px 18px;
+    border-bottom: 1px solid #eef2f9;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    background: #fff;
+}
+.history-table tbody tr:hover td {
+    background: #f6f9ff;
+}
+.history-table tfoot td {
+    background: var(--brand-soft);
+    font-weight: 800;
+    color: var(--brand-deep);
+    border-top: 1px solid var(--brand-line);
+    border-bottom: none;
+}
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.cell-desc {
+    white-space: normal !important;
+    min-width: 240px;
+    max-width: 340px;
+    line-height: 1.45;
+}
+.arrow {
+    color: var(--brand);
+    margin: 0 4px;
+}
+.font-bold {
+    font-weight: 700;
+}
+.text-gray {
+    color: #94a3b8;
+    font-weight: 600;
+}
+.link-blue {
+    color: var(--brand);
+    font-weight: 600;
+}
+.text-orange {
+    color: var(--amber);
+}
+.text-green {
+    color: var(--green);
+}
+.text-red {
+    color: var(--danger);
+}
+.history-table tfoot td.text-red {
+    color: var(--danger);
+}
+.badge-nopol {
+    border: 1px solid var(--brand-line);
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--brand-soft);
+    color: var(--brand-deep);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.chip {
+    background: var(--brand-soft);
+    color: var(--brand-dark);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.empty-state {
+    text-align: center;
+    padding: 34px 20px !important;
+    color: var(--muted);
+    font-weight: 500;
+}
 
 .footer-note {
-    background: var(--brand-soft); padding: 12px 18px; border-radius: 10px; display: flex; align-items: center; gap: 10px;
-    font-size: 0.83rem; color: var(--brand-deep); border: 1px solid var(--brand-line);
+    background: var(--brand-soft);
+    padding: 12px 18px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.83rem;
+    color: var(--brand-deep);
+    border: 1px solid var(--brand-line);
 }
 
 /* Responsif */
-@media (max-width: 1100px) { .money-grid { grid-template-columns: 1fr; } }
-@media (max-width: 1000px) { .breakdown-grid { grid-template-columns: 1fr; } }
-@media (max-width: 700px) {
-    .page-container { padding: 18px 14px 32px; }
-    .identity-period { text-align: left; width: 100%; box-sizing: border-box; }
-    .date-range { width: 100%; }
-    .date-field { flex: 1; }
-    .date-field input { width: 100%; box-sizing: border-box; }
-    .money-value { font-size: 1.35rem; }
+@media (max-width: 1100px) {
+    .money-grid {
+        grid-template-columns: 1fr;
+    }
 }
-
-
-
-
+@media (max-width: 1000px) {
+    .breakdown-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 700px) {
+    .page-container {
+        padding: 18px 14px 32px;
+    }
+    .identity-period {
+        text-align: left;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .date-range {
+        width: 100%;
+    }
+    .date-field {
+        flex: 1;
+    }
+    .date-field input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .money-value {
+        font-size: 1.35rem;
+    }
+}
 
 /* WARNA LEBIH JELAS: pemasukan = biru, uang jalan dan biaya servis = merah, pendapatan = hijau */
 
@@ -1513,23 +2540,38 @@ const exportCsv = () => {
     --green-soft: #f0fdf4;
     --green-line: #bbf7d0;
 
-    --jasa: #b45309;          /* tarif jasa servis = oranye, sama seperti halaman Rekap Servis */
+    --jasa: #b45309; /* tarif jasa servis = oranye, sama seperti halaman Rekap Servis */
     --jasa-accent: #d97706;
     --jasa-soft: #fffbeb;
 
-    --muted: #475569;         /* teks pendukung lebih gelap, lebih mudah dibaca */
+    --muted: #475569; /* teks pendukung lebih gelap, lebih mudah dibaca */
 }
 
 /* ---------- Tiga kartu keuangan ---------- */
 /* Pemasukan = biru */
-.money-grid .money-card:first-child { background: var(--brand-soft); border-color: var(--brand-line); }
-.money-grid .money-card:first-child .money-value { color: var(--brand-dark); }
+.money-grid .money-card:first-child {
+    background: var(--brand-soft);
+    border-color: var(--brand-line);
+}
+.money-grid .money-card:first-child .money-value {
+    color: var(--brand-dark);
+}
 
 /* Pengeluaran = merah */
-.money-card.money-out { background: var(--red-soft); border-color: var(--red-line); border-left-color: var(--red); }
-.money-card.money-out .stat-label { color: var(--red-dark); }
-.money-card.money-out .money-value { color: var(--red); }
-.money-card.money-out .money-lines b { color: var(--red-dark); }
+.money-card.money-out {
+    background: var(--red-soft);
+    border-color: var(--red-line);
+    border-left-color: var(--red);
+}
+.money-card.money-out .stat-label {
+    color: var(--red-dark);
+}
+.money-card.money-out .money-value {
+    color: var(--red);
+}
+.money-card.money-out .money-lines b {
+    color: var(--red-dark);
+}
 
 /* Pendapatan bersih = hijau (jadi merah kalau minus) */
 .money-card.money-net {
@@ -1546,83 +2588,202 @@ const exportCsv = () => {
 }
 
 /* ---------- Angka pendukung ---------- */
-.stats-grid .stat-card:nth-child(4) { background: var(--green-soft); border-color: var(--green-line); border-left-color: var(--green); }   /* Pendapatan sebelum servis */
-.stats-grid .stat-card:nth-child(4) .stat-label { color: var(--green-dark); }
-.stats-grid .stat-card:nth-child(4) .stat-value { color: var(--green-dark); }
+.stats-grid .stat-card:nth-child(4) {
+    background: var(--green-soft);
+    border-color: var(--green-line);
+    border-left-color: var(--green);
+} /* Pendapatan sebelum servis */
+.stats-grid .stat-card:nth-child(4) .stat-label {
+    color: var(--green-dark);
+}
+.stats-grid .stat-card:nth-child(4) .stat-value {
+    color: var(--green-dark);
+}
 
 /* ---------- Cara menghitung pendapatan bersih ---------- */
-.flow-op.plus  { background: #dbeafe; color: var(--brand-dark); }
-.flow-op.minus { background: #fee2e2; color: var(--red-dark); }
-.flow-op.equal { background: var(--green-dark); color: #fff; }
-.flow-op.plus ~ .flow-val  { color: var(--brand-dark); }
-.flow-op.minus ~ .flow-val { color: var(--red); }
+.flow-op.plus {
+    background: #dbeafe;
+    color: var(--brand-dark);
+}
+.flow-op.minus {
+    background: #fee2e2;
+    color: var(--red-dark);
+}
+.flow-op.equal {
+    background: var(--green-dark);
+    color: #fff;
+}
+.flow-op.plus ~ .flow-val {
+    color: var(--brand-dark);
+}
+.flow-op.minus ~ .flow-val {
+    color: var(--red);
+}
 
-.flow-row.subtotal { background: var(--green-soft); }
-.flow-row.subtotal .flow-val { color: var(--green-dark); }
-.flow-row.total { background: var(--green-dark); }
-.flow-row.total .flow-op { background: #fff; color: var(--green-dark); }
+.flow-row.subtotal {
+    background: var(--green-soft);
+}
+.flow-row.subtotal .flow-val {
+    color: var(--green-dark);
+}
+.flow-row.total {
+    background: var(--green-dark);
+}
+.flow-row.total .flow-op {
+    background: #fff;
+    color: var(--green-dark);
+}
 
 /* ---------- Grafik batang ---------- */
 /* Pendapatan per muatan = hijau */
-.breakdown-grid .panel:nth-child(2) .panel-title { border-left-color: var(--green); }
-.breakdown-grid .panel:nth-child(2) .bar-track { background: #dcfce7; }
-.breakdown-grid .panel:nth-child(2) .bar-fill { background: var(--green); }
-.breakdown-grid .panel:nth-child(2) .bar-val { color: var(--green-dark); }
-.breakdown-grid .panel:nth-child(2) .bar-val.text-red { color: var(--red); }
+.breakdown-grid .panel:nth-child(2) .panel-title {
+    border-left-color: var(--green);
+}
+.breakdown-grid .panel:nth-child(2) .bar-track {
+    background: #dcfce7;
+}
+.breakdown-grid .panel:nth-child(2) .bar-fill {
+    background: var(--green);
+}
+.breakdown-grid .panel:nth-child(2) .bar-val {
+    color: var(--green-dark);
+}
+.breakdown-grid .panel:nth-child(2) .bar-val.text-red {
+    color: var(--red);
+}
 
 /* Uang jalan per sumber = merah muda */
-.breakdown-grid .panel:nth-child(3) .panel-title { border-left-color: var(--red); }
-.breakdown-grid .panel:nth-child(3) .bar-track { background: #fee2e2; }
-.breakdown-grid .panel:nth-child(3) .bar-fill { background: #dc2626; }
-.breakdown-grid .panel:nth-child(3) .bar-val { color: var(--red); }
+.breakdown-grid .panel:nth-child(3) .panel-title {
+    border-left-color: var(--red);
+}
+.breakdown-grid .panel:nth-child(3) .bar-track {
+    background: #fee2e2;
+}
+.breakdown-grid .panel:nth-child(3) .bar-fill {
+    background: #dc2626;
+}
+.breakdown-grid .panel:nth-child(3) .bar-val {
+    color: var(--red);
+}
 
 /* Biaya servis per kategori = merah tua */
-.breakdown-grid .panel:nth-child(4) .panel-title { border-left-color: var(--red-dark); }
-.breakdown-grid .panel:nth-child(4) .bar-track { background: #fee2e2; }
-.breakdown-grid .panel:nth-child(4) .bar-fill { background: var(--red); }
-.breakdown-grid .panel:nth-child(4) .bar-val { color: var(--red-dark); }
+.breakdown-grid .panel:nth-child(4) .panel-title {
+    border-left-color: var(--red-dark);
+}
+.breakdown-grid .panel:nth-child(4) .bar-track {
+    background: #fee2e2;
+}
+.breakdown-grid .panel:nth-child(4) .bar-fill {
+    background: var(--red);
+}
+.breakdown-grid .panel:nth-child(4) .bar-val {
+    color: var(--red-dark);
+}
 
 /* ---------- Tabel: isi baris ---------- */
-.history-table td { border-bottom-color: #e2e8f0; }
-.text-gray { color: #64748b; }
+.history-table td {
+    border-bottom-color: #e2e8f0;
+}
+.text-gray {
+    color: #64748b;
+}
 
 /* Ongkos mobil, pemasukan, dan harga barang = biru */
-.history-table tbody td.font-bold.num:not(.text-orange):not(.text-green):not(.text-red) { color: var(--brand-dark); }
+.history-table
+    tbody
+    td.font-bold.num:not(.text-orange):not(.text-green):not(.text-red) {
+    color: var(--brand-dark);
+}
 
 /* Uang jalan dan biaya servis = merah */
-.history-table tbody td.text-orange { color: var(--red); font-weight: 800; background: var(--red-soft); }
-.history-table tbody td.text-red    { color: var(--red); font-weight: 800; background: var(--red-soft); }
+.history-table tbody td.text-orange {
+    color: var(--red);
+    font-weight: 800;
+    background: var(--red-soft);
+}
+.history-table tbody td.text-red {
+    color: var(--red);
+    font-weight: 800;
+    background: var(--red-soft);
+}
 /* Pendapatan = hijau */
-.history-table tbody td.text-green  { color: var(--green); font-weight: 800; background: var(--green-soft); }
+.history-table tbody td.text-green {
+    color: var(--green);
+    font-weight: 800;
+    background: var(--green-soft);
+}
 /* Tarif jasa (kolom setelah deskripsi di tabel servis) = oranye */
-.history-table tbody td.cell-desc ~ td.text-orange { color: var(--jasa); background: var(--jasa-soft); }
+.history-table tbody td.cell-desc ~ td.text-orange {
+    color: var(--jasa);
+    background: var(--jasa-soft);
+}
 
 .history-table tbody tr:hover td.text-orange,
-.history-table tbody tr:hover td.text-red   { background: #fee2e2; }
-.history-table tbody tr:hover td.text-green { background: #dcfce7; }
-.history-table tbody tr:hover td.cell-desc ~ td.text-orange { background: #fef3c7; }
+.history-table tbody tr:hover td.text-red {
+    background: #fee2e2;
+}
+.history-table tbody tr:hover td.text-green {
+    background: #dcfce7;
+}
+.history-table tbody tr:hover td.cell-desc ~ td.text-orange {
+    background: #fef3c7;
+}
 
 /* ---------- Tabel: baris total ---------- */
 /* Rekap per bulan: pemasukan biru, uang jalan dan servis merah, pendapatan bersih hijau */
-.table-bulan tfoot td:nth-child(4) { color: var(--brand-dark); }
+.table-bulan tfoot td:nth-child(4) {
+    color: var(--brand-dark);
+}
 .table-bulan tfoot td:nth-child(5),
-.table-bulan tfoot td:nth-child(6) { color: var(--red-dark); background: #fee2e2; }
-.table-bulan tfoot td:nth-child(7) { color: var(--green-dark); background: #dcfce7; }
-.table-bulan tfoot td:nth-child(7).text-red { color: var(--red-dark); background: #fee2e2; }
+.table-bulan tfoot td:nth-child(6) {
+    color: var(--red-dark);
+    background: #fee2e2;
+}
+.table-bulan tfoot td:nth-child(7) {
+    color: var(--green-dark);
+    background: #dcfce7;
+}
+.table-bulan tfoot td:nth-child(7).text-red {
+    color: var(--red-dark);
+    background: #fee2e2;
+}
 
 /* Rincian perjalanan: ongkos biru, uang jalan merah, pendapatan hijau */
-.history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(5) { color: var(--brand-dark); }
-.history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(4) { color: var(--red-dark); background: #fee2e2; }
-.history-table:not(.table-bulan) tfoot td:nth-child(6):nth-last-child(2) { color: var(--green-dark); background: #dcfce7; }
+.history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(5) {
+    color: var(--brand-dark);
+}
+.history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(4) {
+    color: var(--red-dark);
+    background: #fee2e2;
+}
+.history-table:not(.table-bulan) tfoot td:nth-child(6):nth-last-child(2) {
+    color: var(--green-dark);
+    background: #dcfce7;
+}
 
 /* Rincian servis: harga barang biru, tarif jasa oranye, total biaya merah */
-.history-table:not(.table-bulan) tfoot td:nth-child(2):nth-last-child(4) { color: var(--brand-dark); }
-.history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(3) { color: var(--jasa); background: #fef3c7; }
-.history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(2) { color: var(--red-dark); background: #fee2e2; }
+.history-table:not(.table-bulan) tfoot td:nth-child(2):nth-last-child(4) {
+    color: var(--brand-dark);
+}
+.history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(3) {
+    color: var(--jasa);
+    background: #fef3c7;
+}
+.history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(2) {
+    color: var(--red-dark);
+    background: #fee2e2;
+}
 
 /* Label kecil (nopol, muatan, kategori) sedikit lebih tegas */
-.badge-nopol { background: #dbeafe; border-color: #93c5fd; color: var(--brand-deep); }
-.chip { background: #dbeafe; color: var(--brand-deep); }
+.badge-nopol {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: var(--brand-deep);
+}
+.chip {
+    background: #dbeafe;
+    color: var(--brand-deep);
+}
 
 /* Warna latar ikut tercetak */
 
@@ -1636,7 +2797,9 @@ const exportCsv = () => {
 .history-table thead th {
     text-align: center;
 }
-.breakdown-grid .panel:nth-child(3) .bar-name { color: #000; }
+.breakdown-grid .panel:nth-child(3) .bar-name {
+    color: #000;
+}
 /* Nomor urut (1, 2, 3, ...) = rata tengah */
 .history-table tbody td.text-gray:first-child {
     text-align: center;
@@ -1703,10 +2866,8 @@ const exportCsv = () => {
     color: #fff;
 }
 
-
 /* ===== PEMBATAS KOTAK: border + latar berwarna di semua bagian (hanya di layar) ===== */
 @media screen {
-
     /* Filter periode */
     .filter-bar {
         background: #eaf2ff;
@@ -1726,9 +2887,15 @@ const exportCsv = () => {
         border: 1.5px solid #93c5fd;
         box-shadow: 0 1px 2px rgba(30, 58, 138, 0.06);
     }
-    .breakdown-grid .panel:nth-child(2) { background: #f0fdf4; border-color: #86efac; }
+    .breakdown-grid .panel:nth-child(2) {
+        background: #f0fdf4;
+        border-color: #86efac;
+    }
     .breakdown-grid .panel:nth-child(3),
-    .breakdown-grid .panel:nth-child(4) { background: #fef2f2; border-color: #fca5a5; }
+    .breakdown-grid .panel:nth-child(4) {
+        background: #fef2f2;
+        border-color: #fca5a5;
+    }
 
     /* Jalur batang jadi putih supaya kelihatan di atas latar panel */
     .breakdown-grid .panel .bar-track {
@@ -1768,7 +2935,6 @@ const exportCsv = () => {
         border: 1.5px solid #93c5fd;
     }
 }
-
 
 /* ===== IKON PADA KARTU RINGKASAN & ANGKA PENDUKUNG (DIPERBESAR) ===== */
 /* Ukuran ikon bisa diatur di sini: ubah angka width/height pada .card-ico dan .card-ico svg */
@@ -1819,29 +2985,53 @@ const exportCsv = () => {
 
 /* Layar kecil: ikon sedikit dikecilkan supaya kartu tidak terlalu tinggi */
 @media (max-width: 700px) {
-    .card-ico { width: 40px; height: 40px; border-radius: 11px; }
-    .card-ico svg { width: 22px; height: 22px; }
-    .money-card .card-ico { width: 48px; height: 48px; border-radius: 14px; }
-    .money-card .card-ico svg { width: 27px; height: 27px; }
+    .card-ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+    }
+    .card-ico svg {
+        width: 22px;
+        height: 22px;
+    }
+    .money-card .card-ico {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+    .money-card .card-ico svg {
+        width: 27px;
+        height: 27px;
+    }
 }
 
-
-
 @media screen {
-
     /* ---------- Latar halaman: gradasi lembut ---------- */
     .page-container {
         background-color: #f5f8fe;
         background-image:
-            radial-gradient(900px 420px at 0% 0%, rgba(96, 165, 250, 0.22), transparent 60%),
-            radial-gradient(800px 380px at 100% 12%, rgba(52, 211, 153, 0.16), transparent 60%),
+            radial-gradient(
+                900px 420px at 0% 0%,
+                rgba(96, 165, 250, 0.22),
+                transparent 60%
+            ),
+            radial-gradient(
+                800px 380px at 100% 12%,
+                rgba(52, 211, 153, 0.16),
+                transparent 60%
+            ),
             linear-gradient(180deg, #eef4ff 0%, #f5f8fe 45%, #f1f7ff 100%);
         background-attachment: local;
     }
 
     /* Judul halaman bergradasi */
     .header-text h1 {
-        background-image: linear-gradient(90deg, #1e3a8a 0%, #2563eb 55%, #0ea5e9 100%);
+        background-image: linear-gradient(
+            90deg,
+            #1e3a8a 0%,
+            #2563eb 55%,
+            #0ea5e9 100%
+        );
         -webkit-background-clip: text;
         background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -1861,12 +3051,22 @@ const exportCsv = () => {
 
     /* ---------- Tombol (gradasi saja, tanpa timbul) ---------- */
     .btn-primary {
-        background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+        background-image: linear-gradient(
+            135deg,
+            #3b82f6 0%,
+            #2563eb 50%,
+            #1d4ed8 100%
+        );
         box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
     }
     .btn-primary:hover {
         background-color: transparent;
-        background-image: linear-gradient(135deg, #60a5fa 0%, #2563eb 50%, #1e40af 100%);
+        background-image: linear-gradient(
+            135deg,
+            #60a5fa 0%,
+            #2563eb 50%,
+            #1e40af 100%
+        );
     }
     .btn-secondary {
         background-image: linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
@@ -1878,7 +3078,12 @@ const exportCsv = () => {
 
     /* ---------- Filter periode (diam) ---------- */
     .filter-bar {
-        background-image: linear-gradient(120deg, #eaf2ff 0%, #f5f9ff 55%, #e3f0ff 100%);
+        background-image: linear-gradient(
+            120deg,
+            #eaf2ff 0%,
+            #f5f9ff 55%,
+            #e3f0ff 100%
+        );
     }
     .chip-btn.active {
         background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
@@ -1887,49 +3092,92 @@ const exportCsv = () => {
     /* ---------- Identitas armada (diam) ---------- */
     .identity-card {
         background-color: #1d4ed8;
-        background-image: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 45%, #0ea5e9 100%);
+        background-image: linear-gradient(
+            120deg,
+            #1e3a8a 0%,
+            #1d4ed8 45%,
+            #0ea5e9 100%
+        );
     }
     .identity-tile {
         background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
     }
     .identity-period {
-        background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 100%);
+        background-image: linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.24) 0%,
+            rgba(255, 255, 255, 0.08) 100%
+        );
     }
 
     /* ---------- Tiga kartu keuangan (TIMBUL) ---------- */
     /* Pemasukan = biru */
     .money-grid .money-card:first-child {
         background-color: #1d4ed8;
-        background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 55%, #1e3a8a 100%);
+        background-image: linear-gradient(
+            135deg,
+            #3b82f6 0%,
+            #1d4ed8 55%,
+            #1e3a8a 100%
+        );
     }
     /* Pengeluaran = merah */
     .money-card.money-out {
         background-color: #dc2626;
-        background-image: linear-gradient(135deg, #f87171 0%, #dc2626 55%, #991b1b 100%);
+        background-image: linear-gradient(
+            135deg,
+            #f87171 0%,
+            #dc2626 55%,
+            #991b1b 100%
+        );
     }
     /* Pendapatan bersih = hijau (merah jika minus) */
     .money-card.money-net {
         background-color: #15803d;
-        background-image: linear-gradient(135deg, #34d399 0%, #16a34a 50%, #14532d 100%);
+        background-image: linear-gradient(
+            135deg,
+            #34d399 0%,
+            #16a34a 50%,
+            #14532d 100%
+        );
     }
     .money-card.money-net.negatif {
         background-color: #be123c;
-        background-image: linear-gradient(135deg, #fb7185 0%, #be123c 55%, #881337 100%);
+        background-image: linear-gradient(
+            135deg,
+            #fb7185 0%,
+            #be123c 55%,
+            #881337 100%
+        );
     }
     .money-card:hover {
         transform: translateY(-8px) scale(1.015);
         box-shadow: 0 26px 40px -18px rgba(15, 23, 42, 0.55);
     }
-    .money-grid .money-card:first-child:hover { box-shadow: 0 26px 40px -18px rgba(29, 78, 216, 0.75); }
-    .money-card.money-out:hover { box-shadow: 0 26px 40px -18px rgba(220, 38, 38, 0.75); }
-    .money-card.money-net:hover { box-shadow: 0 26px 40px -18px rgba(21, 128, 61, 0.75); }
-    .money-card.money-net.negatif:hover { box-shadow: 0 26px 40px -18px rgba(190, 18, 60, 0.75); }
+    .money-grid .money-card:first-child:hover {
+        box-shadow: 0 26px 40px -18px rgba(29, 78, 216, 0.75);
+    }
+    .money-card.money-out:hover {
+        box-shadow: 0 26px 40px -18px rgba(220, 38, 38, 0.75);
+    }
+    .money-card.money-net:hover {
+        box-shadow: 0 26px 40px -18px rgba(21, 128, 61, 0.75);
+    }
+    .money-card.money-net.negatif:hover {
+        box-shadow: 0 26px 40px -18px rgba(190, 18, 60, 0.75);
+    }
 
     .money-card .card-ico {
-        background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.1) 100%);
+        background-image: linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.34) 0%,
+            rgba(255, 255, 255, 0.1) 100%
+        );
         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .money-card:hover .card-ico { transform: scale(1.1) rotate(-5deg); }
+    .money-card:hover .card-ico {
+        transform: scale(1.1) rotate(-5deg);
+    }
 
     /* ---------- Angka pendukung (TIMBUL) ---------- */
     .stats-grid .stat-card {
@@ -1954,7 +3202,9 @@ const exportCsv = () => {
     .stats-grid .stat-card:nth-child(4) .card-ico {
         background-image: linear-gradient(135deg, #bbf7d0 0%, #86efac 100%);
     }
-    .stat-card:hover .card-ico { transform: scale(1.1) rotate(-5deg); }
+    .stat-card:hover .card-ico {
+        transform: scale(1.1) rotate(-5deg);
+    }
 
     /* ---------- Panel rincian (gradasi saja, diam) ---------- */
     .breakdown-grid .panel {
@@ -1969,20 +3219,38 @@ const exportCsv = () => {
     }
 
     /* Batang grafik bergradasi */
-    .bar-fill { background-image: linear-gradient(90deg, #60a5fa 0%, #2563eb 100%); }
-    .breakdown-grid .panel:nth-child(2) .bar-fill { background-image: linear-gradient(90deg, #4ade80 0%, #15803d 100%); }
-    .breakdown-grid .panel:nth-child(3) .bar-fill { background-image: linear-gradient(90deg, #fca5a5 0%, #dc2626 100%); }
-    .breakdown-grid .panel:nth-child(4) .bar-fill { background-image: linear-gradient(90deg, #f87171 0%, #991b1b 100%); }
+    .bar-fill {
+        background-image: linear-gradient(90deg, #60a5fa 0%, #2563eb 100%);
+    }
+    .breakdown-grid .panel:nth-child(2) .bar-fill {
+        background-image: linear-gradient(90deg, #4ade80 0%, #15803d 100%);
+    }
+    .breakdown-grid .panel:nth-child(3) .bar-fill {
+        background-image: linear-gradient(90deg, #fca5a5 0%, #dc2626 100%);
+    }
+    .breakdown-grid .panel:nth-child(4) .bar-fill {
+        background-image: linear-gradient(90deg, #f87171 0%, #991b1b 100%);
+    }
 
     /* Baris perhitungan (gradasi saja, diam) */
     .flow-row.subtotal {
         background-image: linear-gradient(90deg, #dcfce7 0%, #f0fdf4 100%);
     }
     .flow-row.total {
-        background-image: linear-gradient(120deg, #34d399 0%, #16a34a 50%, #14532d 100%);
+        background-image: linear-gradient(
+            120deg,
+            #34d399 0%,
+            #16a34a 50%,
+            #14532d 100%
+        );
     }
     .flow-row.total.negatif {
-        background-image: linear-gradient(120deg, #fb7185 0%, #be123c 55%, #881337 100%);
+        background-image: linear-gradient(
+            120deg,
+            #fb7185 0%,
+            #be123c 55%,
+            #881337 100%
+        );
     }
 
     /* ---------- Kartu pembungkus tabel ---------- */
@@ -1993,7 +3261,12 @@ const exportCsv = () => {
     /* ---------- Tabel (gradasi saja, diam) ---------- */
     .table-title {
         background-color: #1d4ed8;
-        background-image: linear-gradient(100deg, #1e3a8a 0%, #1d4ed8 55%, #0ea5e9 100%);
+        background-image: linear-gradient(
+            100deg,
+            #1e3a8a 0%,
+            #1d4ed8 55%,
+            #0ea5e9 100%
+        );
     }
     .history-table thead th {
         background-image: linear-gradient(180deg, #f5f9ff 0%, #dbeafe 100%);
@@ -2008,13 +3281,23 @@ const exportCsv = () => {
     .history-table tbody tr:hover td.text-red,
     .history-table tbody tr:hover td.text-green,
     .history-table tbody tr:hover td.cell-desc ~ td.text-orange {
-        background-image: linear-gradient(90deg, #eaf2ff 0%, #f6f9ff 100%) !important;
+        background-image: linear-gradient(
+            90deg,
+            #eaf2ff 0%,
+            #f6f9ff 100%
+        ) !important;
     }
 
     /* Label kecil bergradasi */
-    .chip { background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
-    .badge-nopol { background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
-    .identity-card .badge-nopol { background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%); }
+    .chip {
+        background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    }
+    .badge-nopol {
+        background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    }
+    .identity-card .badge-nopol {
+        background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
+    }
 
     /* ---------- Catatan bawah (gradasi saja, diam) ---------- */
     .footer-note {
@@ -2033,7 +3316,6 @@ const exportCsv = () => {
 }
 
 @media screen {
-
     /* ---------- Efek timbul pada setiap baris ---------- */
     .flow-row {
         position: relative;
@@ -2071,8 +3353,12 @@ const exportCsv = () => {
     }
 
     /* Lingkaran ikon ikut membesar sedikit */
-    .flow-op { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
-    .flow-row:hover .flow-op { transform: scale(1.12) rotate(-6deg); }
+    .flow-op {
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flow-row:hover .flow-op {
+        transform: scale(1.12) rotate(-6deg);
+    }
 
     /* ---------- Ikon + − = digambar dengan CSS supaya tepat di tengah ---------- */
     /* Huruf biasa sering turun/naik beberapa pixel karena ukuran fontnya, jadi
@@ -2086,7 +3372,7 @@ const exportCsv = () => {
     }
     .flow-op::before,
     .flow-op::after {
-        content: '';
+        content: "";
         position: absolute;
         top: 50%;
         left: 50%;
@@ -2095,16 +3381,38 @@ const exportCsv = () => {
     }
 
     /* + : garis datar + garis tegak */
-    .flow-op.plus::before  { width: 10px; height: 2.5px; transform: translate(-50%, -50%); }
-    .flow-op.plus::after   { width: 2.5px; height: 10px; transform: translate(-50%, -50%); }
+    .flow-op.plus::before {
+        width: 10px;
+        height: 2.5px;
+        transform: translate(-50%, -50%);
+    }
+    .flow-op.plus::after {
+        width: 2.5px;
+        height: 10px;
+        transform: translate(-50%, -50%);
+    }
 
     /* − : satu garis datar */
-    .flow-op.minus::before { width: 10px; height: 2.5px; transform: translate(-50%, -50%); }
-    .flow-op.minus::after  { display: none; }
+    .flow-op.minus::before {
+        width: 10px;
+        height: 2.5px;
+        transform: translate(-50%, -50%);
+    }
+    .flow-op.minus::after {
+        display: none;
+    }
 
     /* = : dua garis datar, masing-masing 3px di atas dan di bawah titik tengah */
-    .flow-op.equal::before { width: 10px; height: 2.5px; transform: translate(-50%, calc(-50% - 3px)); }
-    .flow-op.equal::after  { width: 10px; height: 2.5px; transform: translate(-50%, calc(-50% + 3px)); }
+    .flow-op.equal::before {
+        width: 10px;
+        height: 2.5px;
+        transform: translate(-50%, calc(-50% - 3px));
+    }
+    .flow-op.equal::after {
+        width: 10px;
+        height: 2.5px;
+        transform: translate(-50%, calc(-50% + 3px));
+    }
 }
 
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
@@ -2116,57 +3424,102 @@ const exportCsv = () => {
     }
 }
 
-
-
-
-
-
 @media screen {
-
     /* ---------- Latar halaman: tidak terlalu "glow" ---------- */
     .page-container {
         background-color: #f4f6fb;
         background-image:
-            radial-gradient(900px 420px at 0% 0%, rgba(96, 165, 250, 0.10), transparent 60%),
-            radial-gradient(800px 380px at 100% 12%, rgba(52, 211, 153, 0.06), transparent 60%),
+            radial-gradient(
+                900px 420px at 0% 0%,
+                rgba(96, 165, 250, 0.1),
+                transparent 60%
+            ),
+            radial-gradient(
+                800px 380px at 100% 12%,
+                rgba(52, 211, 153, 0.06),
+                transparent 60%
+            ),
             linear-gradient(180deg, #f2f5fb 0%, #f5f7fc 45%, #f3f6fb 100%);
     }
 
     /* Judul halaman: biru lebih dalam, tanpa highlight pucat */
     .header-text h1 {
-        background-image: linear-gradient(90deg, #1e3a8a 0%, #2563eb 60%, #0369a1 100%);
+        background-image: linear-gradient(
+            90deg,
+            #1e3a8a 0%,
+            #2563eb 60%,
+            #0369a1 100%
+        );
     }
 
     /* Identitas armada: biru lebih redup, tanpa ujung langit pucat */
     .identity-card {
         background-color: #1e40af;
-        background-image: linear-gradient(120deg, #1e3a8a 0%, #1d4ed8 55%, #1e40af 100%);
+        background-image: linear-gradient(
+            120deg,
+            #1e3a8a 0%,
+            #1d4ed8 55%,
+            #1e40af 100%
+        );
     }
 
     /* Tombol utama */
     .btn-primary {
-        background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+        background-image: linear-gradient(
+            135deg,
+            #3b82f6 0%,
+            #2563eb 55%,
+            #1d4ed8 100%
+        );
     }
     .btn-primary:hover {
-        background-image: linear-gradient(135deg, #4f8ef0 0%, #2563eb 55%, #1e40af 100%);
+        background-image: linear-gradient(
+            135deg,
+            #4f8ef0 0%,
+            #2563eb 55%,
+            #1e40af 100%
+        );
     }
 
     /* ---------- Tiga kartu keuangan: warna solid, gradasi tipis ---------- */
-    .money-grid .money-card:first-child {              /* Pemasukan */
+    .money-grid .money-card:first-child {
+        /* Pemasukan */
         background-color: #1d4ed8;
-        background-image: linear-gradient(135deg, #2c63d0 0%, #1d4ed8 55%, #1e3a8a 100%);
+        background-image: linear-gradient(
+            135deg,
+            #2c63d0 0%,
+            #1d4ed8 55%,
+            #1e3a8a 100%
+        );
     }
-    .money-card.money-out {                            /* Pengeluaran */
+    .money-card.money-out {
+        /* Pengeluaran */
         background-color: #b91c1c;
-        background-image: linear-gradient(135deg, #c2382f 0%, #b91c1c 55%, #991b1b 100%);
+        background-image: linear-gradient(
+            135deg,
+            #c2382f 0%,
+            #b91c1c 55%,
+            #991b1b 100%
+        );
     }
-    .money-card.money-net {                            /* Pendapatan Bersih */
+    .money-card.money-net {
+        /* Pendapatan Bersih */
         background-color: #15803d;
-        background-image: linear-gradient(135deg, #22904f 0%, #15803d 55%, #14532d 100%);
+        background-image: linear-gradient(
+            135deg,
+            #22904f 0%,
+            #15803d 55%,
+            #14532d 100%
+        );
     }
     .money-card.money-net.negatif {
         background-color: #be123c;
-        background-image: linear-gradient(135deg, #b32846 0%, #be123c 55%, #881337 100%);
+        background-image: linear-gradient(
+            135deg,
+            #b32846 0%,
+            #be123c 55%,
+            #881337 100%
+        );
     }
 
     /* ---------- Kartu statistik kecil ---------- */
@@ -2208,10 +3561,20 @@ const exportCsv = () => {
         background-image: linear-gradient(90deg, #dcf0e2 0%, #eef7f1 100%);
     }
     .flow-row.total {
-        background-image: linear-gradient(120deg, #2a9050 0%, #15803d 55%, #14532d 100%);
+        background-image: linear-gradient(
+            120deg,
+            #2a9050 0%,
+            #15803d 55%,
+            #14532d 100%
+        );
     }
     .flow-row.total.negatif {
-        background-image: linear-gradient(120deg, #b32846 0%, #be123c 55%, #881337 100%);
+        background-image: linear-gradient(
+            120deg,
+            #b32846 0%,
+            #be123c 55%,
+            #881337 100%
+        );
     }
 
     /* ---------- Kartu pembungkus & header tabel ---------- */
@@ -2220,7 +3583,12 @@ const exportCsv = () => {
     }
     .table-title {
         background-color: #1d4ed8;
-        background-image: linear-gradient(100deg, #1e3a8a 0%, #1d4ed8 60%, #1e40af 100%);
+        background-image: linear-gradient(
+            100deg,
+            #1e3a8a 0%,
+            #1d4ed8 60%,
+            #1e40af 100%
+        );
     }
     .history-table thead th {
         background-image: linear-gradient(180deg, #f6f9fd 0%, #e2ebfa 100%);
@@ -2235,17 +3603,25 @@ const exportCsv = () => {
     .history-table tbody tr:hover td.text-red,
     .history-table tbody tr:hover td.text-green,
     .history-table tbody tr:hover td.cell-desc ~ td.text-orange {
-        background-image: linear-gradient(90deg, #eef4fb 0%, #f7fafd 100%) !important;
+        background-image: linear-gradient(
+            90deg,
+            #eef4fb 0%,
+            #f7fafd 100%
+        ) !important;
     }
 
     /* ---------- Filter bar & catatan bawah ---------- */
     .filter-bar {
-        background-image: linear-gradient(120deg, #e7effb 0%, #f3f7fc 55%, #e3ecf9 100%);
+        background-image: linear-gradient(
+            120deg,
+            #e7effb 0%,
+            #f3f7fc 55%,
+            #e3ecf9 100%
+        );
     }
     .footer-note {
         background-image: linear-gradient(120deg, #dfeafb 0%, #eef4fc 100%);
     }
-    
 }
 
 /* =====================================================================
@@ -2256,14 +3632,16 @@ const exportCsv = () => {
     .page-container {
         /* Mengubah warna latar menjadi biru muda yang lebih solid dan jelas */
         background-color: #dbeafe !important;
-        
+
         /* Gradasi tipis dari atas ke bawah agar tidak terlihat flat */
-        background-image: linear-gradient(180deg, #dbeafe 0%, #c7dcff 100%) !important;
-        
+        background-image: linear-gradient(
+            180deg,
+            #dbeafe 0%,
+            #c7dcff 100%
+        ) !important;
+
         /* Memastikan background tetap diam dan rapi saat di-scroll */
         background-attachment: fixed !important;
     }
 }
-
-
 </style>

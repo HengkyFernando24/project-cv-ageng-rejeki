@@ -135,7 +135,9 @@
                                     v-for="n in 4"
                                     :key="n"
                                     class="bar"
-                                    :class="n <= strength.score ? strength.cls : ''"
+                                    :class="
+                                        n <= strength.score ? strength.cls : ''
+                                    "
                                 ></span>
                             </div>
                             <span class="strength-text" :class="strength.cls">
@@ -418,12 +420,7 @@ const handleSubmit = async () => {
     justify-content: center;
     padding: 12px 20px;
     font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-    background: linear-gradient(
-        135deg,
-        #0a2540 0%,
-        #0b4a8f 45%,
-        #0ea5e9 100%
-    );
+    background: linear-gradient(135deg, #0a2540 0%, #0b4a8f 45%, #0ea5e9 100%);
     background-size: 200% 200%;
     animation: bgShift 14s ease-in-out infinite alternate;
     overflow: hidden;
@@ -431,8 +428,12 @@ const handleSubmit = async () => {
 }
 
 @keyframes bgShift {
-    from { background-position: 0% 50%; }
-    to   { background-position: 100% 50%; }
+    from {
+        background-position: 0% 50%;
+    }
+    to {
+        background-position: 100% 50%;
+    }
 }
 
 .network-bg {
@@ -447,16 +448,30 @@ const handleSubmit = async () => {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.06) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.06) 1px,
+            transparent 1px
+        );
     background-size: 40px 40px;
-    -webkit-mask-image: radial-gradient(circle at center, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(
+        circle at center,
+        #000 20%,
+        transparent 75%
+    );
     mask-image: radial-gradient(circle at center, #000 20%, transparent 75%);
     animation: gridDrift 20s linear infinite;
 }
 
 @keyframes gridDrift {
-    to { background-position: 40px 40px; }
+    to {
+        background-position: 40px 40px;
+    }
 }
 
 .wave {
@@ -481,8 +496,12 @@ const handleSubmit = async () => {
 }
 
 @keyframes rotateWave {
-    from { transform: rotate(0deg); }
-    to   { transform: rotate(360deg); }
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ============ GELEMBUNG LATAR ============ */
@@ -509,25 +528,109 @@ const handleSubmit = async () => {
     will-change: transform, opacity;
 }
 
-.ambient-bubble:nth-child(1)  { left: 8%;  width: 44px; height: 44px; animation-duration: 9s;  animation-delay: 0s; }
-.ambient-bubble:nth-child(2)  { left: 18%; width: 24px; height: 24px; animation-duration: 13s; animation-delay: 2s; }
-.ambient-bubble:nth-child(3)  { left: 32%; width: 52px; height: 52px; animation-duration: 10s; animation-delay: 4s; }
-.ambient-bubble:nth-child(4)  { left: 48%; width: 32px; height: 32px; animation-duration: 12s; animation-delay: 1s; }
-.ambient-bubble:nth-child(5)  { left: 62%; width: 58px; height: 58px; animation-duration: 14s; animation-delay: 3s; }
-.ambient-bubble:nth-child(6)  { left: 74%; width: 28px; height: 28px; animation-duration: 8s;  animation-delay: 5s; }
-.ambient-bubble:nth-child(7)  { left: 84%; width: 48px; height: 48px; animation-duration: 11s; animation-delay: 2s; }
-.ambient-bubble:nth-child(8)  { left: 93%; width: 36px; height: 36px; animation-duration: 9s;  animation-delay: 6s; }
-.ambient-bubble:nth-child(9)  { left: 4%;  width: 28px; height: 28px; animation-duration: 15s; animation-delay: 3s; }
-.ambient-bubble:nth-child(10) { left: 40%; width: 22px; height: 22px; animation-duration: 10s; animation-delay: 7s; }
-.ambient-bubble:nth-child(11) { left: 56%; width: 40px; height: 40px; animation-duration: 12s; animation-delay: 4s; }
-.ambient-bubble:nth-child(12) { left: 78%; width: 26px; height: 26px; animation-duration: 8s;  animation-delay: 1s; }
+.ambient-bubble:nth-child(1) {
+    left: 8%;
+    width: 44px;
+    height: 44px;
+    animation-duration: 9s;
+    animation-delay: 0s;
+}
+.ambient-bubble:nth-child(2) {
+    left: 18%;
+    width: 24px;
+    height: 24px;
+    animation-duration: 13s;
+    animation-delay: 2s;
+}
+.ambient-bubble:nth-child(3) {
+    left: 32%;
+    width: 52px;
+    height: 52px;
+    animation-duration: 10s;
+    animation-delay: 4s;
+}
+.ambient-bubble:nth-child(4) {
+    left: 48%;
+    width: 32px;
+    height: 32px;
+    animation-duration: 12s;
+    animation-delay: 1s;
+}
+.ambient-bubble:nth-child(5) {
+    left: 62%;
+    width: 58px;
+    height: 58px;
+    animation-duration: 14s;
+    animation-delay: 3s;
+}
+.ambient-bubble:nth-child(6) {
+    left: 74%;
+    width: 28px;
+    height: 28px;
+    animation-duration: 8s;
+    animation-delay: 5s;
+}
+.ambient-bubble:nth-child(7) {
+    left: 84%;
+    width: 48px;
+    height: 48px;
+    animation-duration: 11s;
+    animation-delay: 2s;
+}
+.ambient-bubble:nth-child(8) {
+    left: 93%;
+    width: 36px;
+    height: 36px;
+    animation-duration: 9s;
+    animation-delay: 6s;
+}
+.ambient-bubble:nth-child(9) {
+    left: 4%;
+    width: 28px;
+    height: 28px;
+    animation-duration: 15s;
+    animation-delay: 3s;
+}
+.ambient-bubble:nth-child(10) {
+    left: 40%;
+    width: 22px;
+    height: 22px;
+    animation-duration: 10s;
+    animation-delay: 7s;
+}
+.ambient-bubble:nth-child(11) {
+    left: 56%;
+    width: 40px;
+    height: 40px;
+    animation-duration: 12s;
+    animation-delay: 4s;
+}
+.ambient-bubble:nth-child(12) {
+    left: 78%;
+    width: 26px;
+    height: 26px;
+    animation-duration: 8s;
+    animation-delay: 1s;
+}
 
 @keyframes floatAmbient {
-    0%   { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
-    20%  { opacity: 0.9; }
-    50%  { transform: translateY(-55vh) translateX(18px) scale(1); }
-    80%  { opacity: 0.9; }
-    100% { transform: translateY(-110vh) translateX(-10px) scale(1.3); opacity: 0; }
+    0% {
+        transform: translateY(0) translateX(0) scale(0.7);
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.9;
+    }
+    50% {
+        transform: translateY(-55vh) translateX(18px) scale(1);
+    }
+    80% {
+        opacity: 0.9;
+    }
+    100% {
+        transform: translateY(-110vh) translateX(-10px) scale(1.3);
+        opacity: 0;
+    }
 }
 
 .cp-content {
@@ -578,7 +681,9 @@ const handleSubmit = async () => {
     inherits: false;
 }
 @keyframes borderSpin {
-    to { --angle: 360deg; }
+    to {
+        --angle: 360deg;
+    }
 }
 
 .card-success::before {
@@ -593,12 +698,24 @@ const handleSubmit = async () => {
 }
 
 @keyframes cardIn {
-    from { opacity: 0; transform: translateY(30px) scale(0.96); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ============ HEADER ============ */
@@ -628,12 +745,23 @@ const handleSubmit = async () => {
     height: 30px;
 }
 @keyframes logoPop {
-    from { opacity: 0; transform: scale(0.4) rotate(-15deg); }
-    to   { opacity: 1; transform: scale(1) rotate(0); }
+    from {
+        opacity: 0;
+        transform: scale(0.4) rotate(-15deg);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
 }
 @keyframes logoFloat {
-    0%, 100% { translate: 0 0; }
-    50%      { translate: 0 -5px; }
+    0%,
+    100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -5px;
+    }
 }
 
 .cp-title {
@@ -646,10 +774,14 @@ const handleSubmit = async () => {
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: titleShine 5s linear infinite, fadeUp 0.6s ease 0.25s both;
+    animation:
+        titleShine 5s linear infinite,
+        fadeUp 0.6s ease 0.25s both;
 }
 @keyframes titleShine {
-    to { background-position: 200% center; }
+    to {
+        background-position: 200% center;
+    }
 }
 .cp-subtitle {
     margin: 6px 0 0;
@@ -694,7 +826,9 @@ const handleSubmit = async () => {
     color: #64748b;
     display: flex;
     align-items: center;
-    transition: color 0.25s ease, transform 0.25s ease;
+    transition:
+        color 0.25s ease,
+        transform 0.25s ease;
     pointer-events: none;
 }
 .input-icon svg {
@@ -723,7 +857,9 @@ const handleSubmit = async () => {
 }
 .custom-input::placeholder {
     color: #94a3b8;
-    transition: transform 0.25s ease, opacity 0.25s ease;
+    transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
 }
 .custom-input:focus::placeholder {
     transform: translateX(6px);
@@ -809,10 +945,18 @@ const handleSubmit = async () => {
     background: #e2e8f0;
     transition: background-color 0.25s ease;
 }
-.bar.weak   { background: #ef4444; }
-.bar.medium { background: #f59e0b; }
-.bar.good   { background: #0ea5e9; }
-.bar.strong { background: #10b981; }
+.bar.weak {
+    background: #ef4444;
+}
+.bar.medium {
+    background: #f59e0b;
+}
+.bar.good {
+    background: #0ea5e9;
+}
+.bar.strong {
+    background: #10b981;
+}
 
 .strength-text {
     font-size: 0.74rem;
@@ -820,17 +964,29 @@ const handleSubmit = async () => {
     min-width: 76px;
     text-align: right;
 }
-.strength-text.weak   { color: #dc2626; }
-.strength-text.medium { color: #d97706; }
-.strength-text.good   { color: #0284c7; }
-.strength-text.strong { color: #059669; }
+.strength-text.weak {
+    color: #dc2626;
+}
+.strength-text.medium {
+    color: #d97706;
+}
+.strength-text.good {
+    color: #0284c7;
+}
+.strength-text.strong {
+    color: #059669;
+}
 
 .match-hint {
     font-size: 0.78rem;
     font-weight: 600;
 }
-.match-hint.ok { color: #059669; }
-.match-hint.no { color: #d97706; }
+.match-hint.ok {
+    color: #059669;
+}
+.match-hint.no {
+    color: #d97706;
+}
 
 /* ============ ALERT ============ */
 .success-alert {
@@ -872,9 +1028,18 @@ const handleSubmit = async () => {
     color: #dc2626;
 }
 @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%, 60% { transform: translateX(-6px); }
-    40%, 80% { transform: translateX(6px); }
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
 }
 
 /* ============ TOMBOL ============ */
@@ -967,13 +1132,17 @@ const handleSubmit = async () => {
     animation: spin 0.7s linear infinite;
 }
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ============ TRANSISI VUE ============ */
 .fade-enter-active,
 .fade-leave-active {
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
 }
 .fade-enter-from,
 .fade-leave-to {

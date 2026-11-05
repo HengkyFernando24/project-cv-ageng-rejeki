@@ -191,76 +191,76 @@
                         @before-leave="onBeforeLeave"
                         @leave="onLeave"
                     >
-                    <div v-if="terbuka(item)" class="sub-menu-dropdown">
-                        <router-link
-                            :to="`/armada/${item.id}/history`"
-                            class="sub-link"
-                            :class="{
-                                active:
-                                    route.path ===
-                                    `/armada/${item.id}/history`,
-                            }"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
+                        <div v-if="terbuka(item)" class="sub-menu-dropdown">
+                            <router-link
+                                :to="`/armada/${item.id}/history`"
+                                class="sub-link"
+                                :class="{
+                                    active:
+                                        route.path ===
+                                        `/armada/${item.id}/history`,
+                                }"
                             >
-                                <circle cx="12" cy="12" r="9" />
-                                <path d="M12 7v5l3 2" />
-                            </svg>
-                            History Mobil
-                        </router-link>
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <circle cx="12" cy="12" r="9" />
+                                    <path d="M12 7v5l3 2" />
+                                </svg>
+                                History Mobil
+                            </router-link>
 
-                        <router-link
-                            :to="`/armada/${item.id}/servis`"
-                            class="sub-link"
-                            :class="{
-                                active:
-                                    route.path ===
-                                    `/armada/${item.id}/servis`,
-                            }"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
+                            <router-link
+                                :to="`/armada/${item.id}/servis`"
+                                class="sub-link"
+                                :class="{
+                                    active:
+                                        route.path ===
+                                        `/armada/${item.id}/servis`,
+                                }"
                             >
-                                <path
-                                    d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
-                                />
-                            </svg>
-                            Rekap Servis
-                        </router-link>
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path
+                                        d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+                                    />
+                                </svg>
+                                Rekap Servis
+                            </router-link>
 
-                        <router-link
-                            :to="`/armada/${item.id}/laporan`"
-                            class="sub-link"
-                            :class="{
-                                active:
-                                    route.path ===
-                                    `/armada/${item.id}/laporan`,
-                            }"
-                        >
-                            <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
+                            <router-link
+                                :to="`/armada/${item.id}/laporan`"
+                                class="sub-link"
+                                :class="{
+                                    active:
+                                        route.path ===
+                                        `/armada/${item.id}/laporan`,
+                                }"
                             >
-                                <path d="M18 20V10M12 20V4M6 20v-6" />
-                            </svg>
-                            Laporan
-                        </router-link>
-                    </div>
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path d="M18 20V10M12 20V4M6 20v-6" />
+                                </svg>
+                                Laporan
+                            </router-link>
+                        </div>
                     </transition>
                 </div>
 
@@ -541,7 +541,8 @@
                             </svg>
                         </div>
                         <p class="text-confirm">
-                            Apakah Anda yakin ingin keluar dari sistem CV Ageng Rejeki?
+                            Apakah Anda yakin ingin keluar dari sistem CV Ageng
+                            Rejeki?
                         </p>
                     </div>
                     <div class="modal-actions">

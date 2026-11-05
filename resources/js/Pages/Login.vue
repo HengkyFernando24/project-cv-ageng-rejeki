@@ -286,13 +286,14 @@ const handleLogin = async () => {
             router.push("/dashboard");
         }, 1500);
     } catch (error) {
-    if (error.response?.status === 401 || error.response?.status === 422) {
-        errorMessage.value = error.response.data.message;
-    } else if (error.response?.status === 429) {
-        errorMessage.value = "Terlalu banyak percobaan, coba lagi sebentar.";
-    } else {
-        errorMessage.value = "Terjadi kesalahan pada server.";
-    }
+        if (error.response?.status === 401 || error.response?.status === 422) {
+            errorMessage.value = error.response.data.message;
+        } else if (error.response?.status === 429) {
+            errorMessage.value =
+                "Terlalu banyak percobaan, coba lagi sebentar.";
+        } else {
+            errorMessage.value = "Terjadi kesalahan pada server.";
+        }
     } finally {
         isLoading.value = false;
     }
@@ -312,19 +313,18 @@ const handleLogin = async () => {
     position: relative;
     overflow: hidden;
     padding: 20px;
-    background: linear-gradient(
-        135deg,
-        #0a2540 0%,
-        #0b4a8f 45%,
-        #0ea5e9 100%
-    );
+    background: linear-gradient(135deg, #0a2540 0%, #0b4a8f 45%, #0ea5e9 100%);
     background-size: 200% 200%;
     animation: bgShift 14s ease-in-out infinite alternate;
 }
 
 @keyframes bgShift {
-    from { background-position: 0% 50%; }
-    to   { background-position: 100% 50%; }
+    from {
+        background-position: 0% 50%;
+    }
+    to {
+        background-position: 100% 50%;
+    }
 }
 
 .network-bg {
@@ -338,16 +338,30 @@ const handleLogin = async () => {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.06) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.06) 1px,
+            transparent 1px
+        );
     background-size: 40px 40px;
-    -webkit-mask-image: radial-gradient(circle at center, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(
+        circle at center,
+        #000 20%,
+        transparent 75%
+    );
     mask-image: radial-gradient(circle at center, #000 20%, transparent 75%);
     animation: gridDrift 20s linear infinite;
 }
 
 @keyframes gridDrift {
-    to { background-position: 40px 40px; }
+    to {
+        background-position: 40px 40px;
+    }
 }
 
 /* kurangi kabut agar warna tidak pudar */
@@ -372,8 +386,12 @@ const handleLogin = async () => {
 }
 
 @keyframes rotateWave {
-    from { transform: rotate(0deg); }
-    to   { transform: rotate(360deg); }
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ============ AMBIENT BUBBLES ============ */
@@ -399,25 +417,109 @@ const handleLogin = async () => {
     animation: floatAmbient 10s infinite ease-in-out;
 }
 
-.ambient-bubble:nth-child(1)  { left: 8%;  width: 44px; height: 44px; animation-duration: 9s;  animation-delay: 0s; }
-.ambient-bubble:nth-child(2)  { left: 18%; width: 24px; height: 24px; animation-duration: 13s; animation-delay: 2s; }
-.ambient-bubble:nth-child(3)  { left: 32%; width: 52px; height: 52px; animation-duration: 10s; animation-delay: 4s; }
-.ambient-bubble:nth-child(4)  { left: 48%; width: 32px; height: 32px; animation-duration: 12s; animation-delay: 1s; }
-.ambient-bubble:nth-child(5)  { left: 62%; width: 58px; height: 58px; animation-duration: 14s; animation-delay: 3s; }
-.ambient-bubble:nth-child(6)  { left: 74%; width: 28px; height: 28px; animation-duration: 8s;  animation-delay: 5s; }
-.ambient-bubble:nth-child(7)  { left: 84%; width: 48px; height: 48px; animation-duration: 11s; animation-delay: 2s; }
-.ambient-bubble:nth-child(8)  { left: 93%; width: 36px; height: 36px; animation-duration: 9s;  animation-delay: 6s; }
-.ambient-bubble:nth-child(9)  { left: 4%;  width: 28px; height: 28px; animation-duration: 15s; animation-delay: 3s; }
-.ambient-bubble:nth-child(10) { left: 40%; width: 22px; height: 22px; animation-duration: 10s; animation-delay: 7s; }
-.ambient-bubble:nth-child(11) { left: 56%; width: 40px; height: 40px; animation-duration: 12s; animation-delay: 4s; }
-.ambient-bubble:nth-child(12) { left: 78%; width: 26px; height: 26px; animation-duration: 8s;  animation-delay: 1s; }
+.ambient-bubble:nth-child(1) {
+    left: 8%;
+    width: 44px;
+    height: 44px;
+    animation-duration: 9s;
+    animation-delay: 0s;
+}
+.ambient-bubble:nth-child(2) {
+    left: 18%;
+    width: 24px;
+    height: 24px;
+    animation-duration: 13s;
+    animation-delay: 2s;
+}
+.ambient-bubble:nth-child(3) {
+    left: 32%;
+    width: 52px;
+    height: 52px;
+    animation-duration: 10s;
+    animation-delay: 4s;
+}
+.ambient-bubble:nth-child(4) {
+    left: 48%;
+    width: 32px;
+    height: 32px;
+    animation-duration: 12s;
+    animation-delay: 1s;
+}
+.ambient-bubble:nth-child(5) {
+    left: 62%;
+    width: 58px;
+    height: 58px;
+    animation-duration: 14s;
+    animation-delay: 3s;
+}
+.ambient-bubble:nth-child(6) {
+    left: 74%;
+    width: 28px;
+    height: 28px;
+    animation-duration: 8s;
+    animation-delay: 5s;
+}
+.ambient-bubble:nth-child(7) {
+    left: 84%;
+    width: 48px;
+    height: 48px;
+    animation-duration: 11s;
+    animation-delay: 2s;
+}
+.ambient-bubble:nth-child(8) {
+    left: 93%;
+    width: 36px;
+    height: 36px;
+    animation-duration: 9s;
+    animation-delay: 6s;
+}
+.ambient-bubble:nth-child(9) {
+    left: 4%;
+    width: 28px;
+    height: 28px;
+    animation-duration: 15s;
+    animation-delay: 3s;
+}
+.ambient-bubble:nth-child(10) {
+    left: 40%;
+    width: 22px;
+    height: 22px;
+    animation-duration: 10s;
+    animation-delay: 7s;
+}
+.ambient-bubble:nth-child(11) {
+    left: 56%;
+    width: 40px;
+    height: 40px;
+    animation-duration: 12s;
+    animation-delay: 4s;
+}
+.ambient-bubble:nth-child(12) {
+    left: 78%;
+    width: 26px;
+    height: 26px;
+    animation-duration: 8s;
+    animation-delay: 1s;
+}
 
 @keyframes floatAmbient {
-    0%   { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
-    20%  { opacity: 0.9; }
-    50%  { transform: translateY(-55vh) translateX(18px) scale(1); }
-    80%  { opacity: 0.9; }
-    100% { transform: translateY(-110vh) translateX(-10px) scale(1.3); opacity: 0; }
+    0% {
+        transform: translateY(0) translateX(0) scale(0.7);
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.9;
+    }
+    50% {
+        transform: translateY(-55vh) translateX(18px) scale(1);
+    }
+    80% {
+        opacity: 0.9;
+    }
+    100% {
+        transform: translateY(-110vh) translateX(-10px) scale(1.3);
+        opacity: 0;
+    }
 }
 
 /* ============ SUCCESS BUBBLES ============ */
@@ -439,8 +541,14 @@ const handleLogin = async () => {
 }
 
 @keyframes riseBubble {
-    0%   { transform: translateY(0) scale(0.5); opacity: 1; }
-    100% { transform: translateY(-110vh) scale(1.5); opacity: 0; }
+    0% {
+        transform: translateY(0) scale(0.5);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-110vh) scale(1.5);
+        opacity: 0;
+    }
 }
 
 /* ============ CARD (GLASSMORPHISM) ============ */
@@ -451,11 +559,11 @@ const handleLogin = async () => {
     padding: 44px 38px;
     border-radius: 28px;
     /* MODIFIKASI: Menghilangkan efek bayangan timbul, hanya menyisakan border tipis */
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4); 
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
     width: 100%;
     max-width: 420px;
     /* MODIFIKASI: Menghapus transisi transform */
-    transition: box-shadow 0.4s ease; 
+    transition: box-shadow 0.4s ease;
     animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -489,7 +597,9 @@ const handleLogin = async () => {
 }
 
 @keyframes borderSpin {
-    to { --angle: 360deg; }
+    to {
+        --angle: 360deg;
+    }
 }
 
 .login-card:hover {
@@ -515,8 +625,14 @@ const handleLogin = async () => {
 }
 
 @keyframes cardIn {
-    from { opacity: 0; transform: translateY(30px) scale(0.96); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 /* ============ LOGO & JUDUL ============ */
@@ -550,13 +666,24 @@ const handleLogin = async () => {
 }
 
 @keyframes logoPop {
-    from { opacity: 0; transform: scale(0.4) rotate(-15deg); }
-    to   { opacity: 1; transform: scale(1) rotate(0); }
+    from {
+        opacity: 0;
+        transform: scale(0.4) rotate(-15deg);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
 }
 
 @keyframes logoFloat {
-    0%, 100% { translate: 0 0; }
-    50%      { translate: 0 -6px; }
+    0%,
+    100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -6px;
+    }
 }
 
 .login-logo-img {
@@ -581,11 +708,15 @@ const handleLogin = async () => {
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: titleShine 5s linear infinite, fadeUp 0.6s ease 0.25s both;
+    animation:
+        titleShine 5s linear infinite,
+        fadeUp 0.6s ease 0.25s both;
 }
 
 @keyframes titleShine {
-    to { background-position: 200% center; }
+    to {
+        background-position: 200% center;
+    }
 }
 
 .login-subtitle {
@@ -597,8 +728,14 @@ const handleLogin = async () => {
 }
 
 @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ============ FORM ============ */
@@ -615,8 +752,12 @@ const handleLogin = async () => {
     animation: fadeUp 0.6s ease both;
 }
 
-.input-group:nth-child(1) { animation-delay: 0.4s; }
-.input-group:nth-child(2) { animation-delay: 0.5s; }
+.input-group:nth-child(1) {
+    animation-delay: 0.4s;
+}
+.input-group:nth-child(2) {
+    animation-delay: 0.5s;
+}
 
 .input-label {
     font-size: 0.8rem;
@@ -639,11 +780,13 @@ const handleLogin = async () => {
 .input-icon {
     position: absolute;
     left: 15px;
-    z-index: 1;               /* TAMBAH */
+    z-index: 1; /* TAMBAH */
     color: #64748b;
     display: flex;
     align-items: center;
-    transition: color 0.25s ease, transform 0.25s ease;
+    transition:
+        color 0.25s ease,
+        transform 0.25s ease;
     pointer-events: none;
 }
 
@@ -672,7 +815,9 @@ const handleLogin = async () => {
 
 .custom-input::placeholder {
     color: #94a3b8;
-    transition: transform 0.25s ease, opacity 0.25s ease;
+    transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
 }
 
 .custom-input:focus::placeholder {
@@ -699,7 +844,6 @@ const handleLogin = async () => {
     /* transform: translateY(-1px);  <-- HAPUS */
 }
 
-
 /* Autofill browser agar tidak jadi putih/kuning */
 .custom-input:-webkit-autofill,
 .custom-input:-webkit-autofill:focus {
@@ -712,7 +856,7 @@ const handleLogin = async () => {
 .toggle-password-btn {
     position: absolute;
     right: 12px;
-     z-index: 1;   
+    z-index: 1;
     background: transparent;
     border: none;
     color: #64748b;
@@ -783,9 +927,18 @@ const handleLogin = async () => {
 }
 
 @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%, 60% { transform: translateX(-6px); }
-    40%, 80% { transform: translateX(6px); }
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20%,
+    60% {
+        transform: translateX(-6px);
+    }
+    40%,
+    80% {
+        transform: translateX(6px);
+    }
 }
 
 /* ============ TOMBOL SUBMIT ============ */
@@ -869,13 +1022,17 @@ const handleLogin = async () => {
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ============ TRANSISI VUE ============ */
 .fade-enter-active,
 .fade-leave-active {
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition:
+        opacity 0.3s ease,
+        transform 0.3s ease;
 }
 .fade-enter-from,
 .fade-leave-to {

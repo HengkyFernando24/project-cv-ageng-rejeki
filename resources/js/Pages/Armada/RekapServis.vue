@@ -1085,10 +1085,10 @@ watch([() => form.value.harga_barang, () => form.value.tarif_jasa], ([h, j]) => 
 const adaIsi = (v) => v !== '' && v != null;
 const aturanWajib = [
     { key: 'tanggal',      label: 'Tanggal',                                   pesan: 'Tanggal belum diisi.',                            ok: f => !!f.tanggal },
-    { key: 'kategori',     label: 'Kategori servis',                           pesan: 'Pilih kategori servis.',                          ok: f => !!f.kategori },
-    { key: 'deskripsi',    label: 'Deskripsi / perbaikan',                     pesan: 'Isi deskripsi perbaikan.',                        ok: f => !!(f.deskripsi || '').trim() },
-    { key: 'harga_barang', label: 'Harga barang (isi 0 jika tidak ada)',       pesan: 'Isi harga barang (isi 0 jika tidak ada).',        ok: f => adaIsi(f.harga_barang) },
-    { key: 'tarif_jasa',   label: 'Tarif jasa (isi 0 jika tidak ada)',         pesan: 'Isi tarif jasa (isi 0 jika tidak ada).',          ok: f => adaIsi(f.tarif_jasa) },
+    { key: 'kategori',     label: 'Kategori Servis',                           pesan: 'Pilih kategori servis.',                          ok: f => !!f.kategori },
+    { key: 'deskripsi',    label: 'Deskripsi & Perbaikan',                     pesan: 'Isi deskripsi perbaikan.',                        ok: f => !!(f.deskripsi || '').trim() },
+    { key: 'harga_barang', label: 'Harga Barang (isi 0 jika tidak ada)',       pesan: 'Isi harga barang (isi 0 jika tidak ada).',        ok: f => adaIsi(f.harga_barang) },
+    { key: 'tarif_jasa',   label: 'Tarif Jasa (isi 0 jika tidak ada)',         pesan: 'Isi tarif jasa (isi 0 jika tidak ada).',          ok: f => adaIsi(f.tarif_jasa) },
     { key: 'total',        label: 'Total biaya harus lebih dari 0',            pesan: 'Harga barang atau tarif jasa harus lebih dari 0.',
       ok: f => !adaIsi(f.harga_barang) || !adaIsi(f.tarif_jasa) || (Number(f.harga_barang) || 0) + (Number(f.tarif_jasa) || 0) > 0 }
 ];

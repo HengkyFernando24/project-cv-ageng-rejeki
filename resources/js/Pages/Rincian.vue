@@ -207,7 +207,7 @@
                                 <th>Armada</th>
                                 <th>Sopir</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi / Perbaikan</th>
+                                <th>Deskripsi & Perbaikan</th>
                                 <th class="num">Harga Barang</th>
                                 <th class="num">Tarif Jasa</th>
                                 <th class="num">Total Biaya</th>
@@ -1314,7 +1314,7 @@ const cetak = async () => {
     <div class="hal">
         ${kop}
         ${tabel('Semua Servis · ' + labelPeriode.value,
-            ['No', 'Tanggal', 'Armada', 'Sopir', 'Kategori', 'Deskripsi / Perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
+            ['No', 'Tanggal', 'Armada', 'Sopir', 'Kategori', 'Deskripsi & Perbaikan', 'Harga Barang', 'Tarif Jasa', 'Total Biaya', 'Keterangan'],
             servisRows, servisFoot,
             [3, 7, 8, 6, 8, 26, 12.5, 11, 12.5, 6])}
     </div>
@@ -1479,7 +1479,7 @@ const exportExcel = () => {
 
     // ----- 3. Semua servis -----
     judulTabel('Semua Servis · ' + labelPeriode.value);
-    kepala([['No'], ['Tanggal'], ['Armada'], ['Sopir'], ['Kategori'], ['Deskripsi / Perbaikan'], ['Harga Barang', '#1d4ed8'], ['Tarif Jasa', '#b45309'], ['Total Biaya', '#dc2626'], ['Keterangan', '', 3]]);
+    kepala([['No'], ['Tanggal'], ['Armada'], ['Sopir'], ['Kategori'], ['Deskripsi & Perbaikan'], ['Harga Barang', '#1d4ed8'], ['Tarif Jasa', '#b45309'], ['Total Biaya', '#dc2626'], ['Keterangan', '', 3]]);
     if (servisTampil.value.length === 0) barisKosong('Tidak ada servis pada periode ini.');
     servisTampil.value.forEach((s, idx) => {
         const z = idx % 2 ? ZEBRA : '';

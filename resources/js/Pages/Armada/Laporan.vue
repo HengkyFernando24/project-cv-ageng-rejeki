@@ -99,39 +99,57 @@
             </div>
         </section>
 
+       
         <!-- Filter periode -->
-        <section class="filter-bar no-print">
-            <div class="chips">
-                <button
-                    v-for="p in daftarPeriode"
-                    :key="p.key"
-                    class="chip-btn"
-                    :class="{ active: periode === p.key }"
-                    @click="setPeriode(p.key)"
+<section class="filter-bar no-print">
+    <div class="month-filter">
+        <div class="date-field">
+            <label>Tahun</label>
+            <select v-model="tahunDipilih">
+                <option value="semua">Semua Tahun</option>
+                <option v-for="t in daftarTahun" :key="t" :value="String(t)">
+                    {{ t }}
+                </option>
+            </select>
+        </div>
+        <div class="date-field">
+            <label>Bulan</label>
+            <select
+                v-model="bulanDipilih"
+                :disabled="tahunDipilih === 'semua'"
+            >
+                <option value="kustom" disabled hidden>Kustom</option>
+                <option value="semua">Semua Bulan</option>
+                <option
+                    v-for="b in daftarBulan"
+                    :key="b.key"
+                    :value="b.key"
                 >
-                    {{ p.label }}
-                </button>
-            </div>
-            <div class="date-range">
-                <div class="date-field">
-                    <label>Dari</label>
-                    <input
-                        type="date"
-                        v-model="dari"
-                        @input="periode = 'kustom'"
-                    />
-                </div>
-                <span class="date-sep">–</span>
-                <div class="date-field">
-                    <label>Sampai</label>
-                    <input
-                        type="date"
-                        v-model="sampai"
-                        @input="periode = 'kustom'"
-                    />
-                </div>
-            </div>
-        </section>
+                    {{ b.label }}
+                </option>
+            </select>
+        </div>
+    </div>
+    <div class="date-range">
+        <div class="date-field">
+            <label>Dari</label>
+            <input
+                type="date"
+                v-model="dari"
+                @input="bulanDipilih = 'kustom'"
+            />
+        </div>
+        <span class="date-sep">–</span>
+        <div class="date-field">
+            <label>Sampai</label>
+            <input
+                type="date"
+                v-model="sampai"
+                @input="bulanDipilih = 'kustom'"
+            />
+        </div>
+    </div>
+</section>
 
         <!-- Ringkasan keuangan: pemasukan - pengeluaran = pendapatan bersih -->
         <section class="money-grid">
@@ -853,27 +871,16 @@ onUnmounted(() => {
 });
 
 // ===== Filter periode =====
+// ===== Filter periode (per bulan) =====
 const NAMA_BULAN = [
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];
-const daftarPeriode = [
-    { key: "semua", label: "Semua" },
-    { key: "bulan", label: "Bulan ini" },
-    { key: "3bulan", label: "3 bulan" },
-    { key: "tahun", label: "Tahun ini" },
-];
-const periode = ref("semua");
+const daftarBulan = NAMA_BULAN.map((label, i) => ({
+    key: String(i + 1),
+    label,
+}));
+
 const dari = ref("");
 const sampai = ref("");
 
@@ -882,23 +889,42 @@ const iso = (d) =>
         .toISOString()
         .slice(0, 10);
 
-const setPeriode = (key) => {
-    periode.value = key;
-    const n = new Date();
-    if (key === "semua") {
+// Default: bulan berjalan. Ubah ke "semua" jika ingin awalnya menampilkan semua data.
+const sekarang = new Date();
+const tahunDipilih = ref(String(sekarang.getFullYear()));
+const bulanDipilih = ref(String(sekarang.getMonth() + 1));
+
+// Daftar tahun diambil dari data (ditambah tahun berjalan), terbaru di atas
+const daftarTahun = computed(() => {
+    const set = new Set([sekarang.getFullYear()]);
+    [...dataHistory.value, ...dataServis.value].forEach((i) => {
+        const y = parseInt((i.tanggal || "").toString().slice(0, 4), 10);
+        if (y) set.add(y);
+    });
+    return [...set].sort((a, b) => b - a);
+});
+
+// Isi otomatis kolom Dari & Sampai mengikuti tahun/bulan yang dipilih
+const terapkanFilter = () => {
+    if (bulanDipilih.value === "kustom") return; // tanggal diubah manual
+    if (tahunDipilih.value === "semua") {
         dari.value = "";
         sampai.value = "";
-    } else if (key === "bulan") {
-        dari.value = iso(new Date(n.getFullYear(), n.getMonth(), 1));
-        sampai.value = iso(new Date(n.getFullYear(), n.getMonth() + 1, 0));
-    } else if (key === "3bulan") {
-        dari.value = iso(new Date(n.getFullYear(), n.getMonth() - 2, 1));
-        sampai.value = iso(new Date(n.getFullYear(), n.getMonth() + 1, 0));
-    } else if (key === "tahun") {
-        dari.value = iso(new Date(n.getFullYear(), 0, 1));
-        sampai.value = iso(new Date(n.getFullYear(), 11, 31));
+        return;
+    }
+    const y = Number(tahunDipilih.value);
+    if (bulanDipilih.value === "semua") {
+        dari.value = iso(new Date(y, 0, 1));
+        sampai.value = iso(new Date(y, 11, 31));
+    } else {
+        const m = Number(bulanDipilih.value);
+        dari.value = iso(new Date(y, m - 1, 1));
+        sampai.value = iso(new Date(y, m, 0));
     }
 };
+
+watch([tahunDipilih, bulanDipilih], terapkanFilter);
+terapkanFilter(); // set tanggal awal saat halaman dibuka
 
 const dalamPeriode = (item) => {
     const t = (item.tanggal || "").toString().slice(0, 10);
@@ -942,6 +968,72 @@ const labelPeriode = computed(() => {
     if (!dari.value && !sampai.value) return "Semua waktu";
     return `${dari.value ? formatTanggal(dari.value) : "Awal"} – ${sampai.value ? formatTanggal(sampai.value) : "Sekarang"}`;
 });
+
+// Label periode khusus untuk nama file, contoh: "Oktober 2026", "Semua Waktu", "01-10-2026 sd 15-10-2026"
+// Label periode khusus nama file, bulan selalu berupa huruf.
+// Contoh: "Oktober 2026", "01 Oktober 2026 sd 30 Oktober 2026"
+const labelPeriodeFile = computed(() => {
+    if (!dari.value && !sampai.value) return "Semua Waktu";
+
+    const parse = (s) => {
+        const [y, m, d] = s.split("-").map(Number);
+        return { y, m, d };
+    };
+    const hariTerakhir = (y, m) => new Date(y, m, 0).getDate();
+
+    // 2026-10-01 -> "01 Oktober 2026"
+    const tglHuruf = (s) => {
+        const { y, m, d } = parse(s);
+        return `${String(d).padStart(2, "0")} ${NAMA_BULAN[m - 1]} ${y}`;
+    };
+
+    if (dari.value && sampai.value) {
+        const a = parse(dari.value);
+        const b = parse(sampai.value);
+
+        // Satu bulan penuh -> "Oktober 2026"
+        if (
+            a.y === b.y &&
+            a.m === b.m &&
+            a.d === 1 &&
+            b.d === hariTerakhir(b.y, b.m)
+        ) {
+            return `${NAMA_BULAN[a.m - 1]} ${a.y}`;
+        }
+
+        // Setahun penuh -> "Tahun 2026"
+        if (a.y === b.y && a.m === 1 && a.d === 1 && b.m === 12 && b.d === 31) {
+            return `Tahun ${a.y}`;
+        }
+
+        // Beberapa bulan penuh -> "Agustus - Oktober 2026"
+        if (a.d === 1 && b.d === hariTerakhir(b.y, b.m)) {
+            if (a.y === b.y) {
+                return `${NAMA_BULAN[a.m - 1]} - ${NAMA_BULAN[b.m - 1]} ${a.y}`;
+            }
+            return `${NAMA_BULAN[a.m - 1]} ${a.y} - ${NAMA_BULAN[b.m - 1]} ${b.y}`;
+        }
+
+        // Rentang bebas -> "01 Oktober 2026 sd 30 Oktober 2026"
+        return `${tglHuruf(dari.value)} sd ${tglHuruf(sampai.value)}`;
+    }
+
+    if (dari.value) return `Mulai ${tglHuruf(dari.value)}`;
+    return `Sampai ${tglHuruf(sampai.value)}`;
+});
+
+// Nama file bersih: "Armada 8 - Oktober 2026"
+const namaFileLaporan = (ekstensi = "") => {
+    const a = armadaSekarang.value;
+    const dasar = `${a.nama_armada || "Laporan Armada"} - ${labelPeriodeFile.value}`;
+    return (
+        dasar
+            .replace(/[\\/:*?"<>|]/g, "")
+            .replace(/\s+/g, " ")
+            .trim() + ekstensi
+    );
+};
+
 
 // ===== Perhitungan keuangan =====
 const num = (v) => Number(v) || 0;
@@ -1259,27 +1351,6 @@ const cetak = async () => {
         </tr></tfoot>`
         : "";
 
-    const page2 = `
-        <section class="page">
-            ${ph}
-            ${tabel(
-                `Rekap per Bulan ${a.nama_armada} · ${a.plat_nomor}`,
-                7,
-                [
-                    "Bulan",
-                    "Perjalanan",
-                    "Servis",
-                    "Pemasukan",
-                    "Uang Jalan",
-                    "Biaya Servis",
-                    "Pendapatan Bersih",
-                ],
-                rekapRows,
-                rekapTotal,
-                [16, 10, 8, 16, 16, 16, 18],
-            )}
-        </section>`;
-
     // ===== HALAMAN 3: Rincian perjalanan =====
     const perjalananRows = dataFilter.value.length
         ? dataFilter.value
@@ -1314,9 +1385,25 @@ const cetak = async () => {
         </tr></tfoot>`
         : "";
 
-    const page3 = `
+        const page2 = `
         <section class="page">
             ${ph}
+            ${tabel(
+                `Rekap per Bulan ${a.nama_armada} · ${a.plat_nomor}`,
+                7,
+                [
+                    "Bulan",
+                    "Perjalanan",
+                    "Servis",
+                    "Pemasukan",
+                    "Uang Jalan",
+                    "Biaya Servis",
+                    "Pendapatan Bersih",
+                ],
+                rekapRows,
+                rekapTotal,
+                [16, 10, 8, 16, 16, 16, 18],
+            )}
             ${tabel(
                 `Rincian Perjalanan · ${labelPeriode.value}`,
                 11,
@@ -1338,6 +1425,9 @@ const cetak = async () => {
                 [3, 7, 6.5, 17, 6, 10, 12, 12, 8, 12, 6.5],
             )}
         </section>`;
+
+
+ 
 
     // ===== HALAMAN 4: Rincian servis + catatan =====
     const servisRows = servisFilter.value.length
@@ -1538,17 +1628,14 @@ const cetak = async () => {
 <body>
 ${page1}
 ${page2}
-${page3}
 ${page4}
 </body>
 </html>`;
 
     // Judul halaman utama dijadikan nama armada agar nama file PDF otomatis
-    const namaFile = (a.nama_armada || "Laporan Armada")
-        .replace(/[\\/:*?"<>|]/g, "")
-        .trim();
-    const judulAsli = document.title;
-    document.title = namaFile;
+ const namaFile = namaFileLaporan();
+const judulAsli = document.title;
+document.title = namaFile;
     const pulihkan = () => {
         document.title = judulAsli;
         window.removeEventListener("afterprint", pulihkan);
@@ -1802,7 +1889,7 @@ const exportCsv = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `laporan-${(a.plat_nomor || "armada").replace(/\s+/g, "")}.xls`;
+    link.download = namaFileLaporan(".xls");
     link.click();
     URL.revokeObjectURL(url);
 };
@@ -3643,5 +3730,31 @@ const exportCsv = () => {
         /* Memastikan background tetap diam dan rapi saat di-scroll */
         background-attachment: fixed !important;
     }
+}
+.month-filter {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.date-field select {
+    padding: 8px 10px;
+    min-width: 150px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--ink);
+    cursor: pointer;
+}
+.date-field select:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+.date-field select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 </style>

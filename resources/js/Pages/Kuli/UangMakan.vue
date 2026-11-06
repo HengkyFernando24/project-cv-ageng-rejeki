@@ -932,40 +932,35 @@
             >
                 <div class="inv-shell">
                     <div class="inv-toolbar">
-                        <div class="inv-period">
-                            <label
-                                >Dari <input type="date" v-model="invoice.dari"
-                            /></label>
-                            <label
-                                >Sampai
-                                <input type="date" v-model="invoice.sampai"
-                            /></label>
-                            <button
-                                type="button"
-                                class="btn-secondary"
-                                @click="setSemuaPeriode"
-                            >
-                                Semua data
-                            </button>
-                        </div>
-                        <div class="inv-tool-actions">
-                            <button
-                                type="button"
-                                class="btn-primary"
-                                :disabled="!invoiceItems.length"
-                                @click="cetakInvoice"
-                            >
-                                Cetak & Simpan PDF
-                            </button>
-                            <button
-                                type="button"
-                                class="btn-secondary"
-                                @click="isInvoiceOpen = false"
-                            >
-                                Tutup
-                            </button>
-                        </div>
-                    </div>
+    <div class="inv-period">
+        <label>Dari <input type="date" v-model="invoice.dari" /></label>
+        <label>Sampai <input type="date" v-model="invoice.sampai" /></label>
+        <button
+            type="button"
+            class="btn-secondary btn-semua"
+            @click="setSemuaPeriode"
+        >
+            Semua data
+        </button>
+    </div>
+    <div class="inv-tool-actions">
+        <button
+            type="button"
+            class="btn-primary btn-cetak"
+            :disabled="!invoiceItems.length"
+            @click="cetakInvoice"
+        >
+            Cetak & Simpan PDF
+        </button>
+        <button
+            type="button"
+            class="btn-secondary btn-tutup"
+            @click="isInvoiceOpen = false"
+        >
+            Tutup
+        </button>
+    </div>
+</div>
                     <iframe
                         class="inv-frame"
                         :srcdoc="htmlInvoice"
@@ -3313,7 +3308,7 @@ onUnmounted(() => {
 
 /* ===== Pratinjau invoice ===== */
 .inv-shell {
-    width: 900px;
+    width: 960px;
     max-width: 100%;
     margin: 24px auto;
     display: flex;
@@ -3371,6 +3366,86 @@ onUnmounted(() => {
     border-radius: 12px;
     background: #fff;
     box-shadow: 0 20px 50px -24px rgba(15, 23, 42, 0.6);
+}
+/* ===== Toolbar invoice: satu baris, ringkas, berwarna ===== */
+.inv-toolbar {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 8px 12px;
+}
+.inv-period {
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: 0;
+}
+.inv-tool-actions {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
+}
+.inv-period label {
+    gap: 5px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+}
+.inv-period input {
+    height: 30px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border-radius: 7px;
+}
+
+/* Ukuran tombol dikecilkan */
+.inv-toolbar .btn-primary,
+.inv-toolbar .btn-secondary {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 0.76rem;
+    border-radius: 7px;
+    white-space: nowrap;
+    border: none;
+    color: #fff;
+}
+
+/* Semua data = teal */
+.inv-toolbar .btn-semua {
+    background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+    box-shadow: 0 6px 12px -8px rgba(15, 118, 110, 0.7);
+}
+.inv-toolbar .btn-semua:hover:not(:disabled) {
+    background: linear-gradient(135deg, #115e59 0%, #0d9488 100%);
+    box-shadow: 0 10px 16px -10px rgba(15, 118, 110, 0.8);
+    transform: translateY(-2px);
+}
+
+/* Cetak & Simpan PDF = hijau */
+.inv-toolbar .btn-cetak {
+    background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
+    box-shadow: 0 6px 12px -8px rgba(21, 128, 61, 0.7);
+}
+.inv-toolbar .btn-cetak:hover:not(:disabled) {
+    background: linear-gradient(135deg, #166534 0%, #16a34a 100%);
+    box-shadow: 0 10px 16px -10px rgba(21, 128, 61, 0.8);
+    transform: translateY(-2px);
+}
+
+/* Tutup = merah */
+.inv-toolbar .btn-tutup {
+    background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%);
+    box-shadow: 0 6px 12px -8px rgba(185, 28, 28, 0.7);
+}
+.inv-toolbar .btn-tutup:hover:not(:disabled) {
+    background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+    box-shadow: 0 10px 16px -10px rgba(185, 28, 28, 0.8);
+    transform: translateY(-2px);
+}
+
+.inv-toolbar .btn-primary:disabled {
+    opacity: 0.5;
+    filter: grayscale(0.4);
+    box-shadow: none;
 }
 
 /* ===== Toast ===== */

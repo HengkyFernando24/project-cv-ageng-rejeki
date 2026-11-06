@@ -1536,6 +1536,15 @@ const tanggalCetak = computed(() => {
     return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 });
 
+// Nama file: "Rincian <armada> - <periode>", huruf pertama selalu besar
+const namaFileRincian = (ekstensi = "") => {
+    const dasar = `Rincian ${labelArmada.value} - ${labelPeriode.value}`
+        .replace(/[\\/:*?"<>|]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    return dasar.charAt(0).toUpperCase() + dasar.slice(1) + ekstensi;
+};
+
 const cetak = async () => {
     const esc = (v) =>
         (v ?? "")
@@ -2237,9 +2246,7 @@ const cetak = async () => {
 </body>
 </html>`;
 
-    const namaFile = `Rincian ${labelPeriode.value}`
-        .replace(/[\\/:*?"<>|]/g, "")
-        .trim();
+    const namaFile = namaFileRincian();
     const judulAsli = document.title;
     document.title = namaFile;
     const pulihkan = () => {
@@ -2696,7 +2703,7 @@ const exportExcel = () => {
     );
     const link = document.createElement("a");
     link.href = url;
-    link.download = `rincian-keseluruhan-${filterTahun.value}${filterBulan.value ? "-" + String(filterBulan.value).padStart(2, "0") : ""}.xls`;
+    link.download = namaFileRincian(".xls");
     link.click();
     URL.revokeObjectURL(url);
 };

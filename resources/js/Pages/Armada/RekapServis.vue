@@ -156,7 +156,7 @@
             Ringkasan untuk <strong>{{ labelPeriode }}</strong>
         </p>
         <section class="stats-grid">
-            <div class="stat-card stat-servis">
+            <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
                         <svg
@@ -176,7 +176,7 @@
                 </div>
                 <strong class="stat-value">{{ ringkas.jumlah }} Servis</strong>
             </div>
-            <div class="stat-card stat-barang">
+            <div class="stat-card">
                 <div class="card-head">
                     <span class="card-ico">
                         <svg
@@ -423,7 +423,7 @@
                                 <th>Sopir</th>
                                 <th>Nopol</th>
                                 <th>Kategori</th>
-                                <th>Deskripsi & Perbaikan</th>
+                                <th>Deskripsi &amp; Perbaikan</th>
                                 <th class="num">Harga Barang</th>
                                 <th class="num">Tarif Jasa</th>
                                 <th class="num">Total Biaya</th>
@@ -480,7 +480,6 @@
                                             title="Edit"
                                             aria-label="Edit"
                                         >
-                                            <!-- Icon Pencil -->
                                             <svg
                                                 xmlns="http://www.w3.org/2000/svg"
                                                 width="16"
@@ -505,7 +504,6 @@
                                             title="Hapus"
                                             aria-label="Hapus"
                                         >
-                                            <!-- Icon Trash -->
                                             <svg
                                                 xmlns="http://www.w3.org/2000/svg"
                                                 width="16"
@@ -819,7 +817,7 @@
                                 :class="{ 'has-error': errors.deskripsi }"
                             >
                                 <label
-                                    >Deskripsi & Perbaikan
+                                    >Deskripsi &amp; Perbaikan
                                     <span class="req">*</span></label
                                 >
                                 <input
@@ -872,7 +870,7 @@
                                 :class="{ 'has-error': errors.harga_barang }"
                             >
                                 <label
-                                    >Harga barang & Sparepart
+                                    >Harga barang &amp; Sparepart
                                     <span class="req">*</span></label
                                 >
                                 <div class="input-rp">
@@ -1027,7 +1025,6 @@
                     </div>
 
                     <ul class="kelola-list">
-                        <!-- Tambahkan animasi "item-removing" untuk pop-up hapus -->
                         <li
                             v-for="item in listKategori"
                             :key="item.id"
@@ -1271,7 +1268,7 @@
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                     <svg
-                        v-if="toast.type === 'error'"
+                        v-else
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -1290,7 +1287,11 @@
                     }}</span>
                     <span class="toast-message">{{ toast.message }}</span>
                 </div>
-                <button class="toast-close" @click="toast.show = false">
+                <button
+                    class="toast-close"
+                    @click="toast.show = false"
+                    aria-label="Tutup notifikasi"
+                >
                     <svg
                         viewBox="0 0 24 24"
                         fill="none"
@@ -1476,6 +1477,7 @@
 </template>
 
 <script>
+// Cache level modul: dipakai bersama antar-navigasi armada
 let globalArmadas = null;
 let globalServis = null;
 </script>
@@ -1503,6 +1505,12 @@ const tampilkanNotifikasi = (pesan, tipe = "success") => {
 };
 
 const jeda = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const pesanServer = (error, bawaan) => {
+    const err = error?.response?.data?.errors;
+    if (err) return Object.values(err).flat().join("\n");
+    return error?.response?.data?.message || bawaan;
+};
 
 // --- LOGIKA MODAL KONFIRMASI HAPUS SERVIS ---
 const showConfirmModal = ref(false);
@@ -1625,6 +1633,7 @@ const sekarang = new Date();
 const filterTahun = ref(sekarang.getFullYear());
 const filterBulan = ref(sekarang.getMonth() + 1);
 let periodeSudahDiatur = false;
+let pendingFokus = null;
 
 const periodeDari = (tgl) => {
     const s = (tgl || "").toString();
@@ -1805,6 +1814,28 @@ const dataPeriode = computed(() =>
 const namaSopirDari = (item) =>
     item.nama_sopir || armadaSekarang.value.nama_sopir || "-";
 
+// ===== Format angka & tanggal =====
+const formatRupiah = (angka) =>
+    new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+    }).format(angka || 0);
+const formatTanggal = (tgl) => {
+    if (!tgl) return "-";
+    const split = tgl.toString().slice(0, 10).split("-");
+    return split.length < 3 ? tgl : `${split[2]}/${split[1]}/${split[0]}`;
+};
+// Aman untuk angka berbentuk string desimal dari API (mis. "150000.00")
+const formatNumber = (num) => {
+    if (num == null || num === "") return "";
+    const n = Number(num);
+    if (!Number.isFinite(n)) return "";
+    return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+};
+const parseNumber = (str) =>
+    !str ? 0 : parseInt(str.toString().replace(/[^0-9]/g, ""), 10) || 0;
+
 const cocokCari = (h, q) =>
     [
         namaSopirDari(h),
@@ -1979,13 +2010,31 @@ const fetchData = async (forceRefresh = false) => {
             daftarArmada.value = globalArmadas;
             semuaServis.value = globalServis;
 
-            armadaSekarang.value = getCachedArmada(idParam);
-            dataServis.value = getCachedServis(idParam);
+            // Pakai id terbaru dari route (bukan id saat fetch dimulai)
+            const idTerkini = getIdFromRoute();
+            armadaSekarang.value = getCachedArmada(idTerkini);
+            dataServis.value = getCachedServis(idTerkini);
             siapTampil.value = true;
         } catch (error) {
             console.error("Gagal sinkron data servis:", error);
+            tampilkanNotifikasi(
+                pesanServer(error, "Gagal memuat data servis."),
+                "error",
+            );
         }
     }
+};
+
+// ===== Fokus ke baris hasil pencarian =====
+const terapkanFokus = () => {
+    if (!pendingFokus) return;
+    const f = pendingFokus;
+    pendingFokus = null;
+    filterTahun.value = f.y;
+    filterBulan.value = f.m;
+    periodeSudahDiatur = true;
+    cari.value = "";
+    nextTick(() => nextTick(() => sorotBaris(f.id)));
 };
 
 watch(
@@ -1997,10 +2046,10 @@ watch(
             cari.value = "";
         }
 
-        if (globalArmadas) {
-            armadaSekarang.value = getCachedArmada(newId);
-            dataServis.value = getCachedServis(newId);
-        }
+        // getCached* sudah aman saat cache belum ada (mengembalikan placeholder),
+        // sehingga data armada sebelumnya tidak tertinggal di layar.
+        armadaSekarang.value = getCachedArmada(newId);
+        dataServis.value = getCachedServis(newId);
         terapkanFokus();
         fetchData();
     },
@@ -2118,6 +2167,10 @@ const bukaModalEdit = (item) => {
         tanggal: (item.tanggal || "").toString().slice(0, 10),
         nama_sopir: item.nama_sopir || armadaSekarang.value.nama_sopir || "",
         keterangan: item.keterangan || "",
+        // API bisa mengirim angka sebagai string desimal ("150000.00")
+        harga_barang: Number(item.harga_barang) || 0,
+        tarif_jasa: Number(item.tarif_jasa) || 0,
+        total: Number(item.total) || 0,
     };
     showModal.value = true;
 };
@@ -2126,13 +2179,9 @@ const tutupModal = () => {
     showModal.value = false;
 };
 
-const pesanServer = (error, bawaan) => {
-    const err = error?.response?.data?.errors;
-    if (err) return Object.values(err).flat().join("\n");
-    return error?.response?.data?.message || bawaan;
-};
-
 const simpanData = async () => {
+    if (menyimpan.value) return;
+
     const kurang = aturanWajib.filter((a) => !a.ok(form.value));
     const e = {};
     kurang.forEach((a) => {
@@ -2197,24 +2246,6 @@ const simpanData = async () => {
     }
 };
 
-const formatRupiah = (angka) =>
-    new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        minimumFractionDigits: 0,
-    }).format(angka || 0);
-const formatTanggal = (tgl) => {
-    if (!tgl) return "-";
-    const split = tgl.toString().slice(0, 10).split("-");
-    return split.length < 3 ? tgl : `${split[2]}/${split[1]}/${split[0]}`;
-};
-const formatNumber = (num) =>
-    num == null || num === ""
-        ? ""
-        : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const parseNumber = (str) =>
-    !str ? 0 : parseInt(str.toString().replace(/[^0-9]/g, ""), 10) || 0;
-
 const hargaDisplay = computed({
     get: () => formatNumber(form.value.harga_barang),
     set: (val) => {
@@ -2231,6 +2262,7 @@ const jasaDisplay = computed({
 });
 const totalDisplay = computed(() => formatNumber(form.value.total));
 
+// ===== Pencarian header =====
 const searchQuery = ref("");
 const searchOpen = ref(false);
 const activeIndex = ref(0);
@@ -2272,34 +2304,6 @@ const bersihkanSearch = () => {
     searchInput.value?.focus();
 };
 
-const jumlahHasilCari = () => hasilCari.value.length + hasilRekam.value.length;
-const geserPilihan = (arah) => {
-    const n = jumlahHasilCari();
-    if (!n) return;
-    activeIndex.value = (activeIndex.value + arah + n) % n;
-};
-const pilihDenganEnter = () => {
-    const i = activeIndex.value;
-    if (i < hasilCari.value.length) {
-        pilihArmada(hasilCari.value[i]);
-        return;
-    }
-    const h = hasilRekam.value[i - hasilCari.value.length];
-    if (h) fokusRekam(h);
-};
-
-// Pindah armada: tetap di halaman yang sama, hanya id yang berganti
-const navigasiKeArmada = (id) =>
-    router.push({ name: route.name, params: { ...route.params, id } });
-
-const pilihArmada = (a) => {
-    if (!a.id) return;
-    searchQuery.value = "";
-    searchOpen.value = false;
-    searchInput.value?.blur();
-    navigasiKeArmada(a.id);
-};
-
 const hasilRekamSemua = computed(() => {
     const q = searchQuery.value.trim().toLowerCase();
     if (!q) return [];
@@ -2314,6 +2318,25 @@ const hasilRekamSemua = computed(() => {
 const totalRekam = computed(() => hasilRekamSemua.value.length);
 const hasilRekam = computed(() => hasilRekamSemua.value.slice(0, 30));
 
+const jumlahHasilCari = () => hasilCari.value.length + hasilRekam.value.length;
+const geserPilihan = (arah) => {
+    const n = jumlahHasilCari();
+    if (!n) return;
+    activeIndex.value = (activeIndex.value + arah + n) % n;
+};
+
+// Pindah armada: tetap di halaman yang sama, hanya id yang berganti
+const navigasiKeArmada = (id) =>
+    router.push({ name: route.name, params: { ...route.params, id } });
+
+const pilihArmada = (a) => {
+    if (!a.id) return;
+    searchQuery.value = "";
+    searchOpen.value = false;
+    searchInput.value?.blur();
+    navigasiKeArmada(a.id);
+};
+
 const namaArmadaDari = (plat) => {
     const a = (daftarArmada.value || []).find(
         (x) =>
@@ -2323,24 +2346,18 @@ const namaArmadaDari = (plat) => {
     return a ? a.nama_armada : "";
 };
 
-let pendingFokus = null;
-const terapkanFokus = () => {
-    if (!pendingFokus) return;
-    const f = pendingFokus;
-    pendingFokus = null;
-    filterTahun.value = f.y;
-    filterBulan.value = f.m;
-    periodeSudahDiatur = true;
-    cari.value = "";
-    nextTick(() => nextTick(() => sorotBaris(f.id)));
-};
-
 const fokusRekam = (h) => {
     const plat = (h.nopol || "").trim().toLowerCase();
     const arm = (daftarArmada.value || []).find(
         (x) => (x.plat_nomor || "").trim().toLowerCase() === plat,
     );
-    if (!arm) return;
+    if (!arm) {
+        tampilkanNotifikasi(
+            `Armada dengan plat ${h.nopol || "-"} tidak ditemukan.`,
+            "error",
+        );
+        return;
+    }
     const p = periodeDari(h.tanggal);
     searchQuery.value = "";
     searchOpen.value = false;
@@ -2353,12 +2370,22 @@ const fokusRekam = (h) => {
     navigasiKeArmada(arm.id);
 };
 
+const pilihDenganEnter = () => {
+    const i = activeIndex.value;
+    if (i < hasilCari.value.length) {
+        pilihArmada(hasilCari.value[i]);
+        return;
+    }
+    const h = hasilRekam.value[i - hasilCari.value.length];
+    if (h) fokusRekam(h);
+};
+
 const klikLuarSearch = (e) => {
     if (searchRef.value && !searchRef.value.contains(e.target))
         searchOpen.value = false;
 };
 const pintasanKeyboard = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === "k") {
         e.preventDefault();
         searchInput.value?.focus();
         return;
@@ -2383,6 +2410,7 @@ onMounted(() => {
     window.addEventListener("keydown", pintasanKeyboard);
 });
 onUnmounted(() => {
+    if (toastTimeout) clearTimeout(toastTimeout);
     window.removeEventListener("armadaUpdated", handleArmadaUpdate);
     document.removeEventListener("mousedown", klikLuarSearch);
     window.removeEventListener("keydown", pintasanKeyboard);
@@ -2406,12 +2434,8 @@ onUnmounted(() => {
     --brand-soft: #eff6ff;
     --brand-line: #bfdbfe;
     --bg: #f5f8fe;
-
-    /* Warna angka di tabel: hanya teks, tanpa latar */
     --money-out: #be123c;
-    /* uang jalan */
     --money-in: #15803d;
-    /* pendapatan */
 
     padding: 28px 32px 40px;
     background-color: var(--bg);
@@ -2446,7 +2470,6 @@ onUnmounted(() => {
     gap: 16px;
     flex-wrap: wrap;
 }
-
 .header-text h1 {
     font-size: 1.6rem;
     color: var(--ink);
@@ -2454,31 +2477,27 @@ onUnmounted(() => {
     font-weight: 800;
     letter-spacing: -0.02em;
 }
-
 .header-text p {
     margin: 0;
     color: var(--muted);
     font-size: 0.92rem;
 }
 
-/* ===== Ringkasan (kartu atas) ===== */
+/* ===== Ringkasan ===== */
 .stats-caption {
     margin: 0 0 10px;
     font-size: 0.85rem;
     color: var(--muted);
 }
-
 .stats-caption strong {
     color: var(--brand-deep);
 }
-
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 20px;
 }
-
 .stat-card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -2489,13 +2508,11 @@ onUnmounted(() => {
     gap: 6px;
     border-left: 4px solid var(--brand);
 }
-
 .stat-label {
     color: var(--muted);
     font-size: 0.8rem;
     font-weight: 600;
 }
-
 .stat-value {
     font-size: 1.3rem;
     font-weight: 800;
@@ -2504,7 +2521,7 @@ onUnmounted(() => {
     color: var(--ink);
 }
 
-/* ===== Kartu utama (History) ===== */
+/* ===== Kartu utama ===== */
 .main-card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -2521,7 +2538,6 @@ onUnmounted(() => {
     overflow: hidden;
 }
 
-/* Judul & tombol */
 .card-top {
     display: flex;
     justify-content: space-between;
@@ -2531,7 +2547,6 @@ onUnmounted(() => {
     padding-bottom: 18px;
     border-bottom: 1px solid var(--line-soft);
 }
-
 .title-row {
     display: flex;
     align-items: center;
@@ -2539,7 +2554,6 @@ onUnmounted(() => {
     margin-bottom: 6px;
     flex-wrap: wrap;
 }
-
 .title-row h2 {
     margin: 0;
     font-size: 1.35rem;
@@ -2547,7 +2561,6 @@ onUnmounted(() => {
     letter-spacing: -0.02em;
     color: var(--ink);
 }
-
 .badge-blue {
     display: inline-flex;
     align-items: center;
@@ -2560,11 +2573,9 @@ onUnmounted(() => {
     font-size: 0.8rem;
     font-weight: 600;
 }
-
 .badge-blue .ico {
     color: var(--brand);
 }
-
 .subtitle {
     margin: 0;
     color: var(--muted);
@@ -2590,23 +2601,19 @@ onUnmounted(() => {
         background-color 0.15s ease,
         box-shadow 0.15s ease;
 }
-
 .btn-primary {
     background-color: var(--brand);
     color: #fff;
     box-shadow: 0 1px 2px rgba(37, 99, 235, 0.3);
 }
-
 .btn-primary:hover {
     background-color: var(--brand-dark);
 }
-
 .btn-secondary {
     background-color: #fff;
     color: var(--ink-soft);
     border: 1px solid #cbd5e1;
 }
-
 .btn-secondary:hover {
     background-color: var(--surface-alt);
 }
@@ -2630,7 +2637,6 @@ onUnmounted(() => {
     gap: 16px;
     flex-wrap: wrap;
 }
-
 .filter-year label {
     display: block;
     margin-bottom: 6px;
@@ -2638,7 +2644,6 @@ onUnmounted(() => {
     font-size: 0.78rem;
     color: var(--muted);
 }
-
 .filter-year select {
     min-width: 110px;
     padding: 9px 12px;
@@ -2654,11 +2659,9 @@ onUnmounted(() => {
         border-color 0.15s ease,
         box-shadow 0.15s ease;
 }
-
 .filter-year select:hover {
     border-color: #93c5fd;
 }
-
 .filter-year select:focus {
     outline: none;
     border-color: var(--brand);
@@ -2670,7 +2673,6 @@ onUnmounted(() => {
     gap: 8px;
     align-items: stretch;
 }
-
 .select-row select {
     flex: 1;
     min-width: 0;
@@ -2692,12 +2694,10 @@ onUnmounted(() => {
     white-space: nowrap;
     transition: background-color 0.15s ease;
 }
-
 .btn-manage:hover {
     background: var(--brand-soft);
 }
 
-/* Pilihan bulan berbentuk segmen */
 .month-chips {
     display: flex;
     flex-wrap: wrap;
@@ -2709,7 +2709,6 @@ onUnmounted(() => {
     border-radius: 12px;
     padding: 4px;
 }
-
 .month-chip {
     display: inline-flex;
     align-items: center;
@@ -2727,27 +2726,22 @@ onUnmounted(() => {
         background-color 0.15s ease,
         color 0.15s ease;
 }
-
 .month-chip:hover {
     background: #fff;
     border-color: var(--line);
 }
-
 .month-chip.empty {
     color: #94a3b8;
 }
-
 .month-chip.active {
     background: var(--brand);
     color: #fff;
     box-shadow: 0 1px 2px rgba(37, 99, 235, 0.3);
 }
-
 .month-chip:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
 }
-
 .chip-count {
     min-width: 18px;
     padding: 0 6px;
@@ -2759,7 +2753,6 @@ onUnmounted(() => {
     text-align: center;
     line-height: 18px;
 }
-
 .month-chip.active .chip-count {
     background: rgba(255, 255, 255, 0.25);
     color: #fff;
@@ -2771,7 +2764,6 @@ onUnmounted(() => {
     color: var(--muted);
     line-height: 1.5;
 }
-
 .filter-info strong {
     color: var(--ink);
 }
@@ -2785,7 +2777,6 @@ onUnmounted(() => {
     overflow: hidden;
     background: #fff;
 }
-
 .table-title {
     display: flex;
     align-items: center;
@@ -2798,17 +2789,14 @@ onUnmounted(() => {
     font-size: 0.86rem;
     font-weight: 700;
 }
-
 .table-title-text {
     display: inline-flex;
     align-items: center;
     gap: 8px;
 }
-
 .table-title-text .ico {
     color: var(--brand);
 }
-
 .table-count {
     font-size: 0.75rem;
     font-weight: 600;
@@ -2828,20 +2816,16 @@ onUnmounted(() => {
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
 }
-
 .table-responsive::-webkit-scrollbar {
     height: 8px;
 }
-
 .table-responsive::-webkit-scrollbar-track {
     background: var(--surface-alt);
 }
-
 .table-responsive::-webkit-scrollbar-thumb {
     background: #cbd5e1;
     border-radius: 8px;
 }
-
 .table-responsive::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
 }
@@ -2853,7 +2837,6 @@ onUnmounted(() => {
     border-spacing: 0;
     text-align: left;
 }
-
 .history-table thead th {
     background: #fff;
     color: var(--muted);
@@ -2863,7 +2846,6 @@ onUnmounted(() => {
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
 }
-
 .history-table td {
     padding: 13px 18px;
     border-bottom: 1px solid var(--line-soft);
@@ -2873,11 +2855,9 @@ onUnmounted(() => {
     background: #fff;
     color: var(--ink-soft);
 }
-
 .history-table tbody tr:hover td {
     background-color: var(--surface-alt);
 }
-
 .history-table tbody tr:last-child td {
     border-bottom: none;
 }
@@ -2886,7 +2866,6 @@ onUnmounted(() => {
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
-
 .history-table thead th.num {
     text-align: right;
 }
@@ -2896,11 +2875,9 @@ onUnmounted(() => {
     right: 0;
     box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.12);
 }
-
 .history-table thead th.sticky-col {
     background: #fff;
 }
-
 .history-table tbody tr:hover td.sticky-col {
     background-color: var(--surface-alt);
 }
@@ -2909,23 +2886,15 @@ onUnmounted(() => {
     font-weight: 700;
     color: var(--ink);
 }
-
 .text-gray {
     color: #94a3b8;
     font-weight: 600;
 }
-
 .link-blue {
     color: var(--brand-dark);
     font-weight: 600;
 }
 
-.col-sumber {
-    color: var(--ink-soft);
-    font-weight: 600;
-}
-
-/* Uang jalan & pendapatan: warna teks saja, tanpa latar */
 .text-orange,
 .history-table tbody td.text-orange,
 .history-table tfoot td.text-orange {
@@ -2933,7 +2902,6 @@ onUnmounted(() => {
     font-weight: 700;
     background: transparent !important;
 }
-
 .text-green,
 .history-table tbody td.text-green,
 .history-table tfoot td.text-green {
@@ -2941,7 +2909,6 @@ onUnmounted(() => {
     font-weight: 700;
     background: transparent !important;
 }
-
 .history-table tbody tr:hover td.text-orange,
 .history-table tbody tr:hover td.text-green {
     background: var(--surface-alt) !important;
@@ -2957,7 +2924,6 @@ onUnmounted(() => {
     font-weight: 700;
     white-space: nowrap;
 }
-
 .chip {
     background: var(--surface-alt);
     color: var(--ink-soft);
@@ -2967,14 +2933,12 @@ onUnmounted(() => {
     font-size: 0.78rem;
     font-weight: 600;
 }
-
 .empty-state {
     text-align: center;
     padding: 36px 20px !important;
     color: var(--muted);
     font-weight: 500;
 }
-
 .action-buttons {
     display: flex;
     gap: 6px;
@@ -2993,35 +2957,28 @@ onUnmounted(() => {
     transition: background-color 0.15s ease;
     white-space: nowrap;
 }
-
 .btn-edit-sm {
     background: var(--brand-soft);
     color: var(--brand-dark);
 }
-
 .btn-edit-sm:hover {
     background: #dbeafe;
 }
-
 .btn-delete-sm {
     background: #fff1f2;
     color: var(--money-out);
 }
-
 .btn-delete-sm:hover {
     background: #ffe4e6;
 }
-
 .btn-plain-sm {
     background: var(--line-soft);
     color: var(--ink-soft);
 }
-
 .btn-plain-sm:hover {
     background: var(--line);
 }
 
-/* Baris total */
 .history-table tfoot td {
     padding: 13px 18px;
     background: var(--surface-alt) !important;
@@ -3031,12 +2988,10 @@ onUnmounted(() => {
     color: var(--ink);
     white-space: nowrap;
 }
-
 .tfoot-label {
     text-align: right;
 }
 
-/* Catatan bawah */
 .footer-note {
     background: var(--surface-alt);
     padding: 12px 16px;
@@ -3048,7 +3003,6 @@ onUnmounted(() => {
     color: var(--muted);
     border: 1px solid var(--line);
 }
-
 .footer-note .ico {
     color: var(--brand);
 }
@@ -3066,11 +3020,9 @@ onUnmounted(() => {
     padding: 16px;
     box-sizing: border-box;
 }
-
 .overlay-top {
     z-index: 1100;
 }
-
 .modal-content {
     background: #fff;
     border-radius: 18px;
@@ -3081,24 +3033,20 @@ onUnmounted(() => {
     overflow: hidden;
     animation: modal-in 0.18s ease-out;
 }
-
 @keyframes modal-in {
     from {
         opacity: 0;
         transform: translateY(8px) scale(0.99);
     }
-
     to {
         opacity: 1;
         transform: none;
     }
 }
-
 .wide-modal {
     width: 750px;
     max-width: 95vw;
 }
-
 .small-modal {
     width: 460px;
     max-width: 95vw;
@@ -3113,13 +3061,11 @@ onUnmounted(() => {
     background: var(--surface-alt);
     border-bottom: 1px solid var(--line);
 }
-
 .modal-title-wrap {
     display: flex;
     align-items: center;
     gap: 14px;
 }
-
 .modal-icon {
     width: 42px;
     height: 42px;
@@ -3131,12 +3077,10 @@ onUnmounted(() => {
     justify-content: center;
     box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.5);
 }
-
 .modal-icon .ico {
     width: 22px;
     height: 22px;
 }
-
 .modal-header h3 {
     margin: 0;
     font-size: 1.15rem;
@@ -3144,13 +3088,11 @@ onUnmounted(() => {
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-
 .modal-sub {
     margin: 2px 0 0;
     font-size: 0.82rem;
     color: var(--muted);
 }
-
 .close-btn {
     background: none;
     border: none;
@@ -3161,7 +3103,6 @@ onUnmounted(() => {
     border-radius: 8px;
     padding: 2px 10px;
 }
-
 .close-btn:hover {
     background: var(--line-soft);
     color: var(--ink);
@@ -3174,7 +3115,6 @@ onUnmounted(() => {
     flex-direction: column;
     gap: 14px;
 }
-
 .form-section {
     display: flex;
     flex-direction: column;
@@ -3184,13 +3124,11 @@ onUnmounted(() => {
     padding: 16px 18px 18px;
     background: #fff;
 }
-
 .section-head {
     display: flex;
     align-items: center;
     gap: 12px;
 }
-
 .section-ico {
     width: 34px;
     height: 34px;
@@ -3203,12 +3141,10 @@ onUnmounted(() => {
     justify-content: center;
     flex-shrink: 0;
 }
-
 .section-ico .ico {
     width: 18px;
     height: 18px;
 }
-
 .section-title {
     margin: 0;
     font-size: 0.95rem;
@@ -3216,7 +3152,6 @@ onUnmounted(() => {
     color: var(--ink);
     letter-spacing: -0.01em;
 }
-
 .section-desc {
     margin: 1px 0 0;
     font-size: 0.8rem;
@@ -3228,11 +3163,9 @@ onUnmounted(() => {
     grid-template-columns: 1fr 1fr;
     gap: 14px 16px;
 }
-
 .span-2 {
     grid-column: span 2;
 }
-
 .form-group label {
     display: block;
     margin-bottom: 6px;
@@ -3240,12 +3173,10 @@ onUnmounted(() => {
     font-size: 0.82rem;
     color: var(--ink-soft);
 }
-
 .req {
     color: var(--money-out);
     font-weight: 700;
 }
-
 .opt {
     color: #94a3b8;
     font-weight: 500;
@@ -3266,12 +3197,10 @@ onUnmounted(() => {
         border-color 0.15s ease,
         box-shadow 0.15s ease;
 }
-
 .form-group input:hover,
 .form-group select:hover {
     border-color: #93c5fd;
 }
-
 .form-group input:focus,
 .form-group select:focus {
     outline: none;
@@ -3284,18 +3213,15 @@ onUnmounted(() => {
     color: var(--muted) !important;
     cursor: not-allowed;
 }
-
 .field-hint {
     margin: 6px 0 0;
     font-size: 0.76rem;
     color: var(--muted);
     line-height: 1.4;
 }
-
 .hint-warn {
     color: #b45309;
 }
-
 .field-error {
     margin: 6px 0 0;
     font-size: 0.78rem;
@@ -3308,25 +3234,20 @@ onUnmounted(() => {
     border-color: #f43f5e;
     background: #fff8f9;
 }
-
 .has-error input:focus,
 .has-error select:focus {
     box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18);
     border-color: #f43f5e;
 }
-
 .has-error .input-rp {
     border-color: #f43f5e;
     background: #fff8f9;
 }
-
 .has-error .input-rp:focus-within {
     border-color: #f43f5e;
     box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18);
 }
-
-.has-error .rp-text,
-.has-error .suffix-text {
+.has-error .rp-text {
     background: #ffe4e6;
     color: var(--money-out);
     border-color: #fecdd3;
@@ -3345,28 +3266,7 @@ onUnmounted(() => {
     text-underline-offset: 2px;
 }
 
-/* Rute: asal -> tujuan */
-.route-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 0 12px;
-    align-items: start;
-}
-
-.route-arrow {
-    margin-top: 30px;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--brand-soft);
-    color: var(--brand);
-    border: 1px solid var(--brand-line);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* Input dengan awalan Rp / akhiran Kg */
+/* Input dengan awalan Rp */
 .input-rp {
     display: flex;
     align-items: center;
@@ -3378,16 +3278,13 @@ onUnmounted(() => {
         border-color 0.15s ease,
         box-shadow 0.15s ease;
 }
-
 .input-rp:hover {
     border-color: #93c5fd;
 }
-
 .input-rp:focus-within {
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
-
 .rp-text {
     background-color: var(--surface-alt);
     padding: 10px 14px;
@@ -3396,16 +3293,6 @@ onUnmounted(() => {
     border-right: 1px solid var(--line);
     font-size: 0.88rem;
 }
-
-.suffix-text {
-    background-color: var(--surface-alt);
-    padding: 10px 14px;
-    color: var(--ink-soft);
-    font-weight: 700;
-    border-left: 1px solid var(--line);
-    font-size: 0.88rem;
-}
-
 .input-rp input {
     border: none !important;
     box-shadow: none !important;
@@ -3419,7 +3306,7 @@ onUnmounted(() => {
     font-variant-numeric: tabular-nums;
 }
 
-/* Kartu hasil pendapatan */
+/* Kartu hasil total */
 .result-card {
     display: flex;
     align-items: center;
@@ -3431,56 +3318,30 @@ onUnmounted(() => {
     border-radius: 12px;
     padding: 14px 16px;
 }
-
 .result-label {
     display: block;
     font-weight: 800;
     font-size: 0.92rem;
     color: var(--ink);
 }
-
 .result-hint {
     display: block;
     font-size: 0.78rem;
     color: var(--muted);
     margin-top: 2px;
 }
-
 .input-readonly-wrapper {
     background-color: #fff;
     border-color: var(--line);
     min-width: 220px;
 }
-
 .input-readonly-wrapper:hover {
     border-color: var(--line);
 }
-
 .input-readonly {
     background-color: transparent !important;
     color: var(--money-in) !important;
     font-size: 1.1rem !important;
-}
-
-.result-card.is-negative {
-    background: #fff1f2;
-    border-color: #fecdd3;
-}
-
-.result-card.is-negative .result-label {
-    color: var(--money-out);
-}
-
-.result-card.is-negative .result-hint {
-    color: var(--money-out);
-}
-
-.result-card.is-negative .input-readonly {
-    color: var(--money-out) !important;
-}
-
-.result-card.is-negative .input-readonly-wrapper {
-    border-color: #fecdd3;
 }
 
 .modal-actions {
@@ -3493,7 +3354,6 @@ onUnmounted(() => {
     border-top: 1px solid var(--line);
     background: #fff;
 }
-
 .actions-note {
     margin-right: auto;
     font-size: 0.78rem;
@@ -3508,12 +3368,10 @@ onUnmounted(() => {
     flex-direction: column;
     gap: 14px;
 }
-
 .kelola-add {
     display: flex;
     gap: 8px;
 }
-
 .kelola-add input,
 .kelola-edit-input {
     flex: 1;
@@ -3526,14 +3384,12 @@ onUnmounted(() => {
     font-size: 0.9rem;
     color: var(--ink);
 }
-
 .kelola-add input:focus,
 .kelola-edit-input:focus {
     outline: none;
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
-
 .kelola-list {
     list-style: none;
     margin: 0;
@@ -3543,7 +3399,6 @@ onUnmounted(() => {
     max-height: 280px;
     overflow-y: auto;
 }
-
 .kelola-item {
     display: flex;
     align-items: center;
@@ -3552,24 +3407,20 @@ onUnmounted(() => {
     padding: 10px 12px;
     border-bottom: 1px solid var(--line-soft);
 }
-
 .kelola-item:last-child {
     border-bottom: none;
 }
-
 .kelola-name {
     font-weight: 600;
     font-size: 0.9rem;
     color: var(--ink);
     overflow-wrap: anywhere;
 }
-
 .kelola-actions {
     display: flex;
     gap: 6px;
     flex-shrink: 0;
 }
-
 .kelola-empty {
     padding: 22px 14px;
     text-align: center;
@@ -3583,7 +3434,6 @@ onUnmounted(() => {
     width: 380px;
     max-width: 100%;
 }
-
 .search-field {
     display: flex;
     align-items: center;
@@ -3598,22 +3448,18 @@ onUnmounted(() => {
         border-color 0.15s ease,
         box-shadow 0.15s ease;
 }
-
 .search-field:hover {
     border-color: #93c5fd;
 }
-
 .search-field.is-focus {
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
-
 .search-ico {
     width: 18px;
     height: 18px;
     color: var(--brand);
 }
-
 .search-field input {
     flex: 1;
     min-width: 0;
@@ -3625,11 +3471,9 @@ onUnmounted(() => {
     color: var(--ink);
     height: 100%;
 }
-
 .search-field input::placeholder {
     color: #94a3b8;
 }
-
 .search-kbd {
     font-family: inherit;
     font-size: 0.7rem;
@@ -3641,7 +3485,6 @@ onUnmounted(() => {
     padding: 2px 7px;
     white-space: nowrap;
 }
-
 .search-clear {
     border: none;
     background: var(--line-soft);
@@ -3656,11 +3499,9 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
 }
-
 .search-clear:hover {
     background: var(--line);
 }
-
 .search-clear:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
@@ -3680,7 +3521,6 @@ onUnmounted(() => {
     max-height: 340px;
     overflow-y: auto;
 }
-
 .search-item {
     width: 100%;
     display: flex;
@@ -3694,11 +3534,9 @@ onUnmounted(() => {
     cursor: pointer;
     font-family: inherit;
 }
-
 .search-item.active {
     background: var(--brand-soft);
 }
-
 .search-avatar {
     width: 34px;
     height: 34px;
@@ -3712,7 +3550,6 @@ onUnmounted(() => {
     justify-content: center;
     flex-shrink: 0;
 }
-
 .search-info {
     flex: 1;
     min-width: 0;
@@ -3720,7 +3557,6 @@ onUnmounted(() => {
     flex-direction: column;
     gap: 1px;
 }
-
 .search-name {
     font-weight: 700;
     font-size: 0.88rem;
@@ -3729,7 +3565,6 @@ onUnmounted(() => {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
 .search-meta {
     font-size: 0.78rem;
     color: var(--muted);
@@ -3737,7 +3572,6 @@ onUnmounted(() => {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
 .search-item mark,
 .search-results mark {
     background: #dbeafe;
@@ -3745,7 +3579,6 @@ onUnmounted(() => {
     border-radius: 3px;
     padding: 0 1px;
 }
-
 .search-empty {
     padding: 18px 12px;
     text-align: center;
@@ -3757,18 +3590,15 @@ onUnmounted(() => {
 .overlay-alert {
     z-index: 1200;
 }
-
 .alert-modal {
     width: 420px;
     max-width: 95vw;
 }
-
 .alert-body {
     padding: 28px 26px 8px;
     text-align: center;
     overflow-y: auto;
 }
-
 .alert-icon {
     width: 52px;
     height: 52px;
@@ -3781,26 +3611,22 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
 }
-
 .alert-icon .ico {
     width: 26px;
     height: 26px;
 }
-
 .alert-body h3 {
     margin: 0 0 6px;
     font-size: 1.15rem;
     font-weight: 800;
     color: var(--ink);
 }
-
 .alert-desc {
     margin: 0 0 14px;
     font-size: 0.88rem;
     color: var(--muted);
     line-height: 1.5;
 }
-
 .alert-list {
     list-style: none;
     margin: 0 0 8px;
@@ -3813,7 +3639,6 @@ onUnmounted(() => {
     flex-direction: column;
     gap: 8px;
 }
-
 .alert-list li {
     position: relative;
     padding-left: 20px;
@@ -3821,7 +3646,6 @@ onUnmounted(() => {
     font-weight: 600;
     color: var(--ink);
 }
-
 .alert-list li::before {
     content: "";
     position: absolute;
@@ -3832,14 +3656,12 @@ onUnmounted(() => {
     border-radius: 50%;
     background: #f43f5e;
 }
-
 .alert-actions {
     justify-content: center;
     border-top: none;
     margin-top: 0;
     padding-top: 12px;
 }
-
 .alert-actions .btn-primary {
     width: 100%;
 }
@@ -3848,19 +3670,16 @@ onUnmounted(() => {
 .filter-year .select-row {
     align-items: stretch;
 }
-
 .tahun-alasan {
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--muted);
     white-space: nowrap;
 }
-
 .chip-aktif {
     margin-left: 8px;
     font-size: 0.7rem;
 }
-
 .tahun-note {
     margin: 0;
     font-size: 0.78rem;
@@ -3868,17 +3687,17 @@ onUnmounted(() => {
     line-height: 1.5;
 }
 
-/* Sorotan sebentar pada baris yang baru disimpan */
+/* Sorotan sebentar pada baris yang baru disimpan.
+   Memakai box-shadow inset (bukan background) karena background td
+   dikunci !important sehingga animasi background tidak akan terlihat. */
 @keyframes flash-row {
     from {
-        background-color: #dbeafe;
+        box-shadow: inset 0 0 0 999px rgba(99, 102, 241, 0.28);
     }
-
     to {
-        background-color: #fff;
+        box-shadow: inset 0 0 0 999px rgba(99, 102, 241, 0);
     }
 }
-
 .row-flash td {
     animation: flash-row 2s ease-out;
 }
@@ -3896,7 +3715,6 @@ onUnmounted(() => {
     align-items: center;
     gap: 10px;
 }
-
 .card-ico {
     width: 34px;
     height: 34px;
@@ -3906,74 +3724,48 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
 }
-
 .card-ico svg {
     width: 18px;
     height: 18px;
 }
 
-/* Total perjalanan = biru muda */
 .stats-grid .stat-card:first-child {
     background: #eef4ff;
     border-color: #93c5fd;
     border-left-color: var(--brand);
 }
-
 .stats-grid .stat-card:first-child .card-ico {
     background: #dbeafe;
     color: var(--brand-dark);
 }
 
-/* Total ongkos mobil = biru tua, teks putih */
 .stats-grid .stat-card:nth-child(2) {
     background: var(--brand-dark);
     border-color: var(--brand-dark);
     border-left-color: var(--brand-deep);
     box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
 }
-
 .stats-grid .stat-card:nth-child(2) .stat-label {
     color: rgba(255, 255, 255, 0.85);
 }
-
 .stats-grid .stat-card:nth-child(2) .stat-value {
     color: #fff;
 }
 
-/* Total uang jalan = merah, teks putih */
-.stats-grid .stat-card.stat-amber {
-    background: #dc2626;
-    border-color: #dc2626;
-    border-left-color: #b91c1c;
-    box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
-}
-
-.stats-grid .stat-card.stat-amber .stat-label {
-    color: rgba(255, 255, 255, 0.85);
-}
-
-.stats-grid .stat-card.stat-amber .stat-value {
-    color: #fff;
-}
-
-/* Total pendapatan = hijau, teks putih */
 .stats-grid .stat-card.stat-green {
     background: #15803d;
     border-color: #15803d;
     border-left-color: #166534;
     box-shadow: 0 8px 24px -12px rgba(21, 128, 61, 0.6);
 }
-
 .stats-grid .stat-card.stat-green .stat-label {
     color: rgba(255, 255, 255, 0.85);
 }
-
 .stats-grid .stat-card.stat-green .stat-value {
     color: #fff;
 }
 
 .stats-grid .stat-card:nth-child(2) .card-ico,
-.stats-grid .stat-card.stat-amber .card-ico,
 .stats-grid .stat-card.stat-green .card-ico {
     background: rgba(255, 255, 255, 0.2);
     color: #fff;
@@ -3985,41 +3777,25 @@ onUnmounted(() => {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
-
 @media (max-width: 700px) {
     .page-container {
         padding: 18px 14px 32px;
     }
-
     .stats-grid {
         grid-template-columns: 1fr;
     }
-
     .search-box {
         width: 100%;
     }
-
     .search-kbd {
         display: none;
     }
-
     .form-grid {
         grid-template-columns: 1fr;
     }
-
     .span-2 {
         grid-column: auto;
     }
-
-    .route-grid {
-        grid-template-columns: 1fr;
-        gap: 14px;
-    }
-
-    .route-arrow {
-        display: none;
-    }
-
     .modal-header,
     .modal-body,
     .modal-actions,
@@ -4027,297 +3803,208 @@ onUnmounted(() => {
         padding-left: 16px;
         padding-right: 16px;
     }
-
     .form-section {
         padding: 14px;
     }
-
     .input-readonly-wrapper {
         min-width: 0;
         width: 100%;
     }
-
     .actions-note {
         display: none;
     }
-
     .main-card {
         padding: 18px 14px;
     }
 }
 
 /* ===== TAMPILAN BERWARNA + GARIS PEMBATAS TABEL ===== */
-
-/* Kartu utama dan filter */
 .main-card {
     background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
     border: 1.5px solid #bfdbfe;
 }
-
 .filter-bar {
     background: #eaf2ff;
     border: 1.5px solid #93c5fd;
     border-radius: 12px;
     padding: 12px 14px;
 }
-
 .filter-year label {
     color: #1e40af;
 }
-
 .month-chip {
     background: #fff;
     border-color: #bfdbfe;
     color: #1e40af;
 }
-
 .month-chip:hover {
     background: #dbeafe;
     border-color: #60a5fa;
 }
-
 .month-chip.active {
     background: linear-gradient(135deg, #2563eb, #1d4ed8);
     border-color: #1d4ed8;
 }
-
 .month-chip.empty {
     color: #94a3b8;
     background: #f8fafc;
 }
-
 .month-chip.empty .chip-count {
     background: #e2e8f0;
     color: #64748b;
 }
 
-/* Pembungkus tabel */
 .table-wrapper {
     border: 1.5px solid #60a5fa;
     border-radius: 12px;
     background: #fff;
     box-shadow: 0 2px 10px -4px rgba(37, 99, 235, 0.25);
 }
-
 .table-title {
     background: linear-gradient(90deg, #1d4ed8, #2563eb 60%, #3b82f6);
     color: #fff;
 }
 
-/* Judul kolom */
 .history-table thead th {
     background: #dbeafe;
     color: #1e3a8a;
     border-bottom: 2px solid #60a5fa;
     border-right: 1px solid #bfdbfe;
 }
-
 .history-table thead th:last-child {
     border-right: none;
 }
 
-.history-table thead th:nth-child(9) {
-    color: #1d4ed8;
-}
-
-/* Ongkos mobil */
-.history-table thead th:nth-child(10) {
-    color: #dc2626;
-}
-
-/* Uang jalan */
-.history-table thead th:nth-child(12) {
-    color: #16a34a;
-}
-
-/* Pendapatan */
-
-/* Garis pembatas sel (kolom dan baris) */
 .history-table th,
 .history-table td {
     border-right: 1px solid #d6e4f7;
     border-bottom: 1px solid #d6e4f7;
 }
-
 .history-table th:last-child,
 .history-table td:last-child {
     border-right: none;
 }
-
 .history-table tbody tr:last-child td {
     border-bottom: 1px solid #d6e4f7;
 }
 
-/* Isi tabel: tanpa background merah/hijau, pakai zebra biru muda */
 .history-table tbody td {
     background: transparent !important;
 }
-
 .history-table tbody tr {
     background: #ffffff !important;
 }
-
 .history-table tbody tr:nth-child(even) {
     background: #f5f9ff !important;
 }
-
 .history-table tbody tr:hover {
     background: #e8f1ff !important;
 }
-
 .history-table tbody td.sticky-col {
     background: #ffffff !important;
 }
-
 .history-table tbody tr:nth-child(even) td.sticky-col {
     background: #f5f9ff !important;
 }
-
 .history-table tbody tr:hover td.sticky-col {
     background: #e8f1ff !important;
 }
 
-/* Warna teks tetap dipertahankan, hanya latarnya yang dihapus */
 .history-table tbody td.text-orange {
     color: #dc2626;
     font-weight: 800;
 }
-
 .history-table tbody td.text-green {
     color: #16a34a;
     font-weight: 800;
 }
 
-/* Warna isi kolom lain agar lebih berwarna */
 .link-blue {
     color: #1d4ed8;
 }
-
 .chip {
     background: #ccfbf1;
     color: #0f766e;
     border: 1px solid #99f6e4;
 }
-
 .badge-nopol {
     background: #dbeafe;
     border-color: #93c5fd;
     color: #1e3a8a;
 }
-
-.history-table tbody td.col-sumber {
-    color: #3730a3;
-    font-weight: 700;
-}
-
-.history-table tbody td.font-bold.num:nth-child(9) {
-    color: #1d4ed8;
-}
-
 .history-table tbody td.text-gray {
     color: #64748b;
 }
 
-/* Baris total */
 .history-table tfoot td {
     background: #dbeafe !important;
     border-top: 2px solid #60a5fa;
     color: #1e3a8a;
 }
 
-.history-table tfoot td:nth-child(10) {
-    color: #dc2626 !important;
-}
-
-.history-table tfoot td:nth-child(12) {
-    color: #15803d !important;
-}
-
-/* Tombol aksi lebih berwarna */
 .btn-edit-sm {
     background: #dbeafe;
     color: #1d4ed8;
 }
-
 .btn-edit-sm:hover {
     background: #bfdbfe;
 }
-
 .btn-delete-sm {
     background: #fee2e2;
     color: #b91c1c;
 }
-
 .btn-delete-sm:hover {
     background: #fecaca;
 }
 
-/* Catatan bawah */
 .footer-note {
     background: #e0edff;
     border: 1.5px solid #93c5fd;
 }
 
-/* ===== RATA TENGAH SELURUH KOLOM TABEL + ASAL & TUJUAN TEBAL ===== */
+/* ===== RATA TENGAH SELURUH KOLOM TABEL ===== */
 .history-table th,
 .history-table td {
     text-align: center !important;
 }
-
-.history-table tbody td.action-cell,
 .history-table tbody td.sticky-col {
     text-align: center !important;
 }
-
 .action-buttons {
     justify-content: center;
 }
 
-/* Asal (kolom ke-5) dan Tujuan (kolom ke-7) dibuat tebal */
+/* Kategori (kolom 5) dan Deskripsi (kolom 6) */
 .history-table tbody td:nth-child(5),
 .history-table tbody td:nth-child(7) {
     font-weight: 800;
     color: var(--ink);
 }
 
-/* ===== IKON HISTORY: LEBIH BESAR & KONTRAS ===== */
-
+/* ===== IKON: LEBIH BESAR & KONTRAS ===== */
 .stats-grid .card-head {
     gap: 12px;
 }
-
 .stats-grid .card-ico {
     width: 36px !important;
     height: 36px !important;
     border-radius: 14px !important;
     box-shadow: 0 3px 8px -3px rgba(15, 23, 42, 0.35);
 }
-
 .stats-grid .card-ico svg {
     width: 26px !important;
     height: 26px !important;
     stroke-width: 2.4 !important;
 }
 
-/* Kartu 1 (biru muda): ikon biru solid */
 .stats-grid .stat-card:nth-child(1) .card-ico {
     background: #1d4ed8 !important;
     color: #ffffff !important;
 }
-
-/* Kartu 2 (biru tua): ikon biru di kotak putih */
 .stats-grid .stat-card:nth-child(2) .card-ico {
     background: #ffffff !important;
     color: #1d4ed8 !important;
 }
-
-/* Kartu 3 (merah): ikon merah di kotak putih */
-.stats-grid .stat-card.stat-amber .card-ico {
-    background: #ffffff !important;
-    color: #dc2626 !important;
-}
-
-/* Kartu 4 (hijau): ikon hijau di kotak putih */
 .stats-grid .stat-card.stat-green .card-ico {
     background: #ffffff !important;
     color: #15803d !important;
@@ -4326,17 +4013,14 @@ onUnmounted(() => {
 .stats-grid .stat-card .stat-label {
     font-size: 1.15rem;
 }
-
 .stats-grid .stat-card .stat-value {
     font-size: 1.4rem;
 }
 
-/* Ikon judul tabel: kotak putih dengan ikon biru tua */
 .table-title-text {
     gap: 10px;
     font-size: 0.95rem;
 }
-
 .table-title-text .ico {
     width: 30px !important;
     height: 30px !important;
@@ -4348,7 +4032,6 @@ onUnmounted(() => {
     stroke-width: 2.4;
 }
 
-/* Badge sopir tetap: ikon di lingkaran biru solid */
 .badge-blue {
     background: #dbeafe !important;
     color: #1e3a8a !important;
@@ -4356,7 +4039,6 @@ onUnmounted(() => {
     font-size: 0.88rem !important;
     padding: 6px 14px 6px 6px !important;
 }
-
 .badge-blue .ico {
     width: 26px !important;
     height: 26px !important;
@@ -4368,30 +4050,25 @@ onUnmounted(() => {
     stroke-width: 2.4;
 }
 
-/* Ikon tombol Tambah perjalanan & Kelola */
 .btn-primary .ico {
     width: 20px !important;
     height: 20px !important;
     stroke-width: 3;
 }
-
 .btn-manage .ico {
     width: 18px !important;
     height: 18px !important;
     color: #7c3aed;
 }
-
 .btn-manage {
     border-color: #c4b5fd;
     color: #6d28d9;
     background: #f5f3ff;
 }
-
 .btn-manage:hover {
     background: #ede9fe;
 }
 
-/* Ikon catatan bawah: kotak biru solid */
 .footer-note .ico {
     width: 30px !important;
     height: 30px !important;
@@ -4402,7 +4079,6 @@ onUnmounted(() => {
     box-sizing: border-box;
     stroke-width: 2.4;
 }
-
 .footer-note {
     font-size: 0.86rem !important;
     color: #1e3a8a !important;
@@ -4415,31 +4091,26 @@ onUnmounted(() => {
     gap: 4px;
 }
 
-/* ===== TATA LETAK & UKURAN SAMA DENGAN REKAP SERVIS ===== */
+/* ===== TATA LETAK & UKURAN ===== */
 .main-card {
     padding: 24px;
     border-radius: 14px;
     gap: 0;
 }
-
 .card-top {
     padding: 0;
     border-bottom: none;
     margin-bottom: 20px;
 }
-
 .title-row h2 {
     font-size: 1.45rem;
 }
-
 .filter-bar {
     gap: 16px;
 }
-
 .filter-year label {
     font-size: 0.8rem;
 }
-
 .month-chips {
     gap: 6px;
     padding: 0;
@@ -4447,13 +4118,11 @@ onUnmounted(() => {
     border: none;
     border-radius: 0;
 }
-
 .month-chip {
     padding: 8px 12px;
     border-radius: 10px;
     font-size: 0.82rem;
 }
-
 .filter-info {
     margin: 12px 0 14px;
     min-height: 38px;
@@ -4461,57 +4130,48 @@ onUnmounted(() => {
     align-items: center;
     font-size: 0.82rem;
 }
-
 .table-wrapper {
     border-radius: 10px;
     margin-bottom: 4px;
 }
-
 .table-title {
     padding: 13px 20px;
     font-size: 0.88rem;
 }
-
 .history-table {
     min-width: 1500px;
 }
-
 .history-table thead th {
     padding: 13px 20px;
     font-size: 0.78rem;
 }
-
 .history-table td {
     padding: 14px 20px;
     font-size: 0.88rem;
 }
-
 .history-table tfoot td {
     padding: 14px 20px;
     font-size: 0.88rem;
 }
-
 .btn-primary,
 .btn-secondary {
     padding: 10px 18px;
     font-size: 0.9rem;
     border-radius: 10px;
 }
-
 .btn-edit-sm,
 .btn-delete-sm,
 .btn-plain-sm {
     padding: 6px 12px;
     font-size: 0.8rem;
 }
-
 .footer-note {
     margin-top: 16px;
     padding: 12px 18px;
     border-radius: 10px;
 }
 
-/* ===== UKURAN TABEL & AREA FILTER SAMA PERSIS (SERVIS & HISTORY) ===== */
+/* ===== UKURAN TABEL & AREA FILTER ===== */
 .table-title {
     height: 67px;
     box-sizing: border-box;
@@ -4520,39 +4180,31 @@ onUnmounted(() => {
     display: flex;
     align-items: center;
 }
-
 .table-responsive {
     min-height: 256px;
 }
-
 .history-table thead tr {
     height: 52px;
 }
-
 .history-table thead th {
     height: 52px;
     box-sizing: border-box;
     vertical-align: middle;
 }
-
 .history-table tbody tr {
     height: 72px;
 }
-
 .history-table tbody td {
     vertical-align: middle;
 }
-
 .history-table tfoot tr {
     height: 60px;
 }
-
 .history-table tfoot td {
     height: 60px;
     box-sizing: border-box;
     vertical-align: middle;
 }
-
 .filter-info {
     height: 38px;
     line-height: 38px;
@@ -4562,13 +4214,6 @@ onUnmounted(() => {
     text-overflow: ellipsis;
     min-width: 0;
 }
-
-.filter-sub {
-    height: 38px;
-    margin: -6px 0 0;
-    align-items: center;
-}
-
 .history-table tbody td.cell-desc {
     white-space: nowrap !important;
     min-width: 0;
@@ -4576,7 +4221,7 @@ onUnmounted(() => {
     line-height: normal;
 }
 
-/* ===== POSISI VERTIKAL TABEL SAMA PERSIS (SERVIS & HISTORY) ===== */
+/* ===== POSISI VERTIKAL ===== */
 .main-card > .card-top {
     height: 86px;
     box-sizing: border-box;
@@ -4584,41 +4229,33 @@ onUnmounted(() => {
     padding-bottom: 18px;
     align-items: flex-start;
 }
-
 .main-card > .filter-bar {
     height: 111px;
     box-sizing: border-box;
     margin: 18px 0 0;
 }
-
-.main-card > .filter-info,
-.main-card > .filter-sub {
+.main-card > .filter-info {
     margin: 12px 0 0;
 }
-
 .main-card > .table-wrapper {
     margin: 18px 0 0;
 }
-
 .main-card > .footer-note {
     margin: 18px 0 0;
 }
-
 .filter-info strong {
     margin: 0 0.25em;
 }
 
-/* ===== TIPOGRAFI & UKURAN ELEMEN FILTER SAMA PERSIS (SERVIS & HISTORY) ===== */
+/* ===== TIPOGRAFI & UKURAN ELEMEN FILTER ===== */
 .title-row {
     min-height: 38px;
 }
-
 .title-row h2 {
     font-size: 1.35rem;
     line-height: 1.2;
     margin: 0;
 }
-
 .badge-blue {
     height: 34px;
     box-sizing: border-box;
@@ -4626,48 +4263,41 @@ onUnmounted(() => {
     line-height: 1;
     padding: 0 14px 0 6px;
 }
-
 .subtitle {
     font-size: 0.9rem;
     line-height: 1.5;
     margin: 0;
 }
-
 .btn-primary {
     height: 42px;
     box-sizing: border-box;
     font-size: 0.88rem;
     line-height: 1;
 }
-
 .filter-year label {
     font-size: 0.78rem;
     line-height: 16px;
     height: 16px;
     margin: 0 0 6px;
 }
-
 .filter-year select {
     height: 40px;
     box-sizing: border-box;
     font-size: 0.9rem;
     padding: 0 12px;
 }
-
 .btn-manage {
     height: 40px;
     box-sizing: border-box;
     font-size: 0.8rem;
     line-height: 1;
 }
-
 .month-chips {
     height: 46px;
     box-sizing: border-box;
     align-items: center;
     padding: 4px;
 }
-
 .month-chip {
     height: 36px;
     box-sizing: border-box;
@@ -4676,100 +4306,25 @@ onUnmounted(() => {
     line-height: 1;
     border-radius: 9px;
 }
-
 .filter-info {
     font-size: 0.82rem;
     line-height: 38px;
 }
 
-.main-card > .filter-sub .filter-info {
-    font-size: 0.82rem;
-    line-height: 38px;
-}
-
-.row-search {
-    height: 38px;
-    box-sizing: border-box;
-    font-size: 0.85rem;
-}
-
-/* ===== KHUSUS REKAP SERVIS (SELAIN ITU SAMA PERSIS DENGAN HISTORY MOBIL) ===== */
-
-/* Baris filter: sama posisi & ukuran dengan baris informasi di History */
-.filter-sub {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 14px;
-}
-
-.filter-sub .filter-info {
-    margin: 0;
-    flex: 1;
-    min-width: 0;
-}
-
-/* Kotak pencarian di dalam tabel (menggantikan posisi baris info, tinggi sama 38px) */
-.row-search {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 280px;
-    max-width: 100%;
-    height: 38px;
-    box-sizing: border-box;
-    padding: 0 10px;
-    background: #fff;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    color: var(--brand);
-    transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease;
-}
-
-.row-search:hover {
-    border-color: #93c5fd;
-}
-
-.row-search:focus-within {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
-}
-
-.row-search input {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    outline: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 0.85rem;
-    color: var(--ink);
-    height: 100%;
-}
-
-.row-search input::placeholder {
-    color: #94a3b8;
-}
-
-/* Kartu ringkasan servis: 3 = jasa (oranye), 4 = total (merah) */
+/* ===== KARTU RINGKASAN SERVIS: 3 = jasa (oranye), 4 = total (merah) ===== */
 .stats-grid .stat-card.stat-jasa {
     background: #d97706;
     border-color: #d97706;
     border-left-color: #b45309;
     box-shadow: 0 8px 24px -12px rgba(217, 119, 6, 0.6);
 }
-
 .stats-grid .stat-card.stat-jasa .stat-label,
 .stats-grid .stat-card.stat-jasa .stat-value {
     color: #fff;
 }
-
 .stats-grid .stat-card.stat-jasa .stat-label {
     color: rgba(255, 255, 255, 0.9);
 }
-
 .stats-grid .stat-card.stat-jasa .card-ico {
     background: #ffffff !important;
     color: #b45309 !important;
@@ -4781,80 +4336,54 @@ onUnmounted(() => {
     border-left-color: #b91c1c;
     box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
 }
-
 .stats-grid .stat-card.stat-green .card-ico {
     background: #ffffff !important;
     color: #dc2626 !important;
 }
 
-/* Judul kolom servis */
+/* Judul kolom: 7 harga barang, 8 tarif jasa, 9 total, 10 keterangan */
 .history-table thead th:nth-child(7) {
     color: #1d4ed8 !important;
 }
-
-/* Harga barang */
 .history-table thead th:nth-child(8) {
     color: #b45309 !important;
 }
-
-/* Tarif jasa */
 .history-table thead th:nth-child(9) {
     color: #dc2626 !important;
 }
-
-/* Total biaya */
-.history-table thead th:nth-child(10),
-.history-table thead th:nth-child(12) {
+.history-table thead th:nth-child(10) {
     color: #1e3a8a !important;
 }
 
-/* Isi kolom servis */
+/* Isi kolom */
 .history-table tbody td.text-orange,
 .history-table tfoot td.text-orange {
     color: #b45309 !important;
     font-weight: 800;
 }
-
 .history-table tbody td.text-green,
 .history-table tfoot td.text-green {
     color: #dc2626 !important;
     font-weight: 800;
 }
-
 .history-table tbody td:nth-child(7) {
     color: #1d4ed8 !important;
     font-weight: 800;
 }
-
 .history-table tbody td:nth-child(5) {
     font-weight: 700;
 }
-
 .history-table tbody td:nth-child(6) {
     font-weight: 800;
     color: var(--ink);
 }
 
-.history-table tfoot td:nth-child(8) {
-    color: #b45309 !important;
-}
-
-.history-table tfoot td:nth-child(9) {
-    color: #dc2626 !important;
-}
-
-.history-table tfoot td:nth-child(10),
-.history-table tfoot td:nth-child(12) {
-    color: #1e3a8a !important;
-}
-
-/* ===== PENCARIAN DI JUDUL TABEL (KANAN ATAS, SEBELAH JUMLAH DATA) ===== */
+/* ===== PENCARIAN DI JUDUL TABEL ===== */
 .table-title-right {
     display: flex;
     align-items: center;
     gap: 10px;
 }
-
 .table-title .row-search {
     display: flex;
     align-items: center;
@@ -4872,20 +4401,16 @@ onUnmounted(() => {
         border-color 0.15s ease,
         box-shadow 0.15s ease;
 }
-
 .table-title .row-search:hover {
     border-color: #93c5fd;
 }
-
 .table-title .row-search:focus-within {
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
-
 .table-title .row-search .ico {
     color: var(--brand);
 }
-
 .table-title .row-search input {
     flex: 1;
     min-width: 0;
@@ -4898,16 +4423,14 @@ onUnmounted(() => {
     color: var(--ink);
     height: 100%;
 }
-
 .table-title .row-search input::placeholder {
     color: #94a3b8;
 }
 
-/* ===== PENCARIAN HEADER: HASIL ARMADA + DATA SERVIS (SEMUA ARMADA) ===== */
+/* ===== PENCARIAN HEADER: ARMADA + DATA SERVIS ===== */
 .search-results {
     max-height: 440px;
 }
-
 .search-group-title {
     font-size: 0.7rem;
     font-weight: 800;
@@ -4916,11 +4439,9 @@ onUnmounted(() => {
     color: var(--brand-dark);
     padding: 8px 10px 4px;
 }
-
 .search-item-rekam {
     align-items: center;
 }
-
 .search-avatar-rekam {
     width: 46px;
     height: 34px;
@@ -4929,36 +4450,23 @@ onUnmounted(() => {
     background: #dbeafe;
     color: var(--brand-deep);
 }
-
 .search-item-rekam .search-name {
     font-size: 0.85rem;
 }
-
 .search-item-rekam .search-meta {
     font-size: 0.74rem;
 }
 
 /* =====================================================================
-   ===== TAMBAHAN: WARNA GRADASI (hanya tampilan, logika tidak diubah) =====
-   Blok ini sengaja ditaruh paling bawah agar menimpa gaya sebelumnya.
-   Kartu servis: 1 biru muda, 2 biru tua, 3 oranye (jasa), 4 merah (total).
+   ===== WARNA GRADASI + ANIMASI TIMBUL (hanya tampilan) =====
+   Urutan blok dipertahankan agar hasil cascade tidak berubah.
    ===================================================================== */
-
-/* ----- Latar halaman: gradasi lembut dengan cahaya biru/ungu di sudut ----- */
-/* =====================================================================
-   ===== ANIMASI TIMBUL SAAT KURSOR MENDEKAT (hanya tampilan) =====
-   Tempel blok ini PALING BAWAH di dalam <style scoped>, setelah blok
-   "TAMBAHAN: WARNA GRADASI", agar menimpa gaya hover sebelumnya.
-   Tidak ada perubahan pada logika / struktur HTML.
-   ===================================================================== */
-
-/* Kurva gerak: sedikit memantul supaya terasa "timbul" */
 .page-container {
     --pop-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
     --pop-dur: 0.28s;
 }
 
-/* ----- 1. Kartu ringkasan (4 kotak atas) ----- */
+/* 1. Kartu ringkasan */
 .stats-grid .stat-card {
     transition:
         transform var(--pop-dur) var(--pop-ease),
@@ -4967,50 +4475,39 @@ onUnmounted(() => {
     will-change: transform;
     cursor: default;
 }
-
 .stats-grid .stat-card:hover {
     transform: translateY(-8px) scale(1.035);
     filter: saturate(1.08) brightness(1.03);
     z-index: 5;
 }
-
 .stats-grid .stat-card:nth-child(1):hover {
     box-shadow: 0 22px 36px -14px rgba(37, 99, 235, 0.65);
 }
-
 .stats-grid .stat-card:nth-child(2):hover {
     box-shadow: 0 24px 40px -14px rgba(29, 78, 216, 0.85);
 }
-
 .stats-grid .stat-card.stat-jasa:hover {
     box-shadow: 0 24px 40px -14px rgba(217, 119, 6, 0.85);
 }
-
 .stats-grid .stat-card.stat-green:hover {
     box-shadow: 0 24px 40px -14px rgba(220, 38, 38, 0.85);
 }
-
-/* Ikon pada kartu ikut membesar & sedikit miring */
 .stats-grid .stat-card .card-ico {
     transition: transform var(--pop-dur) var(--pop-ease);
 }
-
 .stats-grid .stat-card:hover .card-ico {
     transform: scale(1.14) rotate(-6deg);
 }
-
-/* Kilau di sudut kartu membesar saat hover */
 .stats-grid .stat-card::after {
     transition:
         transform 0.4s ease,
         opacity 0.3s ease;
 }
-
 .stats-grid .stat-card:hover::after {
     transform: scale(1.5);
 }
 
-/* ----- 2. Tombol-tombol ----- */
+/* 2. Tombol */
 .btn-primary,
 .btn-secondary,
 .btn-manage,
@@ -5023,38 +4520,30 @@ onUnmounted(() => {
         background 0.2s ease,
         background-position 0.3s ease;
 }
-
 .btn-primary:hover:not(:disabled) {
     transform: translateY(-3px) scale(1.04);
     box-shadow: 0 16px 26px -10px rgba(79, 70, 229, 0.85);
 }
-
 .btn-secondary:hover {
     transform: translateY(-2px) scale(1.03);
     box-shadow: 0 10px 18px -10px rgba(15, 23, 42, 0.35);
 }
-
 .btn-manage:hover {
     transform: translateY(-2px) scale(1.05);
     box-shadow: 0 10px 18px -8px rgba(124, 58, 237, 0.5);
 }
-
 .btn-edit-sm:hover {
     transform: translateY(-2px) scale(1.08);
     box-shadow: 0 8px 14px -6px rgba(37, 99, 235, 0.55);
 }
-
 .btn-delete-sm:hover {
     transform: translateY(-2px) scale(1.08);
     box-shadow: 0 8px 14px -6px rgba(220, 38, 38, 0.5);
 }
-
 .btn-plain-sm:hover {
     transform: translateY(-2px) scale(1.06);
     box-shadow: 0 8px 14px -6px rgba(15, 23, 42, 0.3);
 }
-
-/* Efek ditekan */
 .btn-primary:active:not(:disabled),
 .btn-secondary:active,
 .btn-manage:active,
@@ -5065,7 +4554,7 @@ onUnmounted(() => {
     transition-duration: 0.08s;
 }
 
-/* ----- 3. Chip bulan (filter periode) ----- */
+/* 3. Chip bulan */
 .month-chip {
     transition:
         transform var(--pop-dur) var(--pop-ease),
@@ -5073,44 +4562,39 @@ onUnmounted(() => {
         background 0.2s ease,
         border-color 0.2s ease;
 }
-
 .month-chip:hover {
     transform: translateY(-3px) scale(1.07);
     box-shadow: 0 10px 16px -8px rgba(79, 70, 229, 0.55);
     position: relative;
     z-index: 2;
 }
-
 .month-chip.active:hover {
     box-shadow: 0 12px 20px -8px rgba(79, 70, 229, 0.85);
 }
-
 .month-chip:active {
     transform: scale(0.96);
     transition-duration: 0.08s;
 }
 
-/* ----- 4. Kotak filter periode & kartu catatan bawah ----- */
+/* 4. Filter & catatan bawah */
 .filter-bar,
 .footer-note {
     transition:
         transform var(--pop-dur) var(--pop-ease),
         box-shadow var(--pop-dur) ease;
 }
-
 .filter-bar:hover {
     transform: translateY(-3px);
     box-shadow:
         0 16px 26px -16px rgba(79, 70, 229, 0.55),
         inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-
 .footer-note:hover {
     transform: translateY(-3px);
     box-shadow: 0 14px 24px -14px rgba(79, 70, 229, 0.5);
 }
 
-/* ----- 5. Kotak pencarian (header & di judul tabel) ----- */
+/* 5. Kotak pencarian */
 .search-field,
 .table-title .row-search {
     transition:
@@ -5118,57 +4602,48 @@ onUnmounted(() => {
         box-shadow var(--pop-dur) ease,
         border-color 0.2s ease;
 }
-
 .search-field:hover {
     transform: translateY(-3px) scale(1.015);
     box-shadow: 0 16px 28px -12px rgba(37, 99, 235, 0.6);
 }
-
 .table-title .row-search:hover {
     transform: translateY(-2px) scale(1.03);
     box-shadow: 0 10px 18px -8px rgba(15, 23, 42, 0.35);
 }
-
 .search-field.is-focus {
     transform: translateY(-2px);
 }
-
-/* Item hasil pencarian */
 .search-item {
     transition:
         transform 0.2s var(--pop-ease),
         background 0.2s ease,
         box-shadow 0.2s ease;
 }
-
 .search-item:hover {
     transform: translateX(4px) scale(1.01);
     background: linear-gradient(90deg, #eaf2ff 0%, #f1ecff 100%);
     box-shadow: 0 8px 16px -10px rgba(79, 70, 229, 0.5);
 }
 
-/* ----- 6. Kartu utama & pembungkus tabel ----- */
+/* 6. Kartu utama & tabel */
 .main-card {
     transition: box-shadow 0.3s ease;
 }
-
 .main-card:hover {
     box-shadow:
         0 2px 4px rgba(15, 23, 42, 0.04),
         0 30px 60px -28px rgba(37, 99, 235, 0.55);
 }
-
 .table-wrapper {
     transition:
         box-shadow 0.3s ease,
         border-color 0.3s ease;
 }
-
 .table-wrapper:hover {
     box-shadow: 0 22px 44px -22px rgba(79, 70, 229, 0.7);
 }
 
-/* ----- 7. Baris tabel: timbul saat kursor di atasnya ----- */
+/* 7. Baris tabel */
 .history-table tbody tr {
     position: relative;
     transition:
@@ -5176,14 +4651,11 @@ onUnmounted(() => {
         box-shadow var(--pop-dur) ease,
         background 0.2s ease;
 }
-
 .history-table tbody tr:hover {
     transform: translateY(-3px) scale(1.006);
     box-shadow: 0 12px 22px -10px rgba(79, 70, 229, 0.55);
     z-index: 3;
 }
-
-/* Badge nopol & chip di dalam baris ikut menonjol */
 .badge-nopol,
 .chip {
     display: inline-block;
@@ -5191,49 +4663,42 @@ onUnmounted(() => {
         transform var(--pop-dur) var(--pop-ease),
         box-shadow 0.2s ease;
 }
-
 .history-table tbody tr:hover .badge-nopol,
 .history-table tbody tr:hover .chip {
     transform: scale(1.1);
     box-shadow: 0 6px 12px -6px rgba(79, 70, 229, 0.6);
 }
 
-/* ----- 8. Form di dalam modal ----- */
+/* 8. Form di modal */
 .form-section {
     transition:
         transform var(--pop-dur) var(--pop-ease),
         box-shadow var(--pop-dur) ease;
 }
-
 .form-section:hover {
     transform: translateY(-3px);
     box-shadow: 0 16px 28px -16px rgba(37, 99, 235, 0.6);
 }
-
 .result-card {
     transition:
         transform var(--pop-dur) var(--pop-ease),
         box-shadow var(--pop-dur) ease;
 }
-
 .result-card:hover {
     transform: translateY(-3px) scale(1.01);
     box-shadow: 0 14px 24px -12px rgba(217, 119, 6, 0.55);
 }
-
 .kelola-item {
     transition:
         transform 0.2s var(--pop-ease),
         background 0.2s ease,
         box-shadow 0.2s ease;
 }
-
 .kelola-item:hover {
     transform: translateX(3px);
     box-shadow: 0 6px 12px -8px rgba(79, 70, 229, 0.5);
 }
 
-/* ----- Hormati pengguna yang mematikan animasi ----- */
 @media (prefers-reduced-motion: reduce) {
     .stats-grid .stat-card,
     .stats-grid .stat-card .card-ico,
@@ -5284,24 +4749,18 @@ onUnmounted(() => {
     }
 }
 
+/* Latar halaman final (menggantikan versi gradasi sebelumnya) */
 .page-container {
-    background-color: #f1f6ff;
-    background-image:
-        radial-gradient(
-            900px 420px at 0% 0%,
-            rgba(59, 130, 246, 0.16),
-            transparent 60%
-        ),
-        radial-gradient(
-            800px 380px at 100% 0%,
-            rgba(124, 58, 237, 0.12),
-            transparent 60%
-        ),
-        linear-gradient(180deg, #f1f6ff 0%, #eaf1ff 55%, #f6f8ff 100%);
-    background-attachment: fixed;
+    background-color: #e0edff !important;
+    background-image: linear-gradient(
+        180deg,
+        #e0edff 0%,
+        #d4e6ff 100%
+    ) !important;
+    background-attachment: fixed !important;
 }
 
-/* ----- Judul halaman: teks gradasi ----- */
+/* Judul halaman: teks gradasi */
 .header-text h1 {
     background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 55%, #7c3aed 100%);
     -webkit-background-clip: text;
@@ -5311,56 +4770,48 @@ onUnmounted(() => {
     display: inline-block;
 }
 
-/* ----- Kolom pencarian header ----- */
+/* Kolom pencarian header */
 .search-field {
     background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 100%);
     border-color: #bfdbfe;
     box-shadow: 0 6px 18px -10px rgba(37, 99, 235, 0.45);
 }
-
 .search-ico {
     color: #4f46e5;
 }
-
 .search-kbd {
     background: linear-gradient(180deg, #ffffff, #e8f0ff);
     border-color: #bfdbfe;
     color: #1e40af;
 }
-
 .search-avatar {
     background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
     box-shadow: 0 3px 8px -3px rgba(79, 70, 229, 0.6);
 }
-
 .search-avatar-rekam {
     background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
     color: #1e3a8a;
 }
-
 .search-item.active {
     background: linear-gradient(90deg, #eaf2ff 0%, #f1ecff 100%);
 }
-
 .search-group-title {
     background: linear-gradient(90deg, #1d4ed8, #7c3aed);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
 }
-
 .search-results {
     border-color: #bfdbfe;
     box-shadow: 0 22px 46px -14px rgba(37, 99, 235, 0.35);
 }
-
 .search-item mark,
 .search-results mark {
     background: linear-gradient(90deg, #fde68a, #fcd34d);
     color: #78350f;
 }
 
-/* ----- Kartu ringkasan: gradasi diagonal + kilau halus ----- */
+/* Kartu ringkasan: gradasi diagonal + kilau halus */
 .stats-grid .stat-card {
     position: relative;
     overflow: hidden;
@@ -5368,7 +4819,6 @@ onUnmounted(() => {
         transform 0.2s ease,
         box-shadow 0.2s ease;
 }
-
 .stats-grid .stat-card::after {
     content: "";
     position: absolute;
@@ -5384,60 +4834,49 @@ onUnmounted(() => {
     );
     pointer-events: none;
 }
-
 .stats-grid .stat-card:hover {
     transform: translateY(-3px);
 }
 
-/* 1. Jumlah servis = biru muda */
 .stats-grid .stat-card:nth-child(1) {
     background: linear-gradient(135deg, #e0ecff 0%, #c7dbff 55%, #b4cdff 100%);
     border-color: #93c5fd;
     border-left-color: #2563eb;
     box-shadow: 0 10px 26px -14px rgba(37, 99, 235, 0.55);
 }
-
 .stats-grid .stat-card:nth-child(1) .stat-label {
     color: #1e40af;
 }
-
 .stats-grid .stat-card:nth-child(1) .stat-value {
     color: #1e3a8a;
 }
-
 .stats-grid .stat-card:nth-child(1) .card-ico {
     background: linear-gradient(135deg, #2563eb, #1e40af) !important;
 }
 
-/* 2. Total harga barang = biru tua */
 .stats-grid .stat-card:nth-child(2) {
     background: linear-gradient(135deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
     border-color: #1d4ed8;
     border-left-color: #1e3a8a;
     box-shadow: 0 14px 30px -14px rgba(29, 78, 216, 0.75);
 }
-
-/* 3. Total tarif jasa = oranye */
 .stats-grid .stat-card.stat-jasa {
     background: linear-gradient(135deg, #b45309 0%, #d97706 55%, #fbbf24 100%);
     border-color: #d97706;
     border-left-color: #92400e;
     box-shadow: 0 14px 30px -14px rgba(217, 119, 6, 0.75);
 }
-
-/* 4. Total biaya servis = merah */
 .stats-grid .stat-card.stat-green {
     background: linear-gradient(135deg, #991b1b 0%, #dc2626 55%, #f97316 100%);
     border-color: #dc2626;
     border-left-color: #7f1d1d;
     box-shadow: 0 14px 30px -14px rgba(220, 38, 38, 0.75);
 }
-
 .stats-grid .stat-card .card-ico {
     box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.4);
 }
 
-/* ----- Kartu utama: garis aksen gradasi di atas ----- */
+/* Kartu utama: garis aksen gradasi di atas */
 .main-card {
     position: relative;
     background: linear-gradient(180deg, #ffffff 0%, #f3f8ff 60%, #eef4ff 100%);
@@ -5446,7 +4885,6 @@ onUnmounted(() => {
         0 2px 4px rgba(15, 23, 42, 0.04),
         0 22px 50px -26px rgba(37, 99, 235, 0.45);
 }
-
 .main-card::before {
     content: "";
     position: absolute;
@@ -5457,7 +4895,7 @@ onUnmounted(() => {
     background: linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #f59e0b 100%);
 }
 
-/* ----- Judul kartu & badge sopir tetap ----- */
+/* Judul kartu & badge sopir tetap */
 .title-row h2 {
     background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
     -webkit-background-clip: text;
@@ -5465,18 +4903,16 @@ onUnmounted(() => {
     -webkit-text-fill-color: transparent;
     color: transparent;
 }
-
 .badge-blue {
     background: linear-gradient(90deg, #dbeafe 0%, #e0e7ff 100%) !important;
     border-color: #a5b4fc !important;
     box-shadow: 0 4px 12px -6px rgba(79, 70, 229, 0.5);
 }
-
 .badge-blue .ico {
     background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
 }
 
-/* ----- Tombol utama: gradasi biru-ungu ----- */
+/* Tombol utama: gradasi biru-ungu */
 .btn-primary {
     background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
     background-size: 140% 100%;
@@ -5487,7 +4923,6 @@ onUnmounted(() => {
         box-shadow 0.2s ease,
         transform 0.15s ease;
 }
-
 .btn-primary:hover {
     background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
     background-size: 140% 100%;
@@ -5495,73 +4930,60 @@ onUnmounted(() => {
     box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.8);
     transform: translateY(-1px);
 }
-
 .btn-primary:disabled {
     opacity: 0.65;
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
 }
-
 .btn-secondary {
     background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
 }
-
 .btn-secondary:hover {
     background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
 }
-
 .btn-manage {
     background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
 }
-
 .btn-manage:hover {
     background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
 }
 
-/* ----- Filter periode ----- */
+/* Filter periode */
 .filter-bar {
     background: linear-gradient(135deg, #e6f0ff 0%, #eae8ff 100%);
     border-color: #a5b4fc;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-
 .filter-year label {
     color: #3730a3;
 }
-
 .month-chip {
     background: linear-gradient(180deg, #ffffff 0%, #eef4ff 100%);
 }
-
 .month-chip:hover {
     background: linear-gradient(180deg, #eaf2ff 0%, #dbeafe 100%);
 }
-
 .month-chip.active {
     background: linear-gradient(135deg, #2563eb 0%, #4f46e5 60%, #7c3aed 100%);
     border-color: #4f46e5;
     box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.7);
 }
-
 .month-chip.empty {
     background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
 }
-
 .chip-count {
     background: linear-gradient(135deg, #dbeafe, #e0e7ff);
 }
-
 .month-chip.active .chip-count {
     background: rgba(255, 255, 255, 0.28);
 }
 
-/* ----- Judul tabel ----- */
+/* Judul tabel */
 .table-wrapper {
     border-color: #6366f1;
     box-shadow: 0 14px 34px -20px rgba(79, 70, 229, 0.55);
 }
-
 .table-title {
     background: linear-gradient(
         90deg,
@@ -5571,114 +4993,99 @@ onUnmounted(() => {
         #7c3aed 100%
     );
 }
-
 .table-title .row-search {
     border-color: rgba(255, 255, 255, 0.6);
     background: rgba(255, 255, 255, 0.96);
 }
-
 .table-count {
     background: rgba(255, 255, 255, 0.18);
     border-color: rgba(255, 255, 255, 0.45);
     color: #ffffff;
 }
 
-/* ----- Header kolom tabel ----- */
+/* Header kolom tabel */
 .history-table thead th {
     background: linear-gradient(180deg, #e6efff 0%, #cfe0ff 100%);
     border-bottom: 2px solid #6366f1;
 }
-
 .history-table thead th.sticky-col {
     background: linear-gradient(180deg, #e6efff 0%, #cfe0ff 100%);
 }
 
-/* ----- Zebra baris dengan gradasi tipis ----- */
+/* Zebra baris */
 .history-table tbody tr {
     background: linear-gradient(90deg, #ffffff 0%, #fafcff 100%) !important;
 }
-
 .history-table tbody tr:nth-child(even) {
     background: linear-gradient(90deg, #f3f8ff 0%, #eef0ff 100%) !important;
 }
-
 .history-table tbody tr:hover {
     background: linear-gradient(90deg, #e4efff 0%, #e8e6ff 100%) !important;
 }
-
 .history-table tbody td.sticky-col {
     background: #ffffff !important;
 }
-
 .history-table tbody tr:nth-child(even) td.sticky-col {
     background: #f3f8ff !important;
 }
-
 .history-table tbody tr:hover td.sticky-col {
     background: #e4efff !important;
 }
 
-/* ----- Isi kolom ----- */
+/* Isi kolom */
 .badge-nopol {
     background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
     border-color: #a5b4fc;
     color: #1e3a8a;
     box-shadow: 0 2px 6px -3px rgba(79, 70, 229, 0.5);
 }
-
 .chip {
     background: linear-gradient(135deg, #ccfbf1 0%, #a7f3d0 100%);
     border-color: #6ee7b7;
     color: #065f46;
 }
-
 .chip-aktif {
     background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
     border-color: #a5b4fc;
     color: #3730a3;
 }
 
-/* ----- Tombol aksi di tabel ----- */
+/* Tombol aksi */
 .btn-edit-sm {
     background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
     color: #1e40af;
 }
-
 .btn-edit-sm:hover {
     background: linear-gradient(135deg, #bfdbfe 0%, #a5b4fc 100%);
 }
-
 .btn-delete-sm {
     background: linear-gradient(135deg, #fee2e2 0%, #fecdd3 100%);
     color: #b91c1c;
 }
-
 .btn-delete-sm:hover {
     background: linear-gradient(135deg, #fecaca 0%, #fda4af 100%);
 }
-
 .btn-plain-sm {
     background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
 }
 
-/* ----- Baris total ----- */
+/* Baris total */
 .history-table tfoot td {
     background: linear-gradient(180deg, #dbe7ff 0%, #c7d6ff 100%) !important;
     border-top: 2px solid #6366f1;
 }
 
-/* ----- Catatan bawah ----- */
+/* Catatan bawah */
 .footer-note {
     background: linear-gradient(90deg, #e0edff 0%, #ebe7ff 100%);
     border-color: #a5b4fc;
 }
-
 .footer-note .ico {
     background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
     box-shadow: 0 4px 10px -3px rgba(79, 70, 229, 0.6);
 }
 
-/* ----- Modal ----- */
+/* Modal */
 .modal-overlay {
     background:
         radial-gradient(
@@ -5688,146 +5095,109 @@ onUnmounted(() => {
         ),
         rgba(15, 23, 42, 0.55);
 }
-
 .modal-content {
     border: 1px solid #c7d2fe;
 }
-
 .modal-header {
     background: linear-gradient(120deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
     border-bottom: none;
 }
-
 .modal-header h3 {
     color: #ffffff;
 }
-
 .modal-header .modal-sub {
     color: rgba(255, 255, 255, 0.82);
 }
-
 .modal-header .close-btn {
     color: rgba(255, 255, 255, 0.9);
 }
-
 .modal-header .close-btn:hover {
     background: rgba(255, 255, 255, 0.2);
     color: #ffffff;
 }
-
 .modal-icon {
     background: linear-gradient(135deg, #ffffff 0%, #e0e7ff 100%);
     color: #4f46e5;
     box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.5);
 }
-
 .modal-body {
     background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
 }
-
 .form-section {
     background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
     border-color: #c7d9f7;
     box-shadow: 0 8px 20px -16px rgba(37, 99, 235, 0.5);
 }
-
 .section-ico {
     background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
     color: #ffffff;
     border-color: transparent;
     box-shadow: 0 5px 12px -4px rgba(79, 70, 229, 0.6);
 }
-
 .section-title {
     color: #1e3a8a;
 }
-
-.rp-text,
-.suffix-text {
+.rp-text {
     background: linear-gradient(180deg, #f1f6ff 0%, #e2ebff 100%);
     color: #1e3a8a;
 }
-
-.has-error .rp-text,
-.has-error .suffix-text {
+.has-error .rp-text {
     background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
     color: #be123c;
 }
 
-/* Kartu total biaya servis di formulir */
 .result-card {
     background: linear-gradient(135deg, #fff4e0 0%, #ffe9d6 100%);
     border-color: #fdba74;
 }
-
 .result-card .result-label {
     color: #9a3412;
 }
-
 .result-card .input-readonly {
     color: #b91c1c !important;
 }
-
 .modal-actions {
     background: linear-gradient(180deg, #ffffff 0%, #f1f6ff 100%);
     border-top-color: #c7d9f7;
 }
 
-/* ----- Kelola kategori & tahun ----- */
+/* Kelola kategori & tahun */
 .kelola-body {
     background: linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
 }
-
 .kelola-list {
     border-color: #c7d9f7;
     background: #ffffff;
 }
-
 .kelola-item:hover {
     background: linear-gradient(90deg, #f1f6ff 0%, #f0ecff 100%);
 }
 
-/* ----- Pop up data belum lengkap ----- */
+/* Pop up data belum lengkap */
 .alert-icon {
     background: linear-gradient(135deg, #fecdd3 0%, #fda4af 100%);
     color: #be123c;
     border-color: #fda4af;
     box-shadow: 0 8px 18px -8px rgba(225, 29, 72, 0.6);
 }
-
 .alert-list {
     background: linear-gradient(180deg, #fff8f9 0%, #ffeef0 100%);
 }
-
 .alert-list li::before {
     background: linear-gradient(135deg, #f43f5e, #f97316);
 }
-
 .alert-body {
     background: linear-gradient(180deg, #fff7f8 0%, #ffffff 60%);
 }
 
-/* ----- Sorotan baris baru disimpan ----- */
-@keyframes flash-row {
-    from {
-        background-color: #c7d2fe;
-    }
-
-    to {
-        background-color: transparent;
-    }
-}
-
-/* ----- Scrollbar tabel ----- */
+/* Scrollbar tabel */
 .table-responsive::-webkit-scrollbar-track {
     background: #e8f0ff;
 }
-
 .table-responsive::-webkit-scrollbar-thumb {
     background: linear-gradient(90deg, #60a5fa, #818cf8);
     border-radius: 8px;
 }
-
 .table-responsive::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(90deg, #3b82f6, #6366f1);
 }
@@ -5837,91 +5207,63 @@ onUnmounted(() => {
     .btn-primary {
         transition: none;
     }
-
     .stats-grid .stat-card:hover,
     .btn-primary:hover {
         transform: none;
     }
 }
 
-/* =====================================================================
-   ===== HAPUS EFEK TIMBUL PADA MENU KELOLA PILIHAN TAHUN =====
-   ===================================================================== */
+/* ===== HAPUS EFEK TIMBUL: KELOLA PILIHAN TAHUN/KATEGORI ===== */
 .kelola-list {
     transition: none !important;
 }
-
 .kelola-list:hover {
     transform: none !important;
     box-shadow: none !important;
 }
-
 .kelola-item {
     transition: background 0.2s ease !important;
-    /* Biarkan transisi warna latar saja */
 }
-
 .kelola-item:hover {
     transform: none !important;
 }
 
-/* =====================================================================
-   ===== HAPUS EFEK TIMBUL PADA JENDELA TAMBAH/EDIT SERVIS =====
-   Hanya isi modal. Tombol "Tambah Servis" di halaman utama tidak disentuh.
-   ===================================================================== */
-
-/* Kotak section (Waktu dan Sopir, Detail Servis, Biaya, Catatan) */
+/* ===== HAPUS EFEK TIMBUL: ISI MODAL TAMBAH/EDIT ===== */
 .form-section {
     transition: none !important;
 }
-
 .form-section:hover {
     transform: none !important;
     box-shadow: 0 8px 20px -16px rgba(37, 99, 235, 0.5) !important;
-    /* bayangan awal */
     border-color: #c7d9f7 !important;
-    /* border awal */
 }
-
-/* Ikon section tidak membesar/miring lagi */
 .section-ico {
     transition: none !important;
 }
-
 .form-section:hover .section-ico {
     transform: none !important;
 }
-
-/* Kartu "Total Biaya Servis" */
 .result-card {
     transition: none !important;
 }
-
 .result-card:hover {
     transform: none !important;
     box-shadow: none !important;
 }
 
-/* =====================================================================
-   ===== MODAL KONFIRMASI HAPUS, TOAST, DAN ANIMASI HAPUS =====
-   ===================================================================== */
-
-/* ----- Modal konfirmasi ----- */
+/* ===== MODAL KONFIRMASI HAPUS, TOAST, DAN ANIMASI HAPUS ===== */
 .overlay-confirm {
     z-index: 1300;
     animation: overlay-fade 0.2s ease-out;
 }
-
 @keyframes overlay-fade {
     from {
         opacity: 0;
     }
-
     to {
         opacity: 1;
     }
 }
-
 .confirm-modal {
     width: 420px;
     max-width: 95vw;
@@ -5930,13 +5272,11 @@ onUnmounted(() => {
     background: #fff;
     animation: confirm-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
 @keyframes confirm-pop {
     from {
         opacity: 0;
         transform: translateY(16px) scale(0.94);
     }
-
     to {
         opacity: 1;
         transform: none;
@@ -5951,7 +5291,6 @@ onUnmounted(() => {
     background: #fff5f5;
     border-bottom: 1px solid #fecdd3;
 }
-
 .icon-confirm {
     width: 48px;
     height: 48px;
@@ -5965,25 +5304,20 @@ onUnmounted(() => {
     justify-content: center;
     animation: icon-goyang 0.7s ease 0.2s both;
 }
-
 .icon-confirm svg {
     width: 24px;
     height: 24px;
 }
-
 @keyframes icon-goyang {
     0% {
         transform: scale(1);
     }
-
     35% {
         transform: scale(1.18) rotate(-8deg);
     }
-
     65% {
         transform: scale(0.96) rotate(5deg);
     }
-
     100% {
         transform: none;
     }
@@ -5995,20 +5329,17 @@ onUnmounted(() => {
     font-weight: 800;
     color: #0f172a;
 }
-
 .sub-confirm {
     margin: 0;
     font-size: 0.85rem;
     color: #ef4444;
 }
-
 .body-confirm {
     padding: 32px 28px;
     text-align: center;
     border-bottom: 1px solid #e2e8f0;
     background: #fff;
 }
-
 .text-confirm {
     font-size: 0.95rem;
     color: #475569;
@@ -6016,7 +5347,6 @@ onUnmounted(() => {
     margin: 0;
     font-weight: 500;
 }
-
 .actions-confirm {
     padding: 18px 28px;
     display: flex;
@@ -6037,16 +5367,13 @@ onUnmounted(() => {
     font-size: 0.92rem;
     transition: background-color 0.15s ease;
 }
-
 .btn-cancel:hover {
     background-color: #f1f5f9;
 }
-
 .btn-cancel:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
 }
-
 .btn-danger {
     background-color: #ef4444;
     color: white;
@@ -6060,17 +5387,14 @@ onUnmounted(() => {
     box-shadow: 0 1px 2px rgba(239, 68, 68, 0.35);
     transition: background-color 0.15s ease;
 }
-
 .btn-danger:hover {
     background-color: #dc2626;
 }
-
 .btn-danger:focus-visible {
     outline: 2px solid #ef4444;
     outline-offset: 2px;
 }
 
-/* Label tahun di modal konfirmasi */
 .tahun-chip {
     display: inline-block;
     margin-bottom: 12px;
@@ -6102,15 +5426,12 @@ onUnmounted(() => {
     border-left: 5px solid;
     font-family: "Plus Jakarta Sans", sans-serif;
 }
-
 .custom-toast.success {
     border-left-color: #10b981;
 }
-
 .custom-toast.error {
     border-left-color: #ef4444;
 }
-
 .toast-icon {
     width: 28px;
     height: 28px;
@@ -6120,41 +5441,34 @@ onUnmounted(() => {
     justify-content: center;
     flex-shrink: 0;
 }
-
 .custom-toast.success .toast-icon {
     background: #d1fae5;
     color: #10b981;
 }
-
 .custom-toast.error .toast-icon {
     background: #fee2e2;
     color: #ef4444;
 }
-
 .toast-icon svg {
     width: 16px;
     height: 16px;
 }
-
 .toast-content {
     flex: 1;
     display: flex;
     flex-direction: column;
 }
-
 .toast-title {
     font-weight: 800;
     font-size: 0.9rem;
     color: #0f1c35;
     margin-bottom: 2px;
 }
-
 .toast-message {
     font-size: 0.82rem;
     color: #64748b;
     line-height: 1.4;
 }
-
 .toast-close {
     background: transparent;
     border: none;
@@ -6166,12 +5480,10 @@ onUnmounted(() => {
     align-items: center;
     transition: background 0.2s;
 }
-
 .toast-close:hover {
     background: #f1f5f9;
     color: #0f1c35;
 }
-
 .toast-close svg {
     width: 16px;
     height: 16px;
@@ -6181,12 +5493,10 @@ onUnmounted(() => {
 .toast-anim-leave-active {
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
-
 .toast-anim-enter-from {
     opacity: 0;
     transform: translateX(50px) scale(0.9);
 }
-
 .toast-anim-leave-to {
     opacity: 0;
     transform: translateY(-20px) scale(0.95);
@@ -6196,24 +5506,20 @@ onUnmounted(() => {
 .history-table tbody tr.row-removing {
     pointer-events: none;
 }
-
 .history-table tbody tr.row-removing td {
     animation: row-hapus 0.55s cubic-bezier(0.55, 0, 0.7, 0.2) forwards;
 }
-
 @keyframes row-hapus {
     0% {
         opacity: 1;
         transform: none;
         box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0);
     }
-
     35% {
         opacity: 1;
         transform: translateX(-6px);
         box-shadow: inset 0 0 0 999px rgba(244, 63, 94, 0.22);
     }
-
     100% {
         opacity: 0;
         transform: translateX(70px);
@@ -6221,16 +5527,14 @@ onUnmounted(() => {
     }
 }
 
-/* ----- Baris tahun di modal Kelola tahun: meluncur keluar lalu menciut ----- */
+/* ----- Baris di modal Kelola: meluncur keluar lalu menciut ----- */
 .kelola-item {
     overflow: hidden;
 }
-
 .kelola-item.item-removing {
     pointer-events: none;
     animation: item-hapus 0.5s ease forwards;
 }
-
 @keyframes item-hapus {
     0% {
         opacity: 1;
@@ -6238,14 +5542,12 @@ onUnmounted(() => {
         max-height: 64px;
         background: #fff;
     }
-
     40% {
         opacity: 0.6;
         transform: translateX(24px);
         max-height: 64px;
         background: #fee2e2;
     }
-
     100% {
         opacity: 0;
         transform: translateX(70px);
@@ -6257,7 +5559,6 @@ onUnmounted(() => {
     }
 }
 
-/* Hormati pengguna yang mematikan animasi */
 @media (prefers-reduced-motion: reduce) {
     .overlay-confirm,
     .confirm-modal,
@@ -6269,82 +5570,48 @@ onUnmounted(() => {
     }
 }
 
-/* =====================================================================
-   ===== HAPUS EFEK TIMBUL PADA FILTER BAR (Tahun & Bulan) =====
-   ===================================================================== */
+/* ===== HAPUS EFEK TIMBUL: FILTER BAR ===== */
 .filter-bar:hover {
     transform: none !important;
-    /* Menghapus efek naik ke atas */
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
-    /* Mengembalikan bayangan awal */
     border-color: #a5b4fc !important;
-    /* Mengembalikan warna border awal */
 }
 
-/* =====================================================================
-   ===== BORDER BIRU MUDA LEBIH TEGAS PADA KARTU UTAMA (HISTORY MOBIL) =====
-   ===================================================================== */
+/* ===== BORDER BIRU MUDA TEGAS PADA KARTU UTAMA ===== */
 .main-card {
-    /* Mengubah border menjadi biru muda yang lebih pekat dan tebal */
     border: 2px solid #60a5fa !important;
-    /* Menambahkan sedikit pendaran (glow) tipis di luar border agar terlihat tegas */
     box-shadow:
         0 0 0 1px #bfdbfe,
         0 2px 4px rgba(15, 23, 42, 0.04),
         0 22px 50px -26px rgba(37, 99, 235, 0.45) !important;
 }
-
-/* Opsional: Membuat border sedikit lebih gelap saat kursor mendekat */
 .main-card:hover {
     border-color: #3b82f6 !important;
 }
 
-/* =====================================================================
-   ===== LATAR BELAKANG BIRU MUDA LEBIH JELAS (TANPA GARIS TEPI) =====
-   ===================================================================== */
-.page-container {
-    /* Mengubah warna latar menjadi biru muda yang lebih solid dan jelas */
-    background-color: #e0edff !important;
-    background-image: linear-gradient(
-        180deg,
-        #e0edff 0%,
-        #d4e6ff 100%
-    ) !important;
-
-    /* Memastikan background menempel dengan benar */
-    background-attachment: fixed !important;
-}
-
-/* Tombol Edit - biru */
+/* ===== TOMBOL AKSI IKON (Edit biru, Hapus merah) ===== */
 .btn-icon.btn-edit-sm {
     background: #3b82f6 !important;
     background-image: none !important;
-    /* Menghapus gradasi pastel lama */
     color: #ffffff !important;
 }
-
 .btn-icon.btn-edit-sm:hover {
     background: #2563eb !important;
     background-image: none !important;
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(59, 130, 246, 0.4);
 }
-
-/* Tombol Hapus - merah */
 .btn-icon.btn-delete-sm {
     background: #ef4444 !important;
     background-image: none !important;
-    /* Menghapus gradasi pastel lama */
     color: #ffffff !important;
 }
-
 .btn-icon.btn-delete-sm:hover {
     background: #dc2626 !important;
     background-image: none !important;
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
 }
-
 .btn-icon:active {
     transform: translateY(0);
 }

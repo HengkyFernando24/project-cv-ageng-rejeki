@@ -932,35 +932,40 @@
             >
                 <div class="inv-shell">
                     <div class="inv-toolbar">
-    <div class="inv-period">
-        <label>Dari <input type="date" v-model="invoice.dari" /></label>
-        <label>Sampai <input type="date" v-model="invoice.sampai" /></label>
-        <button
-            type="button"
-            class="btn-secondary btn-semua"
-            @click="setSemuaPeriode"
-        >
-            Semua data
-        </button>
-    </div>
-    <div class="inv-tool-actions">
-        <button
-            type="button"
-            class="btn-primary btn-cetak"
-            :disabled="!invoiceItems.length"
-            @click="cetakInvoice"
-        >
-            Cetak & Simpan PDF
-        </button>
-        <button
-            type="button"
-            class="btn-secondary btn-tutup"
-            @click="isInvoiceOpen = false"
-        >
-            Tutup
-        </button>
-    </div>
-</div>
+                        <div class="inv-period">
+                            <label
+                                >Dari <input type="date" v-model="invoice.dari"
+                            /></label>
+                            <label
+                                >Sampai
+                                <input type="date" v-model="invoice.sampai"
+                            /></label>
+                            <button
+                                type="button"
+                                class="btn-secondary btn-semua"
+                                @click="setSemuaPeriode"
+                            >
+                                Semua data
+                            </button>
+                        </div>
+                        <div class="inv-tool-actions">
+                            <button
+                                type="button"
+                                class="btn-primary btn-cetak"
+                                :disabled="!invoiceItems.length"
+                                @click="cetakInvoice"
+                            >
+                                Cetak & Simpan PDF
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-secondary btn-tutup"
+                                @click="isInvoiceOpen = false"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                    </div>
                     <iframe
                         class="inv-frame"
                         :srcdoc="htmlInvoice"
@@ -1518,6 +1523,66 @@ const noInvoice = computed(
     () => `INV/UM/${(invoice.value.sampai || hariIni()).replaceAll("-", "")}`,
 );
 
+// Label periode untuk nama file, bulan selalu berupa huruf.
+// Contoh: "Oktober 2026", "Tahun 2026", "Agustus - Oktober 2026",
+// "01 Oktober 2026 sd 15 Oktober 2026", "Semua Waktu"
+const labelPeriodeFile = computed(() => {
+    const { dari, sampai } = invoice.value;
+    if (!dari && !sampai) return "Semua Waktu";
+
+    const parse = (s) => {
+        const [y, m, d] = s.split("-").map(Number);
+        return { y, m, d };
+    };
+    const hariTerakhir = (y, m) => new Date(y, m, 0).getDate();
+    const tglHuruf = (s) => {
+        const { y, m, d } = parse(s);
+        return `${pad(d)} ${NAMA_BULAN[m - 1]} ${y}`;
+    };
+
+    if (dari && sampai) {
+        const a = parse(dari);
+        const b = parse(sampai);
+
+        // Satu bulan penuh
+        if (
+            a.y === b.y &&
+            a.m === b.m &&
+            a.d === 1 &&
+            b.d === hariTerakhir(b.y, b.m)
+        ) {
+            return `${NAMA_BULAN[a.m - 1]} ${a.y}`;
+        }
+
+        // Setahun penuh
+        if (a.y === b.y && a.m === 1 && a.d === 1 && b.m === 12 && b.d === 31) {
+            return `Tahun ${a.y}`;
+        }
+
+        // Beberapa bulan penuh
+        if (a.d === 1 && b.d === hariTerakhir(b.y, b.m)) {
+            if (a.y === b.y) {
+                return `${NAMA_BULAN[a.m - 1]} - ${NAMA_BULAN[b.m - 1]} ${a.y}`;
+            }
+            return `${NAMA_BULAN[a.m - 1]} ${a.y} - ${NAMA_BULAN[b.m - 1]} ${b.y}`;
+        }
+
+        // Rentang bebas
+        return `${tglHuruf(dari)} sd ${tglHuruf(sampai)}`;
+    }
+
+    if (dari) return `Mulai ${tglHuruf(dari)}`;
+    return `Sampai ${tglHuruf(sampai)}`;
+});
+
+// Nama file bersih: "Invoice Uang Makan - Oktober 2026"
+const namaFileInvoice = computed(() =>
+    `Invoice Uang Makan - ${labelPeriodeFile.value}`
+        .replace(/[\\/:*?"<>|]/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+);
+
 const openInvoice = () => {
     const terbaru =
         uangMakans.value
@@ -1704,7 +1769,7 @@ th, td { border: 1px solid #000; padding: 3px 5px; text-align: center; vertical-
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Invoice ${esc(noInvoice.value)}</title>
+<title>${esc(namaFileInvoice.value)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1756,10 +1821,19 @@ th, td { border: 1px solid #000; padding: 3px 5px; text-align: center; vertical-
 };
 const htmlInvoice = computed(() => buatHtmlInvoice());
 
-// Cetak lewat iframe tersembunyi, sama seperti halaman lain
 const cetakInvoice = async () => {
     if (!invoiceItems.value.length)
         return tampilkanNotifikasi("Tidak ada data pada periode ini.", "error");
+
+    // Browser memakai judul halaman utama sebagai nama file saat "Simpan sebagai PDF"
+    const judulAsli = document.title;
+    document.title = namaFileInvoice.value;
+    const pulihkan = () => {
+        document.title = judulAsli;
+        window.removeEventListener("afterprint", pulihkan);
+    };
+    window.addEventListener("afterprint", pulihkan);
+    setTimeout(pulihkan, 30000);
 
     document.getElementById("print-frame-uang-makan")?.remove();
 

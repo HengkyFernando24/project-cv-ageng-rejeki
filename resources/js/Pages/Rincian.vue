@@ -11,6 +11,7 @@
             </div>
             <div class="header-actions">
                 <button
+                    type="button"
                     class="btn-secondary btn-refresh"
                     @click="muatData()"
                     :disabled="memuat"
@@ -31,6 +32,7 @@
                     Segarkan
                 </button>
                 <button
+                    type="button"
                     class="btn-secondary btn-excel"
                     @click="exportExcel"
                     :disabled="
@@ -53,7 +55,7 @@
                     </svg>
                     Export Excel
                 </button>
-                <button class="btn-primary" @click="cetak">
+                <button type="button" class="btn-primary" @click="cetak">
                     <svg
                         class="ico"
                         viewBox="0 0 24 24"
@@ -92,7 +94,7 @@
                     >
                         <option value="semua">Semua Armada</option>
                         <option
-                            v-for="a in daftarArmada"
+                            v-for="a in armadas"
                             :key="a.plat_nomor"
                             :value="norm(a.plat_nomor)"
                         >
@@ -169,9 +171,7 @@
                     </span>
                     <span class="stat-label">{{ k.label }}</span>
                 </div>
-                <strong class="stat-value" :class="k.warna">{{
-                    k.nilai
-                }}</strong>
+                <strong class="stat-value">{{ k.nilai }}</strong>
                 <span v-if="k.catatan" class="stat-sub">{{ k.catatan }}</span>
             </div>
         </section>
@@ -346,7 +346,7 @@
                                     {{ r.sumber_uang_jalan }}
                                 </td>
                                 <td class="font-bold text-green num">
-                                    {{ rupiah(r.pendapatan) }}
+                                    {{ rupiah(pendapatanTrip(r)) }}
                                 </td>
                                 <td>{{ r.keterangan || "-" }}</td>
                             </tr>
@@ -555,7 +555,7 @@
                                 Perbandingan Total
                             </div>
                             <svg
-                                class="vsvg vsvg-layar"
+                                class="vsvg"
                                 viewBox="0 0 420 190"
                                 role="img"
                                 aria-label="Perbandingan pendapatan, pengeluaran, dan keuntungan"
@@ -598,8 +598,11 @@
                                     :key="b.label"
                                     class="legend-item"
                                 >
-                                    <i class="legend-dot" :class="b.kelas"></i
-                                    >{{ b.label }}
+                                    <span
+                                        class="legend-dot"
+                                        :class="b.kelas"
+                                    ></span>
+                                    {{ b.label }}
                                 </span>
                             </div>
                         </div>
@@ -617,7 +620,9 @@
                                     v-if="w.bar !== undefined"
                                     class="rk-gauge"
                                 >
-                                    <i :style="{ width: w.bar + '%' }"></i>
+                                    <span
+                                        :style="{ width: w.bar + '%' }"
+                                    ></span>
                                 </div>
                                 <small>{{ w.ket }}</small>
                             </div>
@@ -947,17 +952,20 @@
                     <!-- D. Cara membaca warna -->
                     <div class="rk-catatan">
                         <span class="legend-item"
-                            ><i class="legend-dot c-pend"></i>Pendapatan</span
+                            ><span class="legend-dot c-pend"></span
+                            >Pendapatan</span
                         >
                         <span class="legend-item"
-                            ><i class="legend-dot c-servis"></i>Pengeluaran
-                            (servis)</span
+                            ><span class="legend-dot c-servis"></span
+                            >Pengeluaran (servis)</span
                         >
                         <span class="legend-item"
-                            ><i class="legend-dot c-bersih"></i>Untung</span
+                            ><span class="legend-dot c-bersih"></span
+                            >Untung</span
                         >
                         <span class="legend-item"
-                            ><i class="legend-dot c-bersih c-neg"></i>Rugi</span
+                            ><span class="legend-dot c-bersih c-neg"></span
+                            >Rugi</span
                         >
                         <span class="rk-catatan-teks"
                             >Untung tipis = biaya servis sudah lebih dari 25%
@@ -1012,8 +1020,14 @@ const memuat = ref(false);
 const galat = ref("");
 const terakhirDimuat = ref("");
 
+// Permintaan muat ulang yang datang saat pemuatan berjalan dicatat, lalu dijalankan setelahnya
+let perluMuatUlang = false;
+
 const muatData = async () => {
-    if (memuat.value) return;
+    if (memuat.value) {
+        perluMuatUlang = true;
+        return;
+    }
     memuat.value = true;
     try {
         const [a, h, s] = await Promise.all([
@@ -1036,7 +1050,18 @@ const muatData = async () => {
         galat.value = "Gagal memuat data. Coba klik Segarkan.";
     } finally {
         memuat.value = false;
+        if (perluMuatUlang) {
+            perluMuatUlang = false;
+            muatData();
+        }
     }
+};
+
+// Sidebar mengirim dua event berpasangan. Di-debounce supaya hanya memicu satu muat ulang.
+let debounceMuat = null;
+const muatDebounced = () => {
+    clearTimeout(debounceMuat);
+    debounceMuat = setTimeout(muatData, 150);
 };
 
 // ===== Pembantu =====
@@ -1059,11 +1084,15 @@ const periodeDari = (tgl) => {
     const s = (tgl || "").toString();
     return { y: parseInt(s.slice(0, 4), 10), m: parseInt(s.slice(5, 7), 10) };
 };
-// Biaya satu servis = harga barang + tarif jasa (sama dengan Rekap Servis)
+// Pendapatan satu perjalanan: pakai nilai server, atau ongkos - uang jalan (sama dengan Laporan Armada)
+const pendapatanTrip = (i) =>
+    i.pendapatan !== undefined && i.pendapatan !== null && i.pendapatan !== ""
+        ? num(i.pendapatan)
+        : num(i.ongkos) - num(i.uang_jalan);
+// Biaya satu servis = total dari server, atau harga barang + tarif jasa
 const totalServis = (s) =>
     num(s.total) || num(s.harga_barang) + num(s.tarif_jasa);
 
-const daftarArmada = computed(() => armadas.value);
 const peta = computed(() => {
     const m = {};
     armadas.value.forEach((a) => {
@@ -1072,10 +1101,8 @@ const peta = computed(() => {
     return m;
 });
 
-// Set plat nomor yang MASIH terdaftar di daftar armada.
+// Set plat nomor yang MASIH terdaftar di daftar armada
 const platTerdaftar = computed(() => new Set(Object.keys(peta.value)));
-
-// Apakah item (perjalanan / servis) masih punya armada yang terdaftar
 const armadaTerdaftar = (item) => platTerdaftar.value.has(norm(item.nopol));
 
 const namaArmada = (nopol) =>
@@ -1095,7 +1122,7 @@ const filterBulan = ref(sekarang.getMonth() + 1); // 0 = semua bulan dalam tahun
 const armadaDipilih = ref("semua");
 let periodeSudahDiatur = false;
 
-// Saat data pertama tiba, langsung buka bulan terbaru yang ada isinya (perjalanan atau servis)
+// Saat data pertama tiba, langsung buka bulan terbaru yang ada isinya
 watch([perjalanan, servis], () => {
     if (periodeSudahDiatur || !siap.value) return;
     periodeSudahDiatur = true;
@@ -1179,7 +1206,7 @@ const ringkas = computed(() => {
     const p = perjalananTampil.value,
         s = servisTampil.value;
     const jumlah = (list, fn) => list.reduce((a, i) => a + fn(i), 0);
-    const pend = jumlah(p, (i) => num(i.pendapatan));
+    const pend = jumlah(p, pendapatanTrip);
     const biayaServis = jumlah(s, totalServis);
     return {
         trip: p.length,
@@ -1212,7 +1239,6 @@ const kartu = computed(() => {
             label: "Total Perjalanan",
             nilai: `${r.trip} Ritase`,
             catatan: "",
-            warna: "",
             kelas: "kt-trip",
             ikon: IKON.trip,
         },
@@ -1220,7 +1246,6 @@ const kartu = computed(() => {
             label: "Total Tonase",
             nilai: `${angka(r.tonase)} Kg`,
             catatan: `${(r.tonase / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ton`,
-            warna: "",
             kelas: "kt-tonase",
             ikon: IKON.tonase,
         },
@@ -1228,7 +1253,6 @@ const kartu = computed(() => {
             label: "Uang Jalan",
             nilai: rupiah(r.uj),
             catatan: "",
-            warna: "",
             kelas: "kt-uj",
             ikon: IKON.uj,
         },
@@ -1236,7 +1260,6 @@ const kartu = computed(() => {
             label: "Pendapatan Perjalanan",
             nilai: rupiah(r.pend),
             catatan: "Ongkos dikurangi uang jalan",
-            warna: "",
             kelas: "kt-pend",
             ikon: IKON.pend,
         },
@@ -1244,7 +1267,6 @@ const kartu = computed(() => {
             label: "Biaya Servis",
             nilai: rupiah(r.servis),
             catatan: `${r.jumlahServis} servis`,
-            warna: "",
             kelas: "kt-servis",
             ikon: IKON.servis,
         },
@@ -1255,7 +1277,6 @@ const kartu = computed(() => {
                 r.bersih < 0
                     ? "Servis lebih besar dari pendapatan"
                     : "Setelah dikurangi servis",
-            warna: "",
             kelas: r.bersih < 0 ? "kt-bersih negatif" : "kt-bersih",
             ikon: IKON.bersih,
         },
@@ -1295,7 +1316,7 @@ const rekapArmada = computed(() => {
         r.tonase += num(h.tonase);
         r.ongkos += num(h.ongkos);
         r.uj += num(h.uang_jalan);
-        r.pend += num(h.pendapatan);
+        r.pend += pendapatanTrip(h);
     });
     servisTampil.value.forEach((s) => {
         siapkan(s.nopol, namaArmada(s.nopol), "").servis += totalServis(s);
@@ -1309,7 +1330,7 @@ const rekapArmada = computed(() => {
 const pct = (v) =>
     `${num(v).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
 
-// Status untung/rugi: rugi kalau servis > pendapatan, untung tipis kalau servis > 25% pendapatan
+// Status: rugi kalau servis > pendapatan, untung tipis kalau servis > 25% pendapatan
 const nilaiStatus = (pend, biaya) => {
     if (pend === 0 && biaya === 0)
         return { teks: "Belum ada data", kelas: "st-nol" };
@@ -1347,7 +1368,7 @@ const pembanding = computed(() => {
     };
     const trip = perjalanan.value.filter(cocok);
     const srv = servis.value.filter(cocok);
-    const pend = trip.reduce((a, i) => a + num(i.pendapatan), 0);
+    const pend = trip.reduce((a, i) => a + pendapatanTrip(i), 0);
     const biaya = srv.reduce((a, i) => a + totalServis(i), 0);
     return {
         label: m === 0 ? `${y}` : `${NAMA_BULAN[m - 1]} ${y}`,
@@ -1443,7 +1464,7 @@ const grafikRingkas = computed(() => {
     ];
 });
 
-// Tiga tabel gaya Excel: Pendapatan dan Pengeluaran per armada, Keuntungan di sebelahnya
+// Tiga tabel gaya Excel: Pendapatan, Pengeluaran, dan Keuntungan per sopir
 const tabelRekap = computed(() => {
     const rows = rekapArmada.value;
     const r = ringkas.value;
@@ -1484,7 +1505,7 @@ const sorotArmada = computed(() => {
     const atas = ada[0];
     const hasil = [
         {
-            jenis: "Paling untung",
+            jenis: atas.bersih < 0 ? "Rugi terkecil" : "Paling untung",
             r: atas,
             kelas: atas.bersih < 0 ? "sorot-rugi" : "sorot-baik",
         },
@@ -1530,11 +1551,12 @@ const grafikArmada = computed(() => {
     ];
 });
 
-// ===== Cetak =====
-const tanggalCetak = computed(() => {
+// ===== Tanggal & nama file =====
+// Berupa fungsi (bukan computed) agar tanggal cetak selalu mengikuti hari saat dicetak
+const tanggalCetak = () => {
     const d = new Date();
     return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
-});
+};
 
 // Nama file: "Rincian <armada> - <periode>", huruf pertama selalu besar
 const namaFileRincian = (ekstensi = "") => {
@@ -1545,6 +1567,7 @@ const namaFileRincian = (ekstensi = "") => {
     return dasar.charAt(0).toUpperCase() + dasar.slice(1) + ekstensi;
 };
 
+// ===== Cetak =====
 const cetak = async () => {
     const esc = (v) =>
         (v ?? "")
@@ -1559,6 +1582,7 @@ const cetak = async () => {
     const an = analisa.value;
     const w = wawasan.value;
     const grafik = grafikRingkas.value;
+    const namaFile = namaFileRincian();
 
     const ikon = (d, c, s = 12) =>
         `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -1594,7 +1618,7 @@ const cetak = async () => {
             <div class="kop-r">
                 <div><b>Periode:</b> ${esc(labelPeriode.value)}</div>
                 <div><b>Armada:</b> ${esc(labelArmada.value)}</div>
-                <div><b>Tanggal Cetak:</b> ${esc(tanggalCetak.value)}</div>
+                <div><b>Tanggal Cetak:</b> ${esc(tanggalCetak())}</div>
             </div>
         </div>`;
 
@@ -1719,7 +1743,7 @@ const cetak = async () => {
             <td class="r">${rp(x.ongkos)}</td>
             <td class="r">${rp(x.uang_jalan)}</td>
             <td class="c">${esc(x.sumber_uang_jalan || "-")}</td>
-            <td class="r">${rp(x.pendapatan)}</td>
+            <td class="r">${rp(pendapatanTrip(x))}</td>
             <td class="c ket">${esc(x.keterangan || "-")}</td>
         </tr>`,
             )
@@ -1808,7 +1832,7 @@ const cetak = async () => {
         <div class="ic ${extra}">
             <small>${esc(x.label)}</small>
             <strong style="color:${WARNA_TEKS[x.kelas] || "#334155"}">${esc(x.nilai)}</strong>
-            ${x.bar !== undefined ? `<div class="gauge"><i style="width:${x.bar}%;background:${WARNA_GAUGE[x.kelas] || "#16a34a"}"></i></div>` : ""}
+            ${x.bar !== undefined ? `<div class="gauge"><span style="width:${x.bar}%;background:${WARNA_GAUGE[x.kelas] || "#16a34a"}"></span></div>` : ""}
             <em>${esc(x.ket)}</em>
         </div>`;
 
@@ -1853,9 +1877,9 @@ const cetak = async () => {
                         ${batang}
                     </svg>
                     <div class="legend">
-                        <span><i class="dot" style="background:#2563eb"></i>Pendapatan</span>
-                        <span><i class="dot" style="background:#ea580c"></i>Pengeluaran</span>
-                        <span><i class="dot" style="background:${warnaBersih}"></i>${labelBersih}</span>
+                        <span><span class="dot" style="background:#2563eb"></span>Pendapatan</span>
+                        <span><span class="dot" style="background:#ea580c"></span>Pengeluaran</span>
+                        <span><span class="dot" style="background:${warnaBersih}"></span>${labelBersih}</span>
                     </div>
                 </div>
                 <div class="info-grid">
@@ -1959,10 +1983,10 @@ const cetak = async () => {
             </div>
 
             <div class="legend-bar">
-                <span><i class="dot" style="background:#2563eb"></i>Pendapatan</span>
-                <span><i class="dot" style="background:#ea580c"></i>Pengeluaran (servis)</span>
-                <span><i class="dot" style="background:#16a34a"></i>Untung</span>
-                <span><i class="dot" style="background:#dc2626"></i>Rugi</span>
+                <span><span class="dot" style="background:#2563eb"></span>Pendapatan</span>
+                <span><span class="dot" style="background:#ea580c"></span>Pengeluaran (servis)</span>
+                <span><span class="dot" style="background:#16a34a"></span>Untung</span>
+                <span><span class="dot" style="background:#dc2626"></span>Rugi</span>
                 <span class="catatan-teks">Untung tipis = biaya servis sudah lebih dari 25% pendapatan.</span>
             </div>
 
@@ -2089,7 +2113,7 @@ const cetak = async () => {
         .ic strong { display: block; font-size: 15pt; font-weight: 800; margin: 3px 0; }
         .ic em { font-style: normal; font-size: 7.5pt; color: #334155; line-height: 1.35; }
         .gauge { height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin: 4px 0; }
-        .gauge i { display: block; height: 100%; }
+        .gauge > span { display: block; height: 100%; }
 
         /* ===== Rekap Histori: halaman bawah (dirapatkan) ===== */
         .bawah { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: start; }
@@ -2141,7 +2165,7 @@ const cetak = async () => {
         .legend-bar .dot { width: 7px; height: 7px; margin-right: 3px; }
         .catatan-teks { color: #334155; }
 
-        /* ===== Rincian per sopir: satu blok utuh, lebar penuh (isi tabel rata tengah) ===== */
+        /* ===== Rincian per sopir: satu blok utuh, lebar penuh ===== */
         .sp-wrap { margin-top: 10px; background: #fff; border: 1px solid #d6e4f7; border-radius: 10px; padding: 10px 14px;
             break-inside: avoid; page-break-inside: avoid; }
         .sp-judul { text-align: center; font-weight: 800; font-size: 9pt; color: #1e3a8a; margin-bottom: 8px; }
@@ -2168,7 +2192,7 @@ const cetak = async () => {
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Rincian Keseluruhan Armada</title>
+<title>${esc(namaFile)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2246,16 +2270,6 @@ const cetak = async () => {
 </body>
 </html>`;
 
-    const namaFile = namaFileRincian();
-    const judulAsli = document.title;
-    document.title = namaFile;
-    const pulihkan = () => {
-        document.title = judulAsli;
-        window.removeEventListener("afterprint", pulihkan);
-    };
-    window.addEventListener("afterprint", pulihkan);
-    setTimeout(pulihkan, 30000);
-
     const lama = document.getElementById("print-frame");
     if (lama) lama.remove();
 
@@ -2273,7 +2287,7 @@ const cetak = async () => {
     try {
         await win.document.fonts.ready;
     } catch (_) {
-        /* abaikan */
+        /* font gagal dimuat: cetak tetap berjalan dengan font cadangan */
     }
     setTimeout(() => {
         win.focus();
@@ -2413,11 +2427,7 @@ const exportExcel = () => {
             "background:#eaf2ff;font-weight:bold;color:#1e3a8a;text-align:left;",
             2,
         ),
-        td(
-            h(tanggalCetak.value),
-            F_TXT + "text-align:left;font-weight:bold;",
-            10,
-        ),
+        td(h(tanggalCetak()), F_TXT + "text-align:left;font-weight:bold;", 10),
     ]);
     jeda();
 
@@ -2561,7 +2571,7 @@ const exportExcel = () => {
             td(num(i.ongkos), z + F_RP + BIRU),
             td(num(i.uang_jalan), z + F_RP + MERAH),
             td(h(i.sumber_uang_jalan), z + "color:#3730a3;font-weight:bold;"),
-            td(num(i.pendapatan), z + F_RP + HIJAU),
+            td(pendapatanTrip(i), z + F_RP + HIJAU),
             td(h(i.keterangan || "-"), z + "white-space:normal;"),
         ]);
     });
@@ -2716,20 +2726,21 @@ const saatTabAktif = () => {
 
 onMounted(() => {
     muatData();
-    window.addEventListener("dataUpdated", muatData);
-    window.addEventListener("armadaUpdated", muatData);
-    window.addEventListener("armada-updated", muatData);
+    window.addEventListener("dataUpdated", muatDebounced);
+    window.addEventListener("armadaUpdated", muatDebounced);
+    window.addEventListener("armada-updated", muatDebounced);
     document.addEventListener("visibilitychange", saatTabAktif);
     timer = setInterval(() => {
         if (document.visibilityState === "visible") muatData();
     }, 30000);
 });
 onUnmounted(() => {
-    window.removeEventListener("dataUpdated", muatData);
-    window.removeEventListener("armadaUpdated", muatData);
-    window.removeEventListener("armada-updated", muatData);
-    document.removeEventListener("visibilitychange", saatTabAktif);
+    clearTimeout(debounceMuat);
     clearInterval(timer);
+    window.removeEventListener("dataUpdated", muatDebounced);
+    window.removeEventListener("armadaUpdated", muatDebounced);
+    window.removeEventListener("armada-updated", muatDebounced);
+    document.removeEventListener("visibilitychange", saatTabAktif);
 });
 </script>
 
@@ -2851,8 +2862,7 @@ onUnmounted(() => {
 }
 /* ===== Warna tombol header ===== */
 .header-actions .btn-refresh,
-.header-actions .btn-excel,
-.header-actions .btn-print {
+.header-actions .btn-excel {
     border: none;
     color: #fff;
     transition:
@@ -2861,14 +2871,12 @@ onUnmounted(() => {
         filter 0.2s ease;
 }
 .header-actions .btn-refresh:hover:not(:disabled),
-.header-actions .btn-excel:hover:not(:disabled),
-.header-actions .btn-print:hover:not(:disabled) {
+.header-actions .btn-excel:hover:not(:disabled) {
     transform: translateY(-3px);
     filter: saturate(1.1) brightness(1.04);
 }
 .header-actions .btn-refresh:active,
-.header-actions .btn-excel:active,
-.header-actions .btn-print:active {
+.header-actions .btn-excel:active {
     transform: translateY(-1px);
 }
 
@@ -2892,24 +2900,24 @@ onUnmounted(() => {
     box-shadow: 0 14px 22px -10px rgba(21, 128, 61, 0.8);
 }
 
-/* Cetak = ungu */
-.header-actions .btn-print {
+/* Cetak = ungu (memakai btn-primary) */
+.header-actions .btn-primary {
     background: linear-gradient(135deg, #6d28d9 0%, #a78bfa 100%);
     box-shadow: 0 8px 16px -8px rgba(109, 40, 217, 0.7);
 }
-.header-actions .btn-print:hover:not(:disabled) {
+.header-actions .btn-primary:hover {
     background: linear-gradient(135deg, #5b21b6 0%, #8b5cf6 100%);
     box-shadow: 0 14px 22px -10px rgba(109, 40, 217, 0.8);
 }
 
 /* Nonaktif: tetap berwarna tapi jelas tidak bisa diklik */
 .header-actions .btn-refresh:disabled,
-.header-actions .btn-excel:disabled,
-.header-actions .btn-print:disabled {
+.header-actions .btn-excel:disabled {
     opacity: 0.5;
     filter: grayscale(0.4);
     box-shadow: none;
 }
+
 /* Filter */
 .filter-card {
     background: #fff;
@@ -3186,15 +3194,15 @@ onUnmounted(() => {
     font-weight: 600;
 }
 .link-blue {
-    color: var(--brand);
+    color: #1d4ed8;
     font-weight: 600;
 }
 .badge-nopol {
     border: 1px solid var(--brand-line);
     padding: 3px 9px;
     border-radius: 6px;
-    background: var(--brand-soft);
-    color: var(--brand-deep);
+    background: #dbeafe;
+    color: #1e3a8a;
     font-size: 0.8rem;
     font-weight: 700;
     white-space: nowrap;
@@ -3203,8 +3211,9 @@ onUnmounted(() => {
     margin-left: 8px;
 }
 .chip {
-    background: var(--brand-soft);
-    color: var(--brand-dark);
+    background: #ccfbf1;
+    color: #0f766e;
+    border: 1px solid #99f6e4;
     padding: 3px 10px;
     border-radius: 999px;
     font-size: 0.8rem;
@@ -3278,14 +3287,6 @@ onUnmounted(() => {
 .history-table tbody td.col-sumber {
     color: #3730a3;
     font-weight: 700;
-}
-.link-blue {
-    color: #1d4ed8;
-}
-.chip {
-    background: #ccfbf1;
-    color: #0f766e;
-    border: 1px solid #99f6e4;
 }
 .badge-nopol {
     background: #dbeafe;
@@ -4220,9 +4221,6 @@ onUnmounted(() => {
     width: 100%;
     height: auto;
 }
-.vsvg-cetak {
-    display: none;
-}
 .chart-vertikal {
     display: flex;
     flex-direction: column;
@@ -4326,17 +4324,17 @@ onUnmounted(() => {
     background: #e2e8f0;
     overflow: hidden;
 }
-.rk-gauge i {
+.rk-gauge > span {
     display: block;
     height: 100%;
     border-radius: 999px;
     background: #16a34a;
     transition: width 0.4s ease;
 }
-.i-kuning .rk-gauge i {
+.i-kuning .rk-gauge > span {
     background: #d97706;
 }
-.i-merah .rk-gauge i {
+.i-merah .rk-gauge > span {
     background: #dc2626;
 }
 
@@ -4711,7 +4709,8 @@ onUnmounted(() => {
     .chip,
     .footer-note,
     .footer-note .ico,
-    .hbar-fill {
+    .hbar-fill,
+    .rk-gauge > span {
         transition: none !important;
         transform: none !important;
     }

@@ -11,8 +11,9 @@
             </div>
             <div class="header-actions no-print">
                 <button
+                    type="button"
                     class="btn-secondary btn-excel"
-                    @click="exportCsv"
+                    @click="exportExcel"
                     :disabled="
                         dataFilter.length === 0 && servisFilter.length === 0
                     "
@@ -32,7 +33,7 @@
                     </svg>
                     Export EXCEL
                 </button>
-                <button class="btn-primary" @click="cetak">
+                <button type="button" class="btn-primary" @click="cetak">
                     <svg
                         class="ico"
                         viewBox="0 0 24 24"
@@ -99,57 +100,62 @@
             </div>
         </section>
 
-       
         <!-- Filter periode -->
-<section class="filter-bar no-print">
-    <div class="month-filter">
-        <div class="date-field">
-            <label>Tahun</label>
-            <select v-model="tahunDipilih">
-                <option value="semua">Semua Tahun</option>
-                <option v-for="t in daftarTahun" :key="t" :value="String(t)">
-                    {{ t }}
-                </option>
-            </select>
-        </div>
-        <div class="date-field">
-            <label>Bulan</label>
-            <select
-                v-model="bulanDipilih"
-                :disabled="tahunDipilih === 'semua'"
-            >
-                <option value="kustom" disabled hidden>Kustom</option>
-                <option value="semua">Semua Bulan</option>
-                <option
-                    v-for="b in daftarBulan"
-                    :key="b.key"
-                    :value="b.key"
-                >
-                    {{ b.label }}
-                </option>
-            </select>
-        </div>
-    </div>
-    <div class="date-range">
-        <div class="date-field">
-            <label>Dari</label>
-            <input
-                type="date"
-                v-model="dari"
-                @input="bulanDipilih = 'kustom'"
-            />
-        </div>
-        <span class="date-sep">–</span>
-        <div class="date-field">
-            <label>Sampai</label>
-            <input
-                type="date"
-                v-model="sampai"
-                @input="bulanDipilih = 'kustom'"
-            />
-        </div>
-    </div>
-</section>
+        <section class="filter-bar no-print">
+            <div class="month-filter">
+                <div class="date-field">
+                    <label>Tahun</label>
+                    <select v-model="tahunDipilih">
+                        <option value="semua">Semua Tahun</option>
+                        <option
+                            v-for="t in daftarTahun"
+                            :key="t"
+                            :value="String(t)"
+                        >
+                            {{ t }}
+                        </option>
+                    </select>
+                </div>
+                <div class="date-field">
+                    <label>Bulan</label>
+                    <select
+                        v-model="bulanDipilih"
+                        :disabled="tahunDipilih === 'semua'"
+                    >
+                        <option value="kustom" disabled hidden>Kustom</option>
+                        <option value="semua">Semua Bulan</option>
+                        <option
+                            v-for="b in daftarBulan"
+                            :key="b.key"
+                            :value="b.key"
+                        >
+                            {{ b.label }}
+                        </option>
+                    </select>
+                </div>
+            </div>
+            <div class="date-range">
+                <div class="date-field">
+                    <label>Dari</label>
+                    <input
+                        type="date"
+                        v-model="dari"
+                        :max="sampai || null"
+                        @input="bulanDipilih = 'kustom'"
+                    />
+                </div>
+                <span class="date-sep">–</span>
+                <div class="date-field">
+                    <label>Sampai</label>
+                    <input
+                        type="date"
+                        v-model="sampai"
+                        :min="dari || null"
+                        @input="bulanDipilih = 'kustom'"
+                    />
+                </div>
+            </div>
+        </section>
 
         <!-- Ringkasan keuangan: pemasukan - pengeluaran = pendapatan bersih -->
         <section class="money-grid">
@@ -822,10 +828,19 @@ const dataHistory = ref(getCachedHistory(currentId));
 const dataServis = ref(getCachedServis(currentId));
 const siapTampil = ref(!!globalHistory && !!globalServis);
 
-const fetchData = async (forceRefresh = false) => {
+// Satu sinkronisasi berjalan dalam satu waktu. Sidebar mengirim dua event
+// (armadaUpdated & armada-updated) sekaligus; tanpa ini keduanya memicu 3 request.
+let sinkronAktif = null;
+
+const fetchData = (forceRefresh = false) => {
     const idParam = getIdFromRoute();
-    if (!idParam) return;
-    if (!globalArmadas || !globalHistory || !globalServis || forceRefresh) {
+    if (!idParam) return Promise.resolve();
+
+    const sudahAda = globalArmadas && globalHistory && globalServis;
+    if (sudahAda && !forceRefresh) return Promise.resolve();
+    if (sinkronAktif) return sinkronAktif;
+
+    sinkronAktif = (async () => {
         try {
             const [resArmada, resHistory, resServis] = await Promise.all([
                 axios.get("/api/armadas"),
@@ -835,6 +850,7 @@ const fetchData = async (forceRefresh = false) => {
             globalArmadas = resArmada.data;
             globalHistory = resHistory.data;
             globalServis = resServis.data;
+
             const id = getIdFromRoute();
             armadaSekarang.value = getCachedArmada(id);
             dataHistory.value = getCachedHistory(id);
@@ -842,8 +858,12 @@ const fetchData = async (forceRefresh = false) => {
             siapTampil.value = true;
         } catch (error) {
             console.error("Gagal sinkron data laporan:", error);
+        } finally {
+            sinkronAktif = null;
         }
-    }
+    })();
+
+    return sinkronAktif;
 };
 
 // Klik armada lain di sidebar -> langsung ganti dari cache
@@ -858,7 +878,6 @@ watch(
     },
 );
 
-// Sidebar mengirim kedua nama event ini saat armada ditambah/diubah/dihapus
 const handleUpdate = () => fetchData(true);
 onMounted(() => {
     fetchData(true);
@@ -870,11 +889,20 @@ onUnmounted(() => {
     window.removeEventListener("armada-updated", handleUpdate);
 });
 
-// ===== Filter periode =====
 // ===== Filter periode (per bulan) =====
 const NAMA_BULAN = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
 ];
 const daftarBulan = NAMA_BULAN.map((label, i) => ({
     key: String(i + 1),
@@ -923,7 +951,13 @@ const terapkanFilter = () => {
     }
 };
 
-watch([tahunDipilih, bulanDipilih], terapkanFilter);
+// Bug lama: jika rentang kustom aktif lalu Tahun diganti, Bulan tetap "kustom"
+// sehingga filter tidak pernah berubah. Sekarang Bulan dikembalikan ke "Semua Bulan".
+watch(tahunDipilih, () => {
+    if (bulanDipilih.value === "kustom") bulanDipilih.value = "semua";
+    terapkanFilter();
+});
+watch(bulanDipilih, terapkanFilter);
 terapkanFilter(); // set tanggal awal saat halaman dibuka
 
 const dalamPeriode = (item) => {
@@ -954,22 +988,27 @@ const formatRupiah = (angka) =>
         currency: "IDR",
         minimumFractionDigits: 0,
     }).format(angka || 0);
+
 const formatTanggal = (tgl) => {
     if (!tgl) return "-";
     const split = tgl.toString().slice(0, 10).split("-");
     return split.length < 3 ? tgl : `${split[2]}/${split[1]}/${split[0]}`;
 };
+
+// Bug lama: regex lama merusak angka desimal (1234.5 -> 1.234.5).
+// Intl menangani pemisah ribuan dan desimal dengan benar.
 const formatNumber = (num) =>
     num == null || num === ""
         ? ""
-        : num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(
+              Number(num) || 0,
+          );
 
 const labelPeriode = computed(() => {
     if (!dari.value && !sampai.value) return "Semua waktu";
     return `${dari.value ? formatTanggal(dari.value) : "Awal"} – ${sampai.value ? formatTanggal(sampai.value) : "Sekarang"}`;
 });
 
-// Label periode khusus untuk nama file, contoh: "Oktober 2026", "Semua Waktu", "01-10-2026 sd 15-10-2026"
 // Label periode khusus nama file, bulan selalu berupa huruf.
 // Contoh: "Oktober 2026", "01 Oktober 2026 sd 30 Oktober 2026"
 const labelPeriodeFile = computed(() => {
@@ -1034,6 +1073,14 @@ const namaFileLaporan = (ekstensi = "") => {
     );
 };
 
+// Escape HTML, dipakai oleh cetak dan export Excel
+const escapeHtml = (v) =>
+    (v ?? "")
+        .toString()
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
 // ===== Perhitungan keuangan =====
 const num = (v) => Number(v) || 0;
@@ -1140,19 +1187,13 @@ const perKategori = computed(() =>
     kelompok(servisFilter.value, (s) => s.kategori, totalServis),
 );
 
-// ===== Cetak & Export =====
+// ===== Cetak =====
 const cetak = async () => {
     const a = armadaSekarang.value;
     const r = ringkas.value;
     const rp = formatRupiah;
     const ang = formatNumber;
-    const e = (v) =>
-        (v ?? "")
-            .toString()
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
+    const e = escapeHtml;
     const negatif = r.bersih < 0;
     const kosong = (cols, teks) =>
         `<tr><td colspan="${cols}" class="kosong">${e(teks)}</td></tr>`;
@@ -1321,7 +1362,7 @@ const cetak = async () => {
             ${breakdown}
         </section>`;
 
-    // ===== HALAMAN 2: Rekap per bulan =====
+    // ===== HALAMAN 2: Rekap per bulan & rincian perjalanan =====
     const rekapRows = perBulan.value.length
         ? perBulan.value
               .map(
@@ -1351,7 +1392,6 @@ const cetak = async () => {
         </tr></tfoot>`
         : "";
 
-    // ===== HALAMAN 3: Rincian perjalanan =====
     const perjalananRows = dataFilter.value.length
         ? dataFilter.value
               .map(
@@ -1385,7 +1425,7 @@ const cetak = async () => {
         </tr></tfoot>`
         : "";
 
-        const page2 = `
+    const page2 = `
         <section class="page">
             ${ph}
             ${tabel(
@@ -1426,10 +1466,7 @@ const cetak = async () => {
             )}
         </section>`;
 
-
- 
-
-    // ===== HALAMAN 4: Rincian servis + catatan =====
+    // ===== HALAMAN 3: Rincian servis + catatan =====
     const servisRows = servisFilter.value.length
         ? servisFilter.value
               .map(
@@ -1459,7 +1496,7 @@ const cetak = async () => {
         </tr></tfoot>`
         : "";
 
-    const page4 = `
+    const page3 = `
         <section class="page">
             ${ph}
             ${tabel(
@@ -1615,11 +1652,15 @@ const cetak = async () => {
         .footer-note { border: 1px solid #000; border-radius: 4px; padding: 5px 8px; font-size: 8pt; margin-top: 8px; }
     `;
 
+    const namaFile = namaFileLaporan();
+
+    // Judul dokumen iframe dijadikan nama file PDF. Dialog cetak membaca judul
+    // dari iframe, bukan dari halaman utama, jadi judul harus ditaruh di sini.
     const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>${e(a.nama_armada || "Laporan Armada")}</title>
+<title>${e(namaFile)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1628,20 +1669,9 @@ const cetak = async () => {
 <body>
 ${page1}
 ${page2}
-${page4}
+${page3}
 </body>
 </html>`;
-
-    // Judul halaman utama dijadikan nama armada agar nama file PDF otomatis
- const namaFile = namaFileLaporan();
-const judulAsli = document.title;
-document.title = namaFile;
-    const pulihkan = () => {
-        document.title = judulAsli;
-        window.removeEventListener("afterprint", pulihkan);
-    };
-    window.addEventListener("afterprint", pulihkan);
-    setTimeout(pulihkan, 30000);
 
     const lama = document.getElementById("print-frame");
     if (lama) lama.remove();
@@ -1660,7 +1690,7 @@ document.title = namaFile;
     try {
         await win.document.fonts.ready;
     } catch (_) {
-        /* abaikan */
+        /* font gagal dimuat: cetak tetap berjalan dengan font cadangan */
     }
     setTimeout(() => {
         win.focus();
@@ -1669,18 +1699,11 @@ document.title = namaFile;
     }, 300);
 };
 
-const exportCsv = () => {
-    const esc = (v) =>
-        (v ?? "")
-            .toString()
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
-
+// ===== Export Excel (file .xls berbasis HTML) =====
+const exportExcel = () => {
+    const esc = escapeHtml;
     const r = ringkas.value;
     const a = armadaSekarang.value;
-    const num = (v) => Number(v) || 0;
     const fmtRp = (v) => "Rp " + num(v).toLocaleString("id-ID");
     const fmtDate = (tgl) => {
         if (!tgl) return "-";
@@ -1928,11 +1951,13 @@ const exportCsv = () => {
     box-sizing: border-box;
     overflow-x: hidden;
 }
+
 .ico {
     width: 16px;
     height: 16px;
     flex-shrink: 0;
 }
+
 .ico-lg {
     width: 26px;
     height: 26px;
@@ -1947,17 +1972,20 @@ const exportCsv = () => {
     gap: 16px;
     flex-wrap: wrap;
 }
+
 .header-text h1 {
     font-size: 1.6rem;
     margin: 0 0 4px;
     font-weight: 800;
     letter-spacing: -0.02em;
 }
+
 .header-text p {
     margin: 0;
     color: var(--muted);
     font-size: 0.92rem;
 }
+
 .header-actions {
     display: flex;
     gap: 10px;
@@ -1978,32 +2006,38 @@ const exportCsv = () => {
     font-family: inherit;
     transition: background-color 0.15s ease;
 }
+
 .btn-primary {
     background-color: var(--brand);
     color: #fff;
     box-shadow: 0 1px 2px rgba(37, 99, 235, 0.35);
 }
+
 .btn-primary:hover {
     background-color: var(--brand-dark);
 }
+
 .btn-secondary {
     background-color: #fff;
     color: #334155;
     border: 1px solid #cbd5e1;
 }
+
 .btn-secondary:hover:not(:disabled) {
     background-color: #f1f5f9;
 }
+
 .btn-secondary:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
 .btn-primary:focus-visible,
-.btn-secondary:focus-visible,
-.chip-btn:focus-visible {
+.btn-secondary:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
 }
+
 /* ===== Tombol Export Excel (hijau) ===== */
 .header-actions .btn-excel {
     border: none;
@@ -2015,20 +2049,24 @@ const exportCsv = () => {
         box-shadow 0.28s ease,
         filter 0.2s ease;
 }
+
 .header-actions .btn-excel:hover:not(:disabled) {
     background: linear-gradient(135deg, #166534 0%, #16a34a 100%);
     box-shadow: 0 14px 22px -10px rgba(21, 128, 61, 0.8);
     transform: translateY(-3px);
     filter: saturate(1.1) brightness(1.04);
 }
+
 .header-actions .btn-excel:active:not(:disabled) {
     transform: translateY(-1px);
 }
+
 .header-actions .btn-excel:disabled {
     opacity: 0.5;
     filter: grayscale(0.4);
     box-shadow: none;
 }
+
 /* Identitas armada */
 .identity-card {
     display: flex;
@@ -2042,6 +2080,7 @@ const exportCsv = () => {
     margin-bottom: 16px;
     box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
 }
+
 .identity-tile {
     width: 56px;
     height: 56px;
@@ -2053,22 +2092,26 @@ const exportCsv = () => {
     justify-content: center;
     flex-shrink: 0;
 }
+
 .identity-main {
     flex: 1;
     min-width: 220px;
 }
+
 .identity-main h2 {
     margin: 0 0 8px;
     font-size: 1.4rem;
     font-weight: 800;
     letter-spacing: -0.02em;
 }
+
 .identity-meta {
     display: flex;
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
 }
+
 .identity-card .badge-nopol {
     background: #fff;
     color: var(--brand-dark);
@@ -2078,6 +2121,7 @@ const exportCsv = () => {
     letter-spacing: 0.04em;
     white-space: nowrap;
 }
+
 .identity-sopir {
     display: inline-flex;
     align-items: center;
@@ -2085,6 +2129,7 @@ const exportCsv = () => {
     font-size: 0.88rem;
     opacity: 0.95;
 }
+
 .identity-period {
     display: flex;
     flex-direction: column;
@@ -2094,10 +2139,12 @@ const exportCsv = () => {
     border-radius: 12px;
     padding: 10px 16px;
 }
+
 .identity-period-label {
     font-size: 0.75rem;
     opacity: 0.85;
 }
+
 .identity-period strong {
     font-size: 0.95rem;
 }
@@ -2115,41 +2162,18 @@ const exportCsv = () => {
     padding: 14px 16px;
     margin-bottom: 16px;
 }
-.chips {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-.chip-btn {
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    color: #334155;
-    border-radius: 999px;
-    padding: 7px 16px;
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-.chip-btn:hover {
-    border-color: #93c5fd;
-    background: var(--brand-soft);
-}
-.chip-btn.active {
-    background: var(--brand);
-    border-color: var(--brand);
-    color: #fff;
-}
+
 .date-range {
     display: flex;
     align-items: flex-end;
     gap: 10px;
 }
+
 .date-sep {
     color: var(--muted);
     padding-bottom: 9px;
 }
+
 .date-field label {
     display: block;
     font-size: 0.75rem;
@@ -2157,6 +2181,7 @@ const exportCsv = () => {
     color: var(--muted);
     margin-bottom: 4px;
 }
+
 .date-field input {
     padding: 8px 10px;
     border: 1px solid #cbd5e1;
@@ -2165,6 +2190,7 @@ const exportCsv = () => {
     font-size: 0.88rem;
     color: var(--ink);
 }
+
 .date-field input:focus {
     outline: none;
     border-color: var(--brand);
@@ -2178,6 +2204,7 @@ const exportCsv = () => {
     gap: 14px;
     margin-bottom: 14px;
 }
+
 .money-card {
     background: #fff;
     border: 1px solid var(--line);
@@ -2189,6 +2216,7 @@ const exportCsv = () => {
     gap: 6px;
     min-width: 0;
 }
+
 .money-value {
     font-size: 1.55rem;
     font-weight: 800;
@@ -2196,12 +2224,15 @@ const exportCsv = () => {
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
+
 .money-out {
     border-left-color: #d97706;
 }
+
 .money-out .money-value {
     color: var(--amber);
 }
+
 .money-lines {
     display: flex;
     flex-direction: column;
@@ -2209,11 +2240,13 @@ const exportCsv = () => {
     font-size: 0.8rem;
     color: var(--muted);
 }
+
 .money-lines b {
     color: var(--ink);
     font-variant-numeric: tabular-nums;
     margin-left: 4px;
 }
+
 .money-net {
     background: var(--brand-dark);
     border-color: var(--brand-dark);
@@ -2221,10 +2254,12 @@ const exportCsv = () => {
     color: #fff;
     box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
 }
+
 .money-net .stat-label,
 .money-net .stat-sub {
     color: rgba(255, 255, 255, 0.85);
 }
+
 .money-net.negatif {
     background: var(--danger);
     border-color: var(--danger);
@@ -2238,6 +2273,7 @@ const exportCsv = () => {
     gap: 14px;
     margin-bottom: 16px;
 }
+
 .stat-card {
     background: #fff;
     border: 1px solid var(--line);
@@ -2249,17 +2285,21 @@ const exportCsv = () => {
     gap: 5px;
     min-width: 0;
 }
+
 .stat-label {
     color: var(--muted);
     font-size: 1.15rem;
     font-weight: 600;
-} /* ← DIPERBESAR dari 0.8rem */
+}
+
+/* ← DIPERBESAR dari 0.8rem */
 .stat-value {
     font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
 }
+
 .stat-sub {
     font-size: 0.75rem;
     color: var(--muted);
@@ -2273,12 +2313,14 @@ const exportCsv = () => {
     gap: 14px;
     margin-bottom: 16px;
 }
+
 .panel {
     background: #fff;
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 18px 20px;
 }
+
 .panel-title {
     margin: 0 0 14px;
     font-size: 0.9rem;
@@ -2287,21 +2329,25 @@ const exportCsv = () => {
     padding-left: 10px;
     border-left: 3px solid var(--brand);
 }
+
 .panel-empty {
     margin: 0;
     color: var(--muted);
     font-size: 0.88rem;
 }
+
 .panel-note {
     margin: 14px 0 0;
     font-size: 0.76rem;
     color: var(--muted);
 }
+
 .bar-list {
     display: flex;
     flex-direction: column;
     gap: 13px;
 }
+
 .bar-head {
     display: flex;
     justify-content: space-between;
@@ -2309,34 +2355,41 @@ const exportCsv = () => {
     margin-bottom: 6px;
     font-size: 0.85rem;
 }
+
 .bar-name {
     font-weight: 700;
 }
+
 .bar-name small {
     color: var(--muted);
     font-weight: 500;
 }
+
 .bar-val {
     font-weight: 700;
     color: var(--brand-dark);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+
 .bar-track {
     height: 9px;
     background: var(--brand-soft);
     border-radius: 999px;
     overflow: hidden;
 }
+
 .bar-fill {
     height: 100%;
     background: var(--brand);
     border-radius: 999px;
     transition: width 0.3s ease;
 }
+
 .bar-light {
     background: #60a5fa;
 }
+
 .bar-amber {
     background: #f59e0b;
 }
@@ -2346,6 +2399,7 @@ const exportCsv = () => {
     display: flex;
     flex-direction: column;
 }
+
 .flow-row {
     display: flex;
     align-items: center;
@@ -2353,9 +2407,11 @@ const exportCsv = () => {
     padding: 11px 2px;
     border-bottom: 1px dashed var(--line);
 }
+
 .flow-row:last-child {
     border-bottom: none;
 }
+
 .flow-op {
     width: 26px;
     height: 26px;
@@ -2368,37 +2424,45 @@ const exportCsv = () => {
     font-size: 0.95rem;
     line-height: 1;
 }
+
 .flow-op.plus {
     background: var(--brand-soft);
     color: var(--brand-dark);
 }
+
 .flow-op.minus {
     background: #fff7ed;
     color: var(--amber);
 }
+
 .flow-op.equal {
     background: var(--brand-dark);
     color: #fff;
 }
+
 .flow-text {
     flex: 1;
     min-width: 0;
 }
+
 .flow-name {
     display: block;
     font-weight: 700;
     font-size: 0.88rem;
 }
+
 .flow-text small {
     color: var(--muted);
     font-size: 0.75rem;
 }
+
 .flow-val {
     font-variant-numeric: tabular-nums;
     font-weight: 800;
     font-size: 0.95rem;
     white-space: nowrap;
 }
+
 .flow-row.subtotal {
     background: var(--brand-soft);
     border-radius: 10px;
@@ -2406,6 +2470,7 @@ const exportCsv = () => {
     border-bottom: none;
     margin: 4px 0;
 }
+
 .flow-row.total {
     background: var(--brand-dark);
     color: #fff;
@@ -2414,19 +2479,24 @@ const exportCsv = () => {
     margin-top: 8px;
     border-bottom: none;
 }
+
 .flow-row.total .flow-op {
     background: #fff;
     color: var(--brand-dark);
 }
+
 .flow-row.total small {
     color: rgba(255, 255, 255, 0.8);
 }
+
 .flow-row.total .flow-val {
     font-size: 1.1rem;
 }
+
 .flow-row.total.negatif {
     background: var(--danger);
 }
+
 .flow-row.total.negatif .flow-op {
     color: var(--danger);
 }
@@ -2447,11 +2517,13 @@ const exportCsv = () => {
     box-sizing: border-box;
     overflow: hidden;
 }
+
 .table-wrapper {
     border: 1px solid var(--line);
     border-radius: 10px;
     overflow: hidden;
 }
+
 .table-title {
     background: var(--brand-dark);
     color: #fff;
@@ -2459,17 +2531,21 @@ const exportCsv = () => {
     font-size: 0.88rem;
     font-weight: 700;
 }
+
 .table-responsive {
     width: 100%;
     overflow-x: auto;
 }
+
 .table-responsive::-webkit-scrollbar {
     height: 10px;
 }
+
 .table-responsive::-webkit-scrollbar-thumb {
     background: #bfdbfe;
     border-radius: 8px;
 }
+
 .history-table {
     width: 100%;
     min-width: 1300px;
@@ -2477,9 +2553,11 @@ const exportCsv = () => {
     border-spacing: 0;
     text-align: left;
 }
+
 .history-table.table-bulan {
     min-width: 900px;
 }
+
 .history-table thead th {
     background: var(--brand-soft);
     color: var(--brand-deep);
@@ -2489,6 +2567,7 @@ const exportCsv = () => {
     border-bottom: 1px solid var(--brand-line);
     white-space: nowrap;
 }
+
 .history-table td {
     padding: 13px 18px;
     border-bottom: 1px solid #eef2f9;
@@ -2496,9 +2575,11 @@ const exportCsv = () => {
     white-space: nowrap;
     background: #fff;
 }
+
 .history-table tbody tr:hover td {
     background: #f6f9ff;
 }
+
 .history-table tfoot td {
     background: var(--brand-soft);
     font-weight: 800;
@@ -2506,43 +2587,54 @@ const exportCsv = () => {
     border-top: 1px solid var(--brand-line);
     border-bottom: none;
 }
+
 .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
 .cell-desc {
     white-space: normal !important;
     min-width: 240px;
     max-width: 340px;
     line-height: 1.45;
 }
+
 .arrow {
     color: var(--brand);
     margin: 0 4px;
 }
+
 .font-bold {
     font-weight: 700;
 }
+
 .text-gray {
     color: #94a3b8;
     font-weight: 600;
 }
+
 .link-blue {
     color: var(--brand);
     font-weight: 600;
 }
+
 .text-orange {
     color: var(--amber);
 }
+
 .text-green {
     color: var(--green);
 }
+
 .text-red {
     color: var(--danger);
 }
+
 .history-table tfoot td.text-red {
     color: var(--danger);
 }
+
 .badge-nopol {
     border: 1px solid var(--brand-line);
     padding: 3px 9px;
@@ -2552,6 +2644,7 @@ const exportCsv = () => {
     font-size: 0.8rem;
     font-weight: 700;
 }
+
 .chip {
     background: var(--brand-soft);
     color: var(--brand-dark);
@@ -2560,6 +2653,7 @@ const exportCsv = () => {
     font-size: 0.8rem;
     font-weight: 600;
 }
+
 .empty-state {
     text-align: center;
     padding: 34px 20px !important;
@@ -2585,32 +2679,46 @@ const exportCsv = () => {
         grid-template-columns: 1fr;
     }
 }
+
 @media (max-width: 1000px) {
     .breakdown-grid {
         grid-template-columns: 1fr;
     }
 }
+
 @media (max-width: 700px) {
     .page-container {
         padding: 18px 14px 32px;
     }
+
     .identity-period {
         text-align: left;
         width: 100%;
         box-sizing: border-box;
     }
+
     .date-range {
         width: 100%;
     }
+
     .date-field {
         flex: 1;
     }
+
     .date-field input {
         width: 100%;
         box-sizing: border-box;
     }
+
     .money-value {
         font-size: 1.35rem;
+    }
+}
+
+/* Sembunyikan tombol dan filter jika halaman dicetak lewat Ctrl+P */
+@media print {
+    .no-print {
+        display: none !important;
     }
 }
 
@@ -2627,11 +2735,13 @@ const exportCsv = () => {
     --green-soft: #f0fdf4;
     --green-line: #bbf7d0;
 
-    --jasa: #b45309; /* tarif jasa servis = oranye, sama seperti halaman Rekap Servis */
+    --jasa: #b45309;
+    /* tarif jasa servis = oranye, sama seperti halaman Rekap Servis */
     --jasa-accent: #d97706;
     --jasa-soft: #fffbeb;
 
-    --muted: #475569; /* teks pendukung lebih gelap, lebih mudah dibaca */
+    --muted: #475569;
+    /* teks pendukung lebih gelap, lebih mudah dibaca */
 }
 
 /* ---------- Tiga kartu keuangan ---------- */
@@ -2640,6 +2750,7 @@ const exportCsv = () => {
     background: var(--brand-soft);
     border-color: var(--brand-line);
 }
+
 .money-grid .money-card:first-child .money-value {
     color: var(--brand-dark);
 }
@@ -2650,12 +2761,15 @@ const exportCsv = () => {
     border-color: var(--red-line);
     border-left-color: var(--red);
 }
+
 .money-card.money-out .stat-label {
     color: var(--red-dark);
 }
+
 .money-card.money-out .money-value {
     color: var(--red);
 }
+
 .money-card.money-out .money-lines b {
     color: var(--red-dark);
 }
@@ -2667,6 +2781,7 @@ const exportCsv = () => {
     border-left-color: #166534;
     box-shadow: 0 8px 24px -12px rgba(21, 128, 61, 0.6);
 }
+
 .money-card.money-net.negatif {
     background: var(--danger);
     border-color: var(--danger);
@@ -2679,10 +2794,13 @@ const exportCsv = () => {
     background: var(--green-soft);
     border-color: var(--green-line);
     border-left-color: var(--green);
-} /* Pendapatan sebelum servis */
+}
+
+/* Pendapatan sebelum servis */
 .stats-grid .stat-card:nth-child(4) .stat-label {
     color: var(--green-dark);
 }
+
 .stats-grid .stat-card:nth-child(4) .stat-value {
     color: var(--green-dark);
 }
@@ -2692,17 +2810,21 @@ const exportCsv = () => {
     background: #dbeafe;
     color: var(--brand-dark);
 }
+
 .flow-op.minus {
     background: #fee2e2;
     color: var(--red-dark);
 }
+
 .flow-op.equal {
     background: var(--green-dark);
     color: #fff;
 }
+
 .flow-op.plus ~ .flow-val {
     color: var(--brand-dark);
 }
+
 .flow-op.minus ~ .flow-val {
     color: var(--red);
 }
@@ -2710,12 +2832,15 @@ const exportCsv = () => {
 .flow-row.subtotal {
     background: var(--green-soft);
 }
+
 .flow-row.subtotal .flow-val {
     color: var(--green-dark);
 }
+
 .flow-row.total {
     background: var(--green-dark);
 }
+
 .flow-row.total .flow-op {
     background: #fff;
     color: var(--green-dark);
@@ -2726,15 +2851,19 @@ const exportCsv = () => {
 .breakdown-grid .panel:nth-child(2) .panel-title {
     border-left-color: var(--green);
 }
+
 .breakdown-grid .panel:nth-child(2) .bar-track {
     background: #dcfce7;
 }
+
 .breakdown-grid .panel:nth-child(2) .bar-fill {
     background: var(--green);
 }
+
 .breakdown-grid .panel:nth-child(2) .bar-val {
     color: var(--green-dark);
 }
+
 .breakdown-grid .panel:nth-child(2) .bar-val.text-red {
     color: var(--red);
 }
@@ -2743,12 +2872,15 @@ const exportCsv = () => {
 .breakdown-grid .panel:nth-child(3) .panel-title {
     border-left-color: var(--red);
 }
+
 .breakdown-grid .panel:nth-child(3) .bar-track {
     background: #fee2e2;
 }
+
 .breakdown-grid .panel:nth-child(3) .bar-fill {
     background: #dc2626;
 }
+
 .breakdown-grid .panel:nth-child(3) .bar-val {
     color: var(--red);
 }
@@ -2757,12 +2889,15 @@ const exportCsv = () => {
 .breakdown-grid .panel:nth-child(4) .panel-title {
     border-left-color: var(--red-dark);
 }
+
 .breakdown-grid .panel:nth-child(4) .bar-track {
     background: #fee2e2;
 }
+
 .breakdown-grid .panel:nth-child(4) .bar-fill {
     background: var(--red);
 }
+
 .breakdown-grid .panel:nth-child(4) .bar-val {
     color: var(--red-dark);
 }
@@ -2771,6 +2906,7 @@ const exportCsv = () => {
 .history-table td {
     border-bottom-color: #e2e8f0;
 }
+
 .text-gray {
     color: #64748b;
 }
@@ -2788,17 +2924,20 @@ const exportCsv = () => {
     font-weight: 800;
     background: var(--red-soft);
 }
+
 .history-table tbody td.text-red {
     color: var(--red);
     font-weight: 800;
     background: var(--red-soft);
 }
+
 /* Pendapatan = hijau */
 .history-table tbody td.text-green {
     color: var(--green);
     font-weight: 800;
     background: var(--green-soft);
 }
+
 /* Tarif jasa (kolom setelah deskripsi di tabel servis) = oranye */
 .history-table tbody td.cell-desc ~ td.text-orange {
     color: var(--jasa);
@@ -2809,9 +2948,11 @@ const exportCsv = () => {
 .history-table tbody tr:hover td.text-red {
     background: #fee2e2;
 }
+
 .history-table tbody tr:hover td.text-green {
     background: #dcfce7;
 }
+
 .history-table tbody tr:hover td.cell-desc ~ td.text-orange {
     background: #fef3c7;
 }
@@ -2821,15 +2962,18 @@ const exportCsv = () => {
 .table-bulan tfoot td:nth-child(4) {
     color: var(--brand-dark);
 }
+
 .table-bulan tfoot td:nth-child(5),
 .table-bulan tfoot td:nth-child(6) {
     color: var(--red-dark);
     background: #fee2e2;
 }
+
 .table-bulan tfoot td:nth-child(7) {
     color: var(--green-dark);
     background: #dcfce7;
 }
+
 .table-bulan tfoot td:nth-child(7).text-red {
     color: var(--red-dark);
     background: #fee2e2;
@@ -2839,10 +2983,12 @@ const exportCsv = () => {
 .history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(5) {
     color: var(--brand-dark);
 }
+
 .history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(4) {
     color: var(--red-dark);
     background: #fee2e2;
 }
+
 .history-table:not(.table-bulan) tfoot td:nth-child(6):nth-last-child(2) {
     color: var(--green-dark);
     background: #dcfce7;
@@ -2852,10 +2998,12 @@ const exportCsv = () => {
 .history-table:not(.table-bulan) tfoot td:nth-child(2):nth-last-child(4) {
     color: var(--brand-dark);
 }
+
 .history-table:not(.table-bulan) tfoot td:nth-child(3):nth-last-child(3) {
     color: var(--jasa);
     background: #fef3c7;
 }
+
 .history-table:not(.table-bulan) tfoot td:nth-child(4):nth-last-child(2) {
     color: var(--red-dark);
     background: #fee2e2;
@@ -2867,6 +3015,7 @@ const exportCsv = () => {
     border-color: #93c5fd;
     color: var(--brand-deep);
 }
+
 .chip {
     background: #dbeafe;
     color: var(--brand-deep);
@@ -2884,13 +3033,16 @@ const exportCsv = () => {
 .history-table thead th {
     text-align: center;
 }
+
 .breakdown-grid .panel:nth-child(3) .bar-name {
     color: #000;
 }
+
 /* Nomor urut (1, 2, 3, ...) = rata tengah */
 .history-table tbody td.text-gray:first-child {
     text-align: center;
 }
+
 /* Rekap per bulan: kolom Perjalanan dan Servis = rata tengah */
 .table-bulan tbody td:nth-child(2),
 .table-bulan tbody td:nth-child(3),
@@ -2898,6 +3050,7 @@ const exportCsv = () => {
 .table-bulan tfoot td:nth-child(3) {
     text-align: center;
 }
+
 /* Hilangkan latar merah/hijau/oranye di tabel, warna teks tetap */
 .history-table tbody td.text-orange,
 .history-table tbody td.text-red,
@@ -2925,10 +3078,12 @@ const exportCsv = () => {
     border-left-color: var(--brand-deep);
     box-shadow: 0 8px 24px -12px rgba(29, 78, 216, 0.6);
 }
+
 .money-grid .money-card:first-child .stat-label,
 .money-grid .money-card:first-child .stat-sub {
     color: rgba(255, 255, 255, 0.85);
 }
+
 .money-grid .money-card:first-child .money-value {
     color: #fff;
 }
@@ -2940,15 +3095,19 @@ const exportCsv = () => {
     border-left-color: var(--red-dark);
     box-shadow: 0 8px 24px -12px rgba(220, 38, 38, 0.6);
 }
+
 .money-card.money-out .stat-label {
     color: rgba(255, 255, 255, 0.85);
 }
+
 .money-card.money-out .money-value {
     color: #fff;
 }
+
 .money-card.money-out .money-lines {
     color: rgba(255, 255, 255, 0.85);
 }
+
 .money-card.money-out .money-lines b {
     color: #fff;
 }
@@ -2974,10 +3133,12 @@ const exportCsv = () => {
         border: 1.5px solid #93c5fd;
         box-shadow: 0 1px 2px rgba(30, 58, 138, 0.06);
     }
+
     .breakdown-grid .panel:nth-child(2) {
         background: #f0fdf4;
         border-color: #86efac;
     }
+
     .breakdown-grid .panel:nth-child(3),
     .breakdown-grid .panel:nth-child(4) {
         background: #fef2f2;
@@ -3008,10 +3169,12 @@ const exportCsv = () => {
     .history-table td {
         border-right: 1px solid #dbe6f5;
     }
+
     .history-table th:last-child,
     .history-table td:last-child {
         border-right: none;
     }
+
     .history-table tbody td {
         border-bottom: 1px solid #cfdcf0;
     }
@@ -3030,6 +3193,7 @@ const exportCsv = () => {
     align-items: center;
     gap: 12px;
 }
+
 .card-ico {
     width: 46px;
     height: 46px;
@@ -3039,6 +3203,7 @@ const exportCsv = () => {
     align-items: center;
     justify-content: center;
 }
+
 .card-ico svg {
     width: 26px;
     height: 26px;
@@ -3048,6 +3213,7 @@ const exportCsv = () => {
 .money-card .card-head {
     gap: 14px;
 }
+
 .money-card .card-ico {
     width: 58px;
     height: 58px;
@@ -3055,6 +3221,7 @@ const exportCsv = () => {
     background: rgba(255, 255, 255, 0.2);
     color: #fff;
 }
+
 .money-card .card-ico svg {
     width: 32px;
     height: 32px;
@@ -3065,6 +3232,7 @@ const exportCsv = () => {
     background: #dbeafe;
     color: var(--brand-dark);
 }
+
 .stats-grid .stat-card:nth-child(4) .card-ico {
     background: #dcfce7;
     color: var(--green-dark);
@@ -3077,15 +3245,18 @@ const exportCsv = () => {
         height: 40px;
         border-radius: 11px;
     }
+
     .card-ico svg {
         width: 22px;
         height: 22px;
     }
+
     .money-card .card-ico {
         width: 48px;
         height: 48px;
         border-radius: 14px;
     }
+
     .money-card .card-ico svg {
         width: 27px;
         height: 27px;
@@ -3146,6 +3317,7 @@ const exportCsv = () => {
         );
         box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.55);
     }
+
     .btn-primary:hover {
         background-color: transparent;
         background-image: linear-gradient(
@@ -3155,9 +3327,11 @@ const exportCsv = () => {
             #1e40af 100%
         );
     }
+
     .btn-secondary {
         background-image: linear-gradient(135deg, #ffffff 0%, #eef4ff 100%);
     }
+
     .btn-secondary:hover:not(:disabled) {
         background-color: transparent;
         background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
@@ -3172,9 +3346,6 @@ const exportCsv = () => {
             #e3f0ff 100%
         );
     }
-    .chip-btn.active {
-        background-image: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-    }
 
     /* ---------- Identitas armada (diam) ---------- */
     .identity-card {
@@ -3186,9 +3357,11 @@ const exportCsv = () => {
             #0ea5e9 100%
         );
     }
+
     .identity-tile {
         background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
     }
+
     .identity-period {
         background-image: linear-gradient(
             135deg,
@@ -3208,6 +3381,7 @@ const exportCsv = () => {
             #1e3a8a 100%
         );
     }
+
     /* Pengeluaran = merah */
     .money-card.money-out {
         background-color: #dc2626;
@@ -3218,6 +3392,7 @@ const exportCsv = () => {
             #991b1b 100%
         );
     }
+
     /* Pendapatan bersih = hijau (merah jika minus) */
     .money-card.money-net {
         background-color: #15803d;
@@ -3228,6 +3403,7 @@ const exportCsv = () => {
             #14532d 100%
         );
     }
+
     .money-card.money-net.negatif {
         background-color: #be123c;
         background-image: linear-gradient(
@@ -3237,19 +3413,24 @@ const exportCsv = () => {
             #881337 100%
         );
     }
+
     .money-card:hover {
         transform: translateY(-8px) scale(1.015);
         box-shadow: 0 26px 40px -18px rgba(15, 23, 42, 0.55);
     }
+
     .money-grid .money-card:first-child:hover {
         box-shadow: 0 26px 40px -18px rgba(29, 78, 216, 0.75);
     }
+
     .money-card.money-out:hover {
         box-shadow: 0 26px 40px -18px rgba(220, 38, 38, 0.75);
     }
+
     .money-card.money-net:hover {
         box-shadow: 0 26px 40px -18px rgba(21, 128, 61, 0.75);
     }
+
     .money-card.money-net.negatif:hover {
         box-shadow: 0 26px 40px -18px rgba(190, 18, 60, 0.75);
     }
@@ -3262,6 +3443,7 @@ const exportCsv = () => {
         );
         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .money-card:hover .card-ico {
         transform: scale(1.1) rotate(-5deg);
     }
@@ -3270,25 +3452,31 @@ const exportCsv = () => {
     .stats-grid .stat-card {
         background-image: linear-gradient(135deg, #ffffff 0%, #e8f0ff 100%);
     }
+
     .stats-grid .stat-card:nth-child(4) {
         background-image: linear-gradient(135deg, #ffffff 0%, #dcfce7 100%);
     }
+
     .stat-card:hover {
         transform: translateY(-6px);
         box-shadow: 0 18px 30px -16px rgba(37, 99, 235, 0.55);
         border-color: #60a5fa;
     }
+
     .stats-grid .stat-card:nth-child(4):hover {
         box-shadow: 0 18px 30px -16px rgba(22, 163, 74, 0.55);
         border-color: #4ade80;
     }
+
     .stat-card .card-ico {
         background-image: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 100%);
         transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .stats-grid .stat-card:nth-child(4) .card-ico {
         background-image: linear-gradient(135deg, #bbf7d0 0%, #86efac 100%);
     }
+
     .stat-card:hover .card-ico {
         transform: scale(1.1) rotate(-5deg);
     }
@@ -3297,9 +3485,11 @@ const exportCsv = () => {
     .breakdown-grid .panel {
         background-image: linear-gradient(145deg, #ffffff 0%, #e6f0ff 100%);
     }
+
     .breakdown-grid .panel:nth-child(2) {
         background-image: linear-gradient(145deg, #ffffff 0%, #dcfce7 100%);
     }
+
     .breakdown-grid .panel:nth-child(3),
     .breakdown-grid .panel:nth-child(4) {
         background-image: linear-gradient(145deg, #ffffff 0%, #fee2e2 100%);
@@ -3309,12 +3499,15 @@ const exportCsv = () => {
     .bar-fill {
         background-image: linear-gradient(90deg, #60a5fa 0%, #2563eb 100%);
     }
+
     .breakdown-grid .panel:nth-child(2) .bar-fill {
         background-image: linear-gradient(90deg, #4ade80 0%, #15803d 100%);
     }
+
     .breakdown-grid .panel:nth-child(3) .bar-fill {
         background-image: linear-gradient(90deg, #fca5a5 0%, #dc2626 100%);
     }
+
     .breakdown-grid .panel:nth-child(4) .bar-fill {
         background-image: linear-gradient(90deg, #f87171 0%, #991b1b 100%);
     }
@@ -3323,6 +3516,7 @@ const exportCsv = () => {
     .flow-row.subtotal {
         background-image: linear-gradient(90deg, #dcfce7 0%, #f0fdf4 100%);
     }
+
     .flow-row.total {
         background-image: linear-gradient(
             120deg,
@@ -3331,6 +3525,7 @@ const exportCsv = () => {
             #14532d 100%
         );
     }
+
     .flow-row.total.negatif {
         background-image: linear-gradient(
             120deg,
@@ -3355,9 +3550,11 @@ const exportCsv = () => {
             #0ea5e9 100%
         );
     }
+
     .history-table thead th {
         background-image: linear-gradient(180deg, #f5f9ff 0%, #dbeafe 100%);
     }
+
     .history-table tfoot td {
         background-image: linear-gradient(180deg, #e0edff 0%, #bfdbfe 100%);
     }
@@ -3379,9 +3576,11 @@ const exportCsv = () => {
     .chip {
         background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
     }
+
     .badge-nopol {
         background-image: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
     }
+
     .identity-card .badge-nopol {
         background-image: linear-gradient(135deg, #ffffff 0%, #dbeafe 100%);
     }
@@ -3413,6 +3612,7 @@ const exportCsv = () => {
             background-color 0.2s ease;
         will-change: transform;
     }
+
     .flow-row:hover {
         transform: translateY(-4px) scale(1.012);
         z-index: 2;
@@ -3423,6 +3623,7 @@ const exportCsv = () => {
         background-color: rgba(255, 255, 255, 0.92);
         box-shadow: 0 14px 24px -14px rgba(37, 99, 235, 0.55);
     }
+
     /* Baris biasa bergaris merah (pengurangan) */
     .flow-row:has(.flow-op.minus):not(.subtotal):not(.total):hover {
         box-shadow: 0 14px 24px -14px rgba(220, 38, 38, 0.5);
@@ -3432,9 +3633,11 @@ const exportCsv = () => {
     .flow-row.subtotal:hover {
         box-shadow: 0 14px 24px -12px rgba(22, 163, 74, 0.55);
     }
+
     .flow-row.total:hover {
         box-shadow: 0 18px 28px -12px rgba(21, 128, 61, 0.75);
     }
+
     .flow-row.total.negatif:hover {
         box-shadow: 0 18px 28px -12px rgba(190, 18, 60, 0.75);
     }
@@ -3443,6 +3646,7 @@ const exportCsv = () => {
     .flow-op {
         transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     .flow-row:hover .flow-op {
         transform: scale(1.12) rotate(-6deg);
     }
@@ -3457,6 +3661,7 @@ const exportCsv = () => {
         padding: 0;
         display: block;
     }
+
     .flow-op::before,
     .flow-op::after {
         content: "";
@@ -3473,6 +3678,7 @@ const exportCsv = () => {
         height: 2.5px;
         transform: translate(-50%, -50%);
     }
+
     .flow-op.plus::after {
         width: 2.5px;
         height: 10px;
@@ -3485,6 +3691,7 @@ const exportCsv = () => {
         height: 2.5px;
         transform: translate(-50%, -50%);
     }
+
     .flow-op.minus::after {
         display: none;
     }
@@ -3495,6 +3702,7 @@ const exportCsv = () => {
         height: 2.5px;
         transform: translate(-50%, calc(-50% - 3px));
     }
+
     .flow-op.equal::after {
         width: 10px;
         height: 2.5px;
@@ -3559,6 +3767,7 @@ const exportCsv = () => {
             #1d4ed8 100%
         );
     }
+
     .btn-primary:hover {
         background-image: linear-gradient(
             135deg,
@@ -3579,6 +3788,7 @@ const exportCsv = () => {
             #1e3a8a 100%
         );
     }
+
     .money-card.money-out {
         /* Pengeluaran */
         background-color: #b91c1c;
@@ -3589,6 +3799,7 @@ const exportCsv = () => {
             #991b1b 100%
         );
     }
+
     .money-card.money-net {
         /* Pendapatan Bersih */
         background-color: #15803d;
@@ -3599,6 +3810,7 @@ const exportCsv = () => {
             #14532d 100%
         );
     }
+
     .money-card.money-net.negatif {
         background-color: #be123c;
         background-image: linear-gradient(
@@ -3613,6 +3825,7 @@ const exportCsv = () => {
     .stats-grid .stat-card {
         background-image: linear-gradient(135deg, #ffffff 0%, #e2ebfa 100%);
     }
+
     .stats-grid .stat-card:nth-child(4) {
         background-image: linear-gradient(135deg, #ffffff 0%, #d8f0e0 100%);
     }
@@ -3621,9 +3834,11 @@ const exportCsv = () => {
     .breakdown-grid .panel {
         background-image: linear-gradient(145deg, #ffffff 0%, #e6eefa 100%);
     }
+
     .breakdown-grid .panel:nth-child(2) {
         background-image: linear-gradient(145deg, #ffffff 0%, #dcf0e2 100%);
     }
+
     .breakdown-grid .panel:nth-child(3),
     .breakdown-grid .panel:nth-child(4) {
         background-image: linear-gradient(145deg, #ffffff 0%, #f4dcdc 100%);
@@ -3633,12 +3848,15 @@ const exportCsv = () => {
     .bar-fill {
         background-image: linear-gradient(90deg, #7aa7e8 0%, #3b6fd4 100%);
     }
+
     .breakdown-grid .panel:nth-child(2) .bar-fill {
         background-image: linear-gradient(90deg, #6cc48a 0%, #2a9050 100%);
     }
+
     .breakdown-grid .panel:nth-child(3) .bar-fill {
         background-image: linear-gradient(90deg, #e89b97 0%, #c53a30 100%);
     }
+
     .breakdown-grid .panel:nth-child(4) .bar-fill {
         background-image: linear-gradient(90deg, #dc8883 0%, #9c2a23 100%);
     }
@@ -3647,6 +3865,7 @@ const exportCsv = () => {
     .flow-row.subtotal {
         background-image: linear-gradient(90deg, #dcf0e2 0%, #eef7f1 100%);
     }
+
     .flow-row.total {
         background-image: linear-gradient(
             120deg,
@@ -3655,6 +3874,7 @@ const exportCsv = () => {
             #14532d 100%
         );
     }
+
     .flow-row.total.negatif {
         background-image: linear-gradient(
             120deg,
@@ -3668,6 +3888,7 @@ const exportCsv = () => {
     .main-card {
         background-image: linear-gradient(160deg, #f4f7fc 0%, #e8eef9 100%);
     }
+
     .table-title {
         background-color: #1d4ed8;
         background-image: linear-gradient(
@@ -3677,9 +3898,11 @@ const exportCsv = () => {
             #1e40af 100%
         );
     }
+
     .history-table thead th {
         background-image: linear-gradient(180deg, #f6f9fd 0%, #e2ebfa 100%);
     }
+
     .history-table tfoot td {
         background-image: linear-gradient(180deg, #e4eefa 0%, #cfdef5 100%);
     }
@@ -3706,6 +3929,7 @@ const exportCsv = () => {
             #e3ecf9 100%
         );
     }
+
     .footer-note {
         background-image: linear-gradient(120deg, #dfeafb 0%, #eef4fc 100%);
     }
@@ -3731,12 +3955,14 @@ const exportCsv = () => {
         background-attachment: fixed !important;
     }
 }
+
 .month-filter {
     display: flex;
     align-items: flex-end;
     gap: 12px;
     flex-wrap: wrap;
 }
+
 .date-field select {
     padding: 8px 10px;
     min-width: 150px;
@@ -3748,11 +3974,13 @@ const exportCsv = () => {
     color: var(--ink);
     cursor: pointer;
 }
+
 .date-field select:focus {
     outline: none;
     border-color: var(--brand);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
+
 .date-field select:disabled {
     opacity: 0.5;
     cursor: not-allowed;

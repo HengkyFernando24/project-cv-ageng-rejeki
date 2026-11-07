@@ -26,7 +26,7 @@ const memuat = ref(false);
 const galat = ref("");
 
 // Jika ada permintaan muat ulang saat data sedang dimuat (misal armada baru saja dihapus),
-// jangan dibuang: catat dulu, lalu muat ulang begitu pemuatan yang berjalan selesai.
+// catat dulu, lalu muat ulang begitu pemuatan yang berjalan selesai.
 let perluMuatUlang = false;
 
 const muatData = async () => {
@@ -58,8 +58,15 @@ const muatData = async () => {
     }
 };
 
+// Event dari sidebar dikirim berpasangan. Di-debounce supaya hanya memicu satu muat ulang.
+let debounceMuat = null;
+const muatDebounced = () => {
+    clearTimeout(debounceMuat);
+    debounceMuat = setTimeout(muatData, 150);
+};
+
 // ===== Pembantu =====
-// Pencocokan plat sama persis dengan halaman Laporan Armada (abaikan spasi di tepi & huruf besar/kecil)
+// Pencocokan plat sama dengan halaman Laporan Armada (abaikan spasi di tepi & huruf besar/kecil)
 const kunciPlat = (v) => (v || "").toString().trim().toLowerCase();
 const num = (v) => Number(v) || 0;
 const kunciBulan = (t) => (t || "").toString().slice(0, 7);
@@ -83,15 +90,13 @@ const formatTon = (kg) =>
     (num(kg) / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 });
 
 // ===== Rumus keuangan (SAMA dengan halaman Laporan Armada) =====
-// Pendapatan satu perjalanan = ongkos mobil - uang jalan (sama dengan History Mobil)
+// Pendapatan satu perjalanan = ongkos mobil - uang jalan
 const pendapatanTrip = (i) => num(i.ongkos) - num(i.uang_jalan);
-// Biaya satu servis = total dari server, atau harga barang + tarif jasa jika total kosong (sama dengan Rekap Servis)
+// Biaya satu servis = total dari server, atau harga barang + tarif jasa jika total kosong
 const totalServis = (s) =>
     num(s.total) || num(s.harga_barang) + num(s.tarif_jasa);
 
 // ===== Hanya data milik armada yang MASIH TERDAFTAR =====
-// Riwayat perjalanan & servis dari armada yang sudah dihapus tidak ikut dihitung,
-// sehingga kartu statistik, grafik, tabel, dan daftar periode selalu sinkron.
 const platAktif = computed(
     () => new Set(armadas.value.map((a) => kunciPlat(a.plat_nomor))),
 );
@@ -124,16 +129,20 @@ const daftarPeriode = computed(() => {
         });
 });
 
+// Bug lama: watcher berjalan sebelum data dimuat, sehingga periode langsung
+// diisi "semua" dan default bulan terbaru tidak pernah terpakai.
+// Sekarang periode ditentukan hanya setelah data siap.
 watch(
     daftarPeriode,
     (list) => {
+        if (!siap.value) return;
         if (periode.value === null) {
             periode.value = list.length ? list[0].key : "semua";
         } else if (
             periode.value !== "semua" &&
             !list.some((p) => p.key === periode.value)
         ) {
-            // Bulan yang dipilih sudah tidak punya data (misal armadanya dihapus): kembali ke semua waktu
+            // Bulan yang dipilih sudah tidak punya data (misal armadanya dihapus)
             periode.value = "semua";
         }
     },
@@ -217,6 +226,7 @@ const tableData = computed(() =>
 // ===== Grafik =====
 const chartData = computed(() =>
     rekap.value.map((r) => ({
+        plat: r.plat,
         name: r.armada,
         driver: r.sopir,
         uj: r.uj,
@@ -250,7 +260,7 @@ const yAxisLabels = computed(() =>
 );
 const tinggi = (v) => (yMax.value > 0 ? (v / yMax.value) * 100 : 0) + "%";
 
-// ===== Pembagian keuangan (dua kartu di bawah grafik) =====
+// ===== Pembagian keuangan =====
 const labelJudul = computed(() => {
     const t = labelPeriode.value;
     return t.charAt(0).toUpperCase() + t.slice(1);
@@ -321,6 +331,11 @@ const barisTerbuka = ref(null);
 const handleRankClick = (row) => {
     barisTerbuka.value = barisTerbuka.value === row.plat ? null : row.plat;
 };
+// Rincian yang terbuka ikut tertutup saat periode berganti
+watch(periode, () => {
+    barisTerbuka.value = null;
+});
+
 const tripTerakhir = (plat) =>
     tripPeriode.value
         .filter((h) => kunciPlat(h.nopol) === kunciPlat(plat))
@@ -371,20 +386,21 @@ const saatTabAktif = () => {
 };
 onMounted(() => {
     muatData();
-    window.addEventListener("dataUpdated", muatData);
-    window.addEventListener("armadaUpdated", muatData);
-    window.addEventListener("armada-updated", muatData);
+    window.addEventListener("dataUpdated", muatDebounced);
+    window.addEventListener("armadaUpdated", muatDebounced);
+    window.addEventListener("armada-updated", muatDebounced);
     document.addEventListener("visibilitychange", saatTabAktif);
     timer = setInterval(() => {
         if (document.visibilityState === "visible") muatData();
     }, 30000);
 });
 onUnmounted(() => {
-    window.removeEventListener("dataUpdated", muatData);
-    window.removeEventListener("armadaUpdated", muatData);
-    window.removeEventListener("armada-updated", muatData);
-    document.removeEventListener("visibilitychange", saatTabAktif);
+    clearTimeout(debounceMuat);
     clearInterval(timer);
+    window.removeEventListener("dataUpdated", muatDebounced);
+    window.removeEventListener("armadaUpdated", muatDebounced);
+    window.removeEventListener("armada-updated", muatDebounced);
+    document.removeEventListener("visibilitychange", saatTabAktif);
 });
 </script>
 
@@ -441,11 +457,9 @@ onUnmounted(() => {
             {{ galat }}
         </p>
 
-        <!-- 2. KARTU STATISTIK (gradasi) -->
-        <!-- KUNCI: Tambahkan group hover efek pada pembungkus kartu -->
+        <!-- 2. KARTU STATISTIK -->
         <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
             <!-- Perjalanan -->
-            <!-- class ditambahkan: group hover:-translate-y-1 transition-transform duration-300 cursor-pointer -->
             <div
                 class="bg-[linear-gradient(135deg,#6d28d9,#a78bfa)] p-5 rounded-2xl shadow-lg shadow-purple-500/30 flex flex-col justify-between group hover:-translate-y-3 transition-transform duration-300 cursor-pointer"
             >
@@ -453,7 +467,6 @@ onUnmounted(() => {
                     <h3 class="text-xs font-bold text-white/90 truncate mr-2">
                         PERJALANAN
                     </h3>
-                    <!-- KUNCI: Efek animasi saat kotak di-hover -->
                     <div
                         class="bg-white/20 p-1.5 rounded-lg text-white transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12"
                     >
@@ -697,14 +710,14 @@ onUnmounted(() => {
                         class="absolute left-[60px] right-0 top-0 bottom-[80px] border-l border-b border-gray-400 z-0 pointer-events-none"
                     ></div>
 
-                    <!-- Batang (gradasi vertikal: terang di atas, tua di bawah) -->
+                    <!-- Batang -->
                     <div
                         class="w-full h-full flex items-end justify-around relative z-10 px-2"
                     >
                         <div
-                            v-for="(item, index) in chartData"
-                            :key="index"
-                            class="flex items-end h-full space-x-2 relative w-full justify-center group"
+                            v-for="item in chartData"
+                            :key="item.plat"
+                            class="flex items-end h-full space-x-2 relative w-full justify-center"
                         >
                             <div
                                 class="w-6 md:w-10 bg-[linear-gradient(180deg,#60a5fa,#1d4ed8)] rounded-t-md cursor-pointer hover:brightness-90 transition"
@@ -841,10 +854,11 @@ onUnmounted(() => {
                             :key="g.nama"
                             class="flex items-center gap-2.5 text-sm"
                         >
-                            <i
+                            <span
                                 class="inline-block w-2.5 h-2.5 rounded-[3px] shrink-0"
                                 :class="g.warna"
-                            ></i>
+                                aria-hidden="true"
+                            ></span>
                             <span
                                 class="flex-1 min-w-0 text-gray-600 font-semibold"
                                 >{{ g.nama }}</span
@@ -893,6 +907,7 @@ onUnmounted(() => {
                         class="w-4 h-4 mr-1.5 text-white"
                         fill="currentColor"
                         viewBox="0 0 20 20"
+                        aria-hidden="true"
                     >
                         <path
                             fill-rule="evenodd"
@@ -905,7 +920,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Tabel ukuran tetap: selalu pas selebar kartu, tanpa scroll horizontal -->
-            <div class="tabel-tetap">
+            <div class="w-full">
                 <table class="w-full table-fixed text-center border-collapse">
                     <colgroup>
                         <col style="width: 7%" />
@@ -952,6 +967,7 @@ onUnmounted(() => {
                             >
                                 <td class="py-4 px-2">
                                     <button
+                                        type="button"
                                         @click="handleRankClick(row)"
                                         :aria-expanded="
                                             barisTerbuka === row.plat
@@ -1003,6 +1019,7 @@ onUnmounted(() => {
                                             class="w-5 h-5 text-blue-600 mr-2 shrink-0"
                                             fill="currentColor"
                                             viewBox="0 0 20 20"
+                                            aria-hidden="true"
                                         >
                                             <path
                                                 d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"
@@ -1103,9 +1120,7 @@ onUnmounted(() => {
                                             >
                                             <span
                                                 >{{ t.muatan }},
-                                                {{
-                                                    formatAngka(t.tonase)
-                                                }}
+                                                {{ formatAngka(t.tonase) }}
                                                 Kg</span
                                             >
                                             <span
@@ -1159,19 +1174,7 @@ onUnmounted(() => {
         sans-serif;
 }
 
-/* Tombol & dropdown ikut font halaman */
-.font-jakarta button,
-.font-jakarta select {
-    font-family: inherit;
-}
-
-/* Pembungkus tabel: tidak ada scroll sama sekali, jadi tidak bisa muncul/hilang scrollbar saat hover */
-.tabel-tetap {
-    width: 100%;
-    overflow: visible;
-}
-
-/* Efek timbul: hanya naik + bayangan (tanpa scale) agar ukuran baris tidak berubah */
+/* Efek timbul pada baris tabel: hanya naik + bayangan (tanpa scale) agar ukuran baris tidak berubah */
 .dashboard-table-row {
     position: relative;
     transition:
